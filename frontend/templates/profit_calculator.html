@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Farm Profit Calculator — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-calculator me-2"></i>Farm Profit &amp; Break-Even Calculator</h2>
+    <small class="text-muted">Estimate cultivation costs, revenue, profit/loss margin, and break-even selling price</small>
+  </div>
+  <span class="badge badge-demo px-3 py-2">All Figures Are Planning Estimates Only</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">Enter Expected Expenses &amp; Harvest</h5>
+      <form method="POST" action="{{ url_for('main.profit_calculator') }}" class="row g-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Crop</label>
+          <select name="crop_name" class="form-select">
+            {% for c in crops %}
+            <option value="{{ c.crop_name }}" {% if c.crop_name == selected_crop %}selected{% endif %}>{{ c.crop_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Land Area (Acres)</label>
+          <input type="number" step="0.1" min="0.1" name="area_acres" class="form-control" value="{{ form_vals.area_acres }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Seed / Planting Material (&#8377;)</label>
+          <input type="number" step="50" min="0" name="seed_cost" class="form-control" value="{{ form_vals.seed_cost }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Fertilizer &amp; Organic Manure (&#8377;)</label>
+          <input type="number" step="50" min="0" name="fertilizer_cost" class="form-control" value="{{ form_vals.fertilizer_cost }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Labour Costs (&#8377;)</label>
+          <input type="number" step="50" min="0" name="labour_cost" class="form-control" value="{{ form_vals.labour_cost }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Irrigation &amp; Power (&#8377;)</label>
+          <input type="number" step="50" min="0" name="irrigation_cost" class="form-control" value="{{ form_vals.irrigation_cost }}" required>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label small fw-semibold">Other Costs (Transport, Packing, Weeding &#8377;)</label>
+          <input type="number" step="50" min="0" name="other_cost" class="form-control" value="{{ form_vals.other_cost }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Expected Production (Quintals)</label>
+          <input type="number" step="0.5" min="0.1" name="expected_yield_qtl" class="form-control" value="{{ form_vals.expected_yield_qtl }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Assumed Selling Price (&#8377; / Qtl)</label>
+          <input type="number" step="50" min="1" name="selling_price" class="form-control" value="{{ form_vals.selling_price }}" required>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-ag-primary w-100">Calculate Estimated Profit &amp; Break-Even</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-success mb-0">Financial Estimate ({{ selected_crop }})</h5>
+        <span class="badge {% if result.estimated_profit >= 0 %}badge-suitable-high{% else %}badge-suitable-low{% endif %}">
+          {{ result.status_label }}
+        </span>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <div class="p-3 rounded bg-light border">
+            <small class="text-muted d-block">Estimated Total Expenses</small>
+            <strong class="fs-4 text-dark">&#8377;{{ "{:,.0f}".format(result.total_expense) }}</strong>
+            <small class="text-muted d-block">&#8377;{{ "{:,.0f}".format(result.cost_per_acre) }} / acre</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded bg-light border">
+            <small class="text-muted d-block">Estimated Revenue</small>
+            <strong class="fs-4 text-success">&#8377;{{ "{:,.0f}".format(result.estimated_revenue) }}</strong>
+            <small class="text-muted d-block">{{ result.expected_yield_qtl }} Qtl &times; &#8377;{{ result.selling_price_per_qtl|int }}</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded bg-light border">
+            <small class="text-muted d-block">{{ result.status_label }}</small>
+            <strong class="fs-4 {% if result.estimated_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+              &#8377;{{ "{:,.0f}".format(result.estimated_profit) }}
+            </strong>
+            <small class="text-muted d-block">Est. ROI: {{ result.roi_pct ~ '%' if result.roi_pct is not none else 'N/A' }}</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded bg-light border">
+            <small class="text-muted d-block">Estimated Break-Even Price</small>
+            <strong class="fs-4 text-primary">&#8377;{{ "{:,.0f}".format(result.breakeven_price_per_qtl or 0) }} / Qtl</strong>
+            <small class="text-muted d-block">Break-even yield: {{ result.breakeven_yield_qtl or 'N/A' }} Qtl</small>
+          </div>
+        </div>
+      </div>
+
+      <canvas id="profitCostChart" height="165" class="mb-3"></canvas>
+
+      <div class="ag-callout-warn small mb-0">
+        <strong>Estimate Disclaimer:</strong> {{ result.disclaimer }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const breakdown = {{ result.cost_breakdown | tojson }};
+if (document.getElementById('profitCostChart') && typeof Chart !== 'undefined') {
+  new Chart(document.getElementById('profitCostChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(breakdown),
+      datasets: [{ data: Object.values(breakdown), backgroundColor: ['#14532D', '#16A34A', '#EAB308', '#0284C7', '#64748B'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

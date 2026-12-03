@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_contact') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h3 class="fw-bold text-success mb-2">Contact &amp; Farmer Help Desk</h3>
+      <p class="text-muted small mb-3">Need help interpreting soil test results or updating your farm profile? Send an inquiry below.</p>
+      <form method="POST" action="{{ url_for('main.contact') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Your Name *</label>
+          <input type="text" name="name" class="form-control" required value="{{ current_user.full_name if current_user else '' }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Mobile or Email *</label>
+          <input type="text" name="contact_info" class="form-control" required value="{{ current_user.mobile_number if current_user else '' }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Topic</label>
+          <select name="topic" class="form-select">
+            <option value="Soil Testing & pH">Soil Testing &amp; pH</option>
+            <option value="Crop Suitability Question">Crop Suitability Question</option>
+            <option value="Dataset / Market Update">Dataset / Market Update</option>
+            <option value="Technical Support">Technical Support</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Message *</label>
+          <textarea name="message" rows="4" class="form-control" required placeholder="Describe your farm question..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-ag-primary">Submit Help Request</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h4 class="fw-bold text-success mb-3">Official Karnataka Farmer Support Channels</h4>
+      <div class="ag-callout-info mb-3 small">
+        <strong>Kisan Call Centre (Toll-Free):</strong> 1800-180-1551<br>
+        <strong>Karnataka Raitha Samparka Kendra / Raita Mitra:</strong> https://raitamitra.karnataka.gov.in<br>
+        <strong>ICAR Krishi Vigyan Kendra (KVK), Dakshina Kannada:</strong> Kankanady / Mangaluru region agricultural extension support.
+      </div>
+      <h6 class="fw-bold">Frequently Asked Questions</h6>
+      <ul class="small text-muted">
+        <li class="mb-2"><strong>Why does my recommendation say "Provisional"?</strong><br>When soil pH, NPK, or rainfall fields are left blank, the engine never invents zero values and alerts you to complete soil testing.</li>
+        <li class="mb-2"><strong>Are yields or selling prices guaranteed?</strong><br>No. Scores are analytical guidance based on agronomic suitability and historical data.</li>
+        <li><strong>How do I switch to Kannada?</strong><br>Use the <strong>English | ಕನ್ನಡ</strong> toggle in the top navigation bar at any time.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

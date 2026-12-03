@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Visual Crop Calendar — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-calendar-check me-2"></i>7-Stage Visual Crop Calendar</h2>
+    <small class="text-muted">Plan land preparation, seed selection, sowing, irrigation, fertilization, scouting &amp; harvest timelines</small>
+  </div>
+  <span class="badge badge-suitable-high px-3 py-2">{{ selected.duration }} Days Typical Cycle</span>
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.crop_calendar') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Crop</label>
+      <select name="crop_name" class="form-select">
+        {% for c in crops %}
+        <option value="{{ c.crop_name }}" {% if c.crop_name == selected.crop_name %}selected{% endif %}>{{ c.crop_name }} ({{ c.growing_duration_days }}d)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">District</label>
+      <select name="district" class="form-select">
+        {% for d in districts_list %}
+        <option value="{{ d.name }}" {% if d.name == selected.district %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Target Sowing Date</label>
+      <input type="date" name="start_date" class="form-control" value="{{ selected.start_date }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-ag-primary w-100">Build Calendar</button>
+    </div>
+  </form>
+</div>
+
+<div class="ag-card mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h5 class="fw-bold text-success mb-0">{{ selected.crop_name }} Schedule — {{ selected.district }}</h5>
+    <form method="POST" action="{{ url_for('main.crop_calendar') }}" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save">
+      <input type="hidden" name="crop_name" value="{{ selected.crop_name }}">
+      <input type="hidden" name="district" value="{{ selected.district }}">
+      <input type="hidden" name="start_date" value="{{ selected.start_date }}">
+      <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional plot note...">
+      <button type="submit" class="btn btn-sm btn-ag-primary text-nowrap">
+        <i class="bi bi-bookmark-check me-1"></i>{{ 'Save Schedule' if current_user else 'Login to Save' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="d-flex flex-column gap-3">
+    {% for st in stages %}
+    <div class="p-3 rounded-3 bg-light border">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div class="fw-bold text-success"><i class="{{ st.icon }} me-2"></i>Stage {{ st.step }}: {{ st.stage }}</div>
+        <span class="badge bg-white text-dark border">{{ st.window_label }}</span>
+      </div>
+      <div class="ag-cal-track mb-2" aria-hidden="true">
+        <div class="ag-cal-bar" style="left: {{ st.pct_start }}%; width: {{ st.pct_width }}%;"></div>
+      </div>
+      <small class="text-muted">{{ st.tasks }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if saved_plans %}
+<div class="ag-card">
+  <h5 class="fw-bold text-success mb-3">Your Saved Crop Schedules</h5>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle mb-0">
+      <thead><tr><th>Crop</th><th>District</th><th>Sowing Start</th><th>Duration</th><th>Note</th><th></th></tr></thead>
+      <tbody>
+        {% for p in saved_plans %}
+        <tr>
+          <td class="fw-semibold">{{ p.crop_name }}</td>
+          <td>{{ p.district }}</td>
+          <td>{{ p.start_date }}</td>
+          <td>{{ p.duration_days }} days</td>
+          <td><small class="text-muted">{{ p.notes or '-' }}</small></td>
+          <td class="d-flex gap-2">
+            <a href="{{ url_for('main.crop_calendar', crop_name=p.crop_name, district=p.district, start_date=p.start_date.isoformat()) }}" class="btn btn-sm btn-ag-secondary py-0">Load</a>
+            <form method="POST" action="{{ url_for('main.delete_crop_calendar', plan_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

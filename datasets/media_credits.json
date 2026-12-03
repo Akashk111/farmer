@@ -1,0 +1,412 @@
+{
+  "cards/card_soil_photo.jpg": {
+    "title": "File:Child hand are holding black garden soil in closeup.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "description": "Child hand are holding black garden soil in closeup",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Child_hand_are_holding_black_garden_soil_in_closeup.jpg",
+    "width": 900,
+    "height": 1348,
+    "size_kb": 166
+  },
+  "cards/card_crop_photo.jpg": {
+    "title": "File:Sunny green paddy fields with trees and long shadows at golden hour.jpg",
+    "author": "Basile Morin",
+    "license": "CC BY-SA 4.0",
+    "description": "Sunny green paddy fields with trees and long shadows at golden hour , during the monsoon, in Don Det, Si Phan Don , Laos .",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sunny_green_paddy_fields_with_trees_and_long_shadows_at_golden_hour.jpg",
+    "width": 900,
+    "height": 506,
+    "size_kb": 132
+  },
+  "crops/paddy.jpg": {
+    "title": "File:Young rice seedlings in muddy rice field, Indonesia.jpg",
+    "author": "Undeka 11",
+    "license": "CC BY-SA 4.0",
+    "description": "Close-up view of young green rice seedlings Oryza sativa just planted in a wet and muddy rice paddy field in Indonesia. The photo shows the beginning of the rice cultivation proces",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Young_rice_seedlings_in_muddy_rice_field,_Indonesia.jpg",
+    "width": 850,
+    "height": 637,
+    "size_kb": 235
+  },
+  "crops/ragi.jpg": {
+    "title": "File:Finger Millet Field at Peddamunagalachedu Village.jpg",
+    "author": "Kavali Chandrakanth KCK",
+    "license": "CC BY-SA 4.0",
+    "description": "Finger Millet Field at Peddamunagalachedu Village",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Finger_Millet_Field_at_Peddamunagalachedu_Village.jpg",
+    "width": 850,
+    "height": 478,
+    "size_kb": 73
+  },
+  "crops/maize.jpg": {
+    "title": "File:Field, corn, Liechtenstein, Mountains, Alps, Vaduz, sky, clouds, landscape.jpg",
+    "author": "Paranoid",
+    "license": "Public domain",
+    "description": "A corn field in Liechtenstein. Keywords: Field, corn, Liechtenstein, Mountains, Alps, Vaduz, sky, clouds, landscape.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Field,_corn,_Liechtenstein,_Mountains,_Alps,_Vaduz,_sky,_clouds,_landscape.jpg",
+    "width": 850,
+    "height": 637,
+    "size_kb": 112
+  },
+  "crops/sugarcane.jpg": {
+    "title": "File:Ikshu (Sanskrit- इक्षु) (4396779315).jpg",
+    "author": "Dinesh Valke from Thane, India",
+    "license": "CC BY-SA 2.0",
+    "description": "Poaceae (formerly and, also known as Gramineae; grass family) » Saccharum officinarum SAK-er-um -- referring to sugar off-ik-IN-ar-um or off-ih-SIN-ar-um -- used or sold as herb co",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ikshu_(Sanskrit-_%E0%A4%87%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A5%81)_(4396779315).jpg",
+    "width": 850,
+    "height": 637,
+    "size_kb": 129
+  },
+  "crops/coconut.jpg": {
+    "title": "File:Cocos nucifera crown.jpg",
+    "author": "Sanfy",
+    "license": "CC BY-SA 4.0",
+    "description": "The crown of a coconut palm heavy with fruit. Taken at Gorai, Mumbai.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cocos_nucifera_crown.jpg",
+    "width": 850,
+    "height": 566,
+    "size_kb": 174
+  },
+  "crops/arecanut.jpg": {
+    "title": "File:10. Arecanut Palm at the Plantation.jpg",
+    "author": "Vmjmalali",
+    "license": "CC BY-SA 3.0",
+    "description": "Sagar",
+    "source_url": "https://commons.wikimedia.org/wiki/File:10._Arecanut_Palm_at_the_Plantation.jpg",
+    "width": 640,
+    "height": 480,
+    "size_kb": 111
+  },
+  "crops/coffee.jpg": {
+    "title": "File:Coffee berries on plants at Fairview Estate, Kiambu, KE.jpg",
+    "author": "Daniel Case",
+    "license": "CC BY-SA 4.0",
+    "description": "Coffee berries (not ready for harvest yet) on a bush at the Fairview Estate coffee plantation in Kiambu , Kenya, just outside Nairobi",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Coffee_berries_on_plants_at_Fairview_Estate,_Kiambu,_KE.jpg",
+    "width": 850,
+    "height": 532,
+    "size_kb": 88
+  },
+  "crops/pepper.jpg": {
+    "title": "File:Pepper 1.JPG",
+    "author": "Miansari66",
+    "license": "Public domain",
+    "description": "All these come from the same plant",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Pepper_1.JPG",
+    "width": 850,
+    "height": 795,
+    "size_kb": 171
+  },
+  "crops/cardamom.jpg": {
+    "title": "File:Cardamom pods on plant.jpg",
+    "author": "Rohini",
+    "license": "CC BY-SA 3.0",
+    "description": "A cardamom plant in a spice plantation in Thekkady, Kerala, India. At the base of the plant are cardamom pods.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cardamom_pods_on_plant.jpg",
+    "width": 800,
+    "height": 600,
+    "size_kb": 103
+  },
+  "crops/turmeric.jpg": {
+    "title": "File:Starr-170114-6482-Curcuma longa-harvest-Hawea Pl Olinda-Maui (32087889550).jpg",
+    "author": "Forest and Kim Starr",
+    "license": "CC BY 3.0 us",
+    "description": "Curcuma longa (Turmeric, olena) Harvest at Hawea Pl Olinda, Maui, Hawaii. January 14, 2017 #170114-6482 Image Use Policy Also known as Curcuma domestica.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Starr-170114-6482-Curcuma_longa-harvest-Hawea_Pl_Olinda-Maui_(32087889550).jpg",
+    "width": 850,
+    "height": 637,
+    "size_kb": 174
+  },
+  "crops/banana.jpg": {
+    "title": "File:Banana Plant - Musa 'Mon Mari' (49370766831).jpg",
+    "author": "geoff mckay from Palmerston North, New Zealand",
+    "license": "CC BY 2.0",
+    "description": "Banana Plant (Musa spp) is the largest herbaceous flowering plant. Herbaceous plants have no woddy stem. There are 63 species of banana, some growing to over 7m in height. The most",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Banana_Plant_-_Musa_%27Mon_Mari%27_(49370766831).jpg",
+    "width": 850,
+    "height": 566,
+    "size_kb": 88
+  },
+  "crops/mango.jpg": {
+    "title": "File:Mangos - single and halved.jpg",
+    "author": "Ivar Leidus",
+    "license": "CC BY-SA 4.0",
+    "description": "Mango fruits – single and halved. Grown in Brazil",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
+    "width": 850,
+    "height": 566,
+    "size_kb": 49
+  },
+  "crops/groundnut.jpg": {
+    "title": "File:Groundnut (Arachis hypogaea).jpg",
+    "author": "Kuttykrishnan Photos",
+    "license": "CC0",
+    "description": "(Arachis hypogaea),Groundnut",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Groundnut_(Arachis_hypogaea).jpg",
+    "width": 850,
+    "height": 1887,
+    "size_kb": 267
+  },
+  "crops/sunflower.jpg": {
+    "title": "File:Sunflowers helianthus annuus.jpg",
+    "author": "Bruce Fritz, U.S. Department of Agriculture",
+    "license": "Public domain",
+    "description": "Sunflowers ( Helianthus annuus ) in Fargo, North Dakota. Image from Public Domain Images website, originally sourced from the U.S. Department of Agriculture's Agricultural Research",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sunflowers_helianthus_annuus.jpg",
+    "width": 850,
+    "height": 525,
+    "size_kb": 156
+  },
+  "crops/jowar.jpg": {
+    "title": "File:Sorghum bicolor (sorghum, milo), field stand (SaatPilot).jpg",
+    "author": "Steffen Bauer ( www.saatpilot.de )",
+    "license": "CC BY 4.0",
+    "description": "Sorghum bicolor, grain sorghum or milo (German: Mohrenhirse), is a tall, heat-loving annual grass grown for its dense terminal seed heads and as an ornamental or grain crop. It nee",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sorghum_bicolor_(sorghum,_milo),_field_stand_(SaatPilot).jpg",
+    "width": 850,
+    "height": 1133,
+    "size_kb": 205
+  },
+  "crops/wheat.jpg": {
+    "title": "File:Woman harvesting wheat, Raisen district, Madhya Pradesh, India ggia version.jpg",
+    "author": "Yann Forget",
+    "license": "CC BY-SA 3.0",
+    "description": "Woman harvesting wheat, Raisen district, Madhya Pradesh, India.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Woman_harvesting_wheat,_Raisen_district,_Madhya_Pradesh,_India_ggia_version.jpg",
+    "width": 850,
+    "height": 595,
+    "size_kb": 214
+  },
+  "crops/green_gram.jpg": {
+    "title": "File:Mung bean (Vigna radiata) Dired open Pod in Hong Kong.JPG",
+    "author": "Earth100",
+    "license": "CC BY-SA 3.0",
+    "description": "High resolution image of Mung Beans, (Vigna radiata) dried bean pods being grown and photographed by Earth100 in Hong Kong.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mung_bean_(Vigna_radiata)_Dired_open_Pod_in_Hong_Kong.JPG",
+    "width": 850,
+    "height": 637,
+    "size_kb": 94
+  },
+  "crops/black_gram.jpg": {
+    "title": "File:Black gram.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 3.0",
+    "description": "Black Gram (Vigna mungo) Seeds.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Black_gram.jpg",
+    "width": 850,
+    "height": 603,
+    "size_kb": 171
+  },
+  "crops/tur.jpg": {
+    "title": "File:Starr-090602-8777-Cajanus cajan-leaves and pods-Wailuku-Maui (24594387329).jpg",
+    "author": "Forest and Kim Starr",
+    "license": "CC BY 3.0 us",
+    "description": "Cajanus cajan (Pigeon pea, dahl) Leaves and pods at Wailuku, Maui, Hawaii. June 02, 2009 #090602-8777 Image Use Policy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Starr-090602-8777-Cajanus_cajan-leaves_and_pods-Wailuku-Maui_(24594387329).jpg",
+    "width": 850,
+    "height": 1133,
+    "size_kb": 265
+  },
+  "crops/cashew.jpg": {
+    "title": "File:Cashew nut tree Anacardium occidentale with unripe cashew apples and nuts at Goa DSCF0333 (8).JPG",
+    "author": "Dr. Raju Kasambe",
+    "license": "CC BY-SA 3.0",
+    "description": "Cashew nut tree Anacardium occidentale with unripe cashew apples and nuts at Goa",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cashew_nut_tree_Anacardium_occidentale_with_unripe_cashew_apples_and_nuts_at_Goa_DSCF0333_(8).JPG",
+    "width": 850,
+    "height": 637,
+    "size_kb": 219
+  },
+  "crops/pulses.jpg": {
+    "title": "File:CSIRO ScienceImage 3600 Chickpeas in glasshouse.jpg",
+    "author": "Carl Davies, CSIRO",
+    "license": "CC BY 3.0",
+    "description": "Chickpea productivity in Australia is constrained because it is not well adapted as a winter annual; it cannot set pods under cool conditions. This exposes the crop to drought late",
+    "source_url": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_3600_Chickpeas_in_glasshouse.jpg",
+    "width": 850,
+    "height": 554,
+    "size_kb": 68
+  },
+  "crops/vegetables.jpg": {
+    "title": "File:Starr-090707-2403-Solanum lycopersicum-in vegetable garden-Olinda-Maui (24601437929).jpg",
+    "author": "Forest and Kim Starr",
+    "license": "CC BY 3.0 us",
+    "description": "Solanum lycopersicum (Tomato) In vegetable garden at Olinda, Maui, Hawaii. July 07, 2009 #090707-2403 Image Use Policy Also known as Lycopersicon esculentum and L. pimpinellifolium",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Starr-090707-2403-Solanum_lycopersicum-in_vegetable_garden-Olinda-Maui_(24601437929).jpg",
+    "width": 850,
+    "height": 637,
+    "size_kb": 273
+  },
+  "crops/grapes.jpg": {
+    "title": "File:Solaris grapes in Chateaux Luna vineyard 24.jpg",
+    "author": "W.carter",
+    "license": "CC0",
+    "description": "Green Solaris grapes ( Vitis vinifera ) and leaves growing in Chateaux Luna vineyard, Lysekil, Sweden.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Solaris_grapes_in_Chateaux_Luna_vineyard_24.jpg",
+    "width": 850,
+    "height": 478,
+    "size_kb": 57
+  },
+  "soils/red_soil.jpg": {
+    "title": "File:Ploughing the Red Earth - geograph.org.uk - 701261.jpg",
+    "author": "Anne Burgess",
+    "license": "CC BY-SA 2.0",
+    "description": "Ploughing the Red Earth The woods in the background are at Castleton. The earth genuinely is a bright red colour, from the underlying Old Red Sandstone which forms the landscape he",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ploughing_the_Red_Earth_-_geograph.org.uk_-_701261.jpg",
+    "width": 640,
+    "height": 427,
+    "size_kb": 95
+  },
+  "soils/soil_testing.jpg": {
+    "title": "File:Soybean Field with Healthy Soil (9316804120).jpg",
+    "author": "USDA NRCS South Dakota",
+    "license": "Public domain",
+    "description": "CAPTION: The soil structure in Bill Nelson’s fields in Lake County, S.D., U.S.A, has organic matter (dark, rich color) and live roots extending way down,” says NRCS Conservation Ag",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Soybean_Field_with_Healthy_Soil_(9316804120).jpg",
+    "width": 850,
+    "height": 607,
+    "size_kb": 177
+  },
+  "districts/dakshina_kannada.jpg": {
+    "title": "File:Rice-paddy-cult-mangalore-thulunad-india.jpg",
+    "author": "Shri",
+    "license": "FAL",
+    "description": "A photograph of paddy cultivation from Mangaluru, Thulunadu, India",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Rice-paddy-cult-mangalore-thulunad-india.jpg",
+    "width": 550,
+    "height": 366,
+    "size_kb": 67
+  },
+  "districts/kodagu.jpg": {
+    "title": "File:Ripe Seeds Coffee Robusta Coorg Karnataka India Feb24 D72 25688.jpg",
+    "author": "This Photo was taken by Timothy A. Gonsalves . Feel free to use my photos, but please mention me as the author. I would ",
+    "license": "CC BY-SA 4.0",
+    "description": "Ripening coffee seeds on Robusta bush ( Coffea canephora ), Rock Hills, Coorg, Karnataka, India",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ripe_Seeds_Coffee_Robusta_Coorg_Karnataka_India_Feb24_D72_25688.jpg",
+    "width": 850,
+    "height": 850,
+    "size_kb": 125
+  },
+  "districts/chikkamagaluru.jpg": {
+    "title": "File:Traditional shade coffee plantation Chikmagalur 1.jpg",
+    "author": "Anand Osuri",
+    "license": "CC BY-SA 4.0",
+    "description": "Traditional shade coffee plantations under a canopy of diverse native tree species in Chikmagalur, Karnataka",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Traditional_shade_coffee_plantation_Chikmagalur_1.jpg",
+    "width": 850,
+    "height": 635,
+    "size_kb": 270
+  },
+  "districts/raichur.jpg": {
+    "title": "File:Flooded paddy field Raichur Karnataka India monsoon irrigation July 2025.jpg",
+    "author": "Vraj Acharya, WELL Labs",
+    "license": "CC BY-SA 4.0",
+    "description": "Flooded paddy field in Raichur district, Karnataka, India, photographed during the monsoon season in July 2025. The image shows an agricultural field prepared for rice (paddy) cult",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Flooded_paddy_field_Raichur_Karnataka_India_monsoon_irrigation_July_2025.jpg",
+    "width": 850,
+    "height": 566,
+    "size_kb": 107
+  },
+  "hero/hero_karnataka_farm.jpg": {
+    "title": "File:Bali, Rice fields, Rice terraces in East Bali, Indonesia.jpg",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "description": "Valleys of rice fields on rich volcanic soil are interspersed with lofty old-growth forest on the northeastern slopes of Mount Lempuyang/Seraya in Bali. Mount Lempuyang/Seraya look",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Bali,_Rice_fields,_Rice_terraces_in_East_Bali,_Indonesia.jpg",
+    "width": 1280,
+    "height": 853,
+    "size_kb": 496
+  },
+  "cards/card_weather_photo.jpg": {
+    "title": "File:Colorful sky with pink and blue clouds reflecting in the water of a paddy field at dusk in Don Det Laos.jpg",
+    "author": "Basile Morin",
+    "license": "CC BY-SA 4.0",
+    "description": "Colorful sky with pink and blue clouds reflecting in the water of a paddy field , at dusk, during the monsoon , in the countryside of Don Det , Si Phan Don , Laos .",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Colorful_sky_with_pink_and_blue_clouds_reflecting_in_the_water_of_a_paddy_field_at_dusk_in_Don_Det_Laos.jpg",
+    "width": 900,
+    "height": 600,
+    "size_kb": 129
+  },
+  "crops/cotton.jpg": {
+    "title": "File:Cotton boll maturing on Bobby Byrd's cotton plant in Hale County near Plainview, Texas. (24490395753).jpg",
+    "author": "USDA NRCS Texas",
+    "license": "Public domain",
+    "description": "This image or file is a work of a United States Department of Agriculture employee, taken or made as part of that person's official duties. As a work of the U.S. federal government",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cotton_boll_maturing_on_Bobby_Byrd%27s_cotton_plant_in_Hale_County_near_Plainview,_Texas._(24490395753).jpg",
+    "width": 850,
+    "height": 565,
+    "size_kb": 99
+  },
+  "crops/spices.jpg": {
+    "title": "File:Red Hot Chilli Pepper - geograph.org.uk - 4789925.jpg",
+    "author": "Jonathan Billinger",
+    "license": "CC BY-SA 2.0",
+    "description": "Red Hot Chilli Pepper",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Red_Hot_Chilli_Pepper_-_geograph.org.uk_-_4789925.jpg",
+    "width": 850,
+    "height": 850,
+    "size_kb": 55
+  },
+  "soils/black_soil.jpg": {
+    "title": "File:Ploughed in stubble - geograph.org.uk - 1140296.jpg",
+    "author": "Hugh Venables",
+    "license": "CC BY-SA 2.0",
+    "description": "Ploughed in stubble Revealing the dark, peaty fenland soil. Perfect arable land.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ploughed_in_stubble_-_geograph.org.uk_-_1140296.jpg",
+    "width": 640,
+    "height": 480,
+    "size_kb": 64
+  },
+  "soils/laterite_soil.jpg": {
+    "title": "File:Laterite stones 03.jpg",
+    "author": "Eloquenttheory",
+    "license": "CC BY-SA 4.0",
+    "description": "Exposed lateritic rock formations shaped by tropical weathering and erosion, showcasing the rich reddish hues and rugged textures typical of iron rich soils.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Laterite_stones_03.jpg",
+    "width": 800,
+    "height": 1062,
+    "size_kb": 243
+  },
+  "soils/alluvial_soil.jpg": {
+    "title": "File:Soil Profile Containing an Argillic Horizon.jpg",
+    "author": "Cjrufe",
+    "license": "CC0",
+    "description": "Soil profile containing an argillic horizon taken outside of Raleigh, North Carolina.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Soil_Profile_Containing_an_Argillic_Horizon.jpg",
+    "width": 800,
+    "height": 1066,
+    "size_kb": 383
+  },
+  "soils/sandy_soil.jpg": {
+    "title": "File:Termite mound on sandy soil in Akwa Ibom, Nigeria.jpg",
+    "author": "Victorpeter001",
+    "license": "CC BY 4.0",
+    "description": "A termite mound on sandy soil surrounded by grasses in Akwa Ibom State, Nigeria.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Termite_mound_on_sandy_soil_in_Akwa_Ibom,_Nigeria.jpg",
+    "width": 800,
+    "height": 1066,
+    "size_kb": 380
+  },
+  "soils/clay_soil.jpg": {
+    "title": "File:Red-clay-sticky-plastic-when-wet.jpg",
+    "author": "Cmoffroad",
+    "license": "CC0",
+    "description": "red clay soil sticky and plastic when wet",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Red-clay-sticky-plastic-when-wet.jpg",
+    "width": 800,
+    "height": 500,
+    "size_kb": 129
+  },
+  "districts/mandya.jpg": {
+    "title": "File:Harvesting Sugarcane Doddagowdana Koppalu Aug24 A7CR 02231.jpg",
+    "author": "This Photo was taken by Timothy A. Gonsalves . Feel free to use my photos, but please mention me as the author. I would ",
+    "license": "CC BY-SA 4.0",
+    "description": "Harvesting sugarcane: burnt stubble, fresh stubble and mature plants. Doddegowdana Koppalu, Mandya district, Karnataka, India",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Harvesting_Sugarcane_Doddagowdana_Koppalu_Aug24_A7CR_02231.jpg",
+    "width": 850,
+    "height": 566,
+    "size_kb": 162
+  }
+}

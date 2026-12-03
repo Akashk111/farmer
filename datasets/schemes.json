@@ -1,0 +1,107 @@
+[
+  {
+    "id": "pm-kisan",
+    "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+    "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ (PM-KISAN)",
+    "level": "Central Government",
+    "category": "Income Support",
+    "description": "Direct income support of ₹6,000 per year (in three equal four-monthly installments of ₹2,000) transferred via DBT to eligible landholding farmer families' bank accounts.",
+    "eligibility": "Landholding farmer families with cultivable land recorded in state land records (subject to statutory exclusion criteria such as institutional landholders, income tax payers, and higher-income pension/constitutional post holders).",
+    "documents": [
+      "Aadhaar Card (with e-KYC)",
+      "Land ownership / RTC (Pahani) record",
+      "Aadhaar-seeded Savings Bank Account",
+      "Mobile number for OTP verification"
+    ],
+    "application_process": "Apply online via the PM-KISAN Farmers Corner ('New Farmer Registration'), complete Aadhaar e-KYC, or apply through your nearest Common Service Centre (CSC) or Karnataka Gram One / Raitha Samparka Kendra.",
+    "official_url": "https://pmkisan.gov.in/",
+    "last_verified": "2025-11-15"
+  },
+  {
+    "id": "pmfby",
+    "name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+    "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಫಸಲ್ ಬಿಮಾ ಯೋಜನೆ (ಬೆಳೆ ವಿಮೆ)",
+    "level": "Central & State Government",
+    "category": "Crop Insurance",
+    "description": "Actuarial crop insurance providing financial protection against yield losses caused by non-preventable natural risks (drought, dry spells, floods, inundation, pests/diseases, landslides) from pre-sowing to post-harvest stages.",
+    "eligibility": "Farmers cultivating notified crops in notified Karnataka gram panchayats/hoblis, including loanee farmers (opt-out allowed), non-loanee cultivators, sharecroppers, and tenant farmers. Uniform farmer premium caps are generally 2% for Kharif, 1.5% for Rabi, and 5% for commercial/horticultural crops (verify current season state notification).",
+    "documents": [
+      "Aadhaar Card",
+      "Latest RTC / Land Possession Certificate or Registered Lease Agreement",
+      "Sowing Certificate (if required by hobli notification)",
+      "Bank Passbook details"
+    ],
+    "application_process": "Enroll before seasonal cut-off dates (Karnataka Samrakshane portal, PMFBY portal, CSCs, cooperative societies, or lending banks).",
+    "official_url": "https://pmfby.gov.in/",
+    "last_verified": "2025-11-15"
+  },
+  {
+    "id": "soil-health-card",
+    "name": "Soil Health & Fertility (Soil Health Card Scheme)",
+    "name_kn": "ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಕಾರ್ಡ್ ಯೋಜನೆ",
+    "level": "Central & Karnataka Dept. of Agriculture",
+    "category": "Soil Testing",
+    "description": "Periodic soil sample testing across 12 parameters (pH, EC, Organic Carbon, N, P, K, S, Zn, B, Fe, Mn, Cu) with crop-wise soil amendment and nutrient advisories.",
+    "eligibility": "All agricultural farmers owning or cultivating farmland within Karnataka.",
+    "documents": [
+      "Farmer Aadhaar / FRUITS ID (Karnataka)",
+      "Survey Number / Plot details (RTC)"
+    ],
+    "application_process": "Submit soil samples through the village agriculture assistant, Taluk Raitha Samparka Kendra (RSK), or district Soil Testing Laboratory; digital cards are downloadable online.",
+    "official_url": "https://soilhealth.dac.gov.in/",
+    "last_verified": "2025-11-15"
+  },
+  {
+    "id": "pmksy",
+    "name": "Pradhan Mantri Krishi Sinchayee Yojana (Per Drop More Crop)",
+    "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಕೃಷಿ ಸಿಂಚಾಯಿ ಯೋಜನೆ (ಹನಿ ನೀರಾವರಿ)",
+    "level": "Central & Karnataka Agriculture / Horticulture",
+    "category": "Micro-Irrigation",
+    "description": "Financial subsidy assistance for installing water-efficient drip and sprinkler micro-irrigation systems to improve water use efficiency at farm level.",
+    "eligibility": "Registered farmers in Karnataka with an active FRUITS ID and verified water source (borewell/open well/farm pond), subject to category-wise subsidy norms and land ceiling limits per state guidelines.",
+    "documents": [
+      "Karnataka FRUITS Farmer ID & Aadhaar",
+      "Updated Land RTC (Pahani)",
+      "Bank Passbook copy",
+      "Water source / pump installation declaration & vendor quotation (empaneled company)"
+    ],
+    "application_process": "Apply through K-KISAN / Karnataka Horticulture Micro-Irrigation portal via the local Raitha Samparka Kendra (RSK) or Taluk Agriculture/Horticulture Office before installation.",
+    "official_url": "https://pmksy.gov.in/",
+    "last_verified": "2025-11-15"
+  },
+  {
+    "id": "raitamitra-fruits",
+    "name": "Karnataka Raitha Mitra & K-KISAN (Farm Mechanization & Seeds)",
+    "name_kn": "ಕರ್ನಾಟಕ ರೈತ ಮಿತ್ರ ಮತ್ತು ಕೆ-ಕಿಸಾನ್ ಯೋಜನೆಗಳು",
+    "level": "Government of Karnataka",
+    "category": "Inputs & Mechanization",
+    "description": "Unified Karnataka Department of Agriculture portal delivering certified seed subsidies, Krishi Bhagya farm pond/irrigation support, and agricultural mechanization subsidies (power tillers, sprayers, threshers) via FRUITS ID.",
+    "eligibility": "Permanent resident farmers in Karnataka enrolled in the FRUITS (Farmer Registration & Unified Beneficiary Information System) database.",
+    "documents": [
+      "FRUITS ID (FID)",
+      "Aadhaar Card & Bank Account",
+      "RTC / Land Holding Record",
+      "Caste Certificate (if applying under SC/ST subsidy slab)"
+    ],
+    "application_process": "Ensure your FRUITS ID is updated with survey numbers at your local Raitha Samparka Kendra (RSK), then apply during seasonal scheme windows on K-KISAN.",
+    "official_url": "https://raitamitra.karnataka.gov.in/",
+    "last_verified": "2025-11-15"
+  },
+  {
+    "id": "enam",
+    "name": "e-NAM (Electronic National Agriculture Market) & Karnataka ReMS",
+    "name_kn": "ಇ-ನ್ಯಾಮ್ ಮತ್ತು ಕರ್ನಾಟಕ ಕೃಷಿ ಮಾರುಕಟ್ಟೆ (ReMS)",
+    "level": "Central & Karnataka APMC",
+    "category": "Market Access",
+    "description": "Pan-India electronic trading portal networking participating APMC mandis for transparent quality assaying, competitive e-bidding, and direct online settlement to farmers.",
+    "eligibility": "All farmers bringing graded agricultural produce to participating APMCs after one-time mandi registration.",
+    "documents": [
+      "Aadhaar Card / Farmer ID",
+      "Bank Account details (IFSC & Account No.)",
+      "Mobile Number"
+    ],
+    "application_process": "Register online on the e-NAM Farmers portal or at the entry gate / helpdesk of your nearest participating Karnataka APMC mandi.",
+    "official_url": "https://www.enam.gov.in/",
+    "last_verified": "2025-11-15"
+  }
+]

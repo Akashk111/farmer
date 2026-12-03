@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_reports') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('nav_reports') }}</h2>
+    <small class="text-muted">Download structured PDF decision-support reports with scores, explanations, missing-data warnings, and sources</small>
+  </div>
+</div>
+
+<div class="ag-card">
+  {% if recommendations %}
+  <div class="table-responsive">
+    <table class="table table-ag align-middle mb-0">
+      <thead>
+        <tr><th>Report</th><th>Date</th><th>District / Season</th><th>Top Crop</th><th>Data Completeness</th><th>Download</th></tr>
+      </thead>
+      <tbody>
+        {% for r in recommendations %}
+        <tr>
+          <td class="fw-bold">Report #{{ r.id }}</td>
+          <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ r.district }} ({{ r.season }})</td>
+          <td>{{ r.top_crop_name }} ({{ r.top_score }}/100)</td>
+          <td>{{ r.data_completeness_pct|round(1) }}% {% if r.is_provisional %}<small class="text-warning fw-semibold">(Provisional)</small>{% endif %}</td>
+          <td>
+            <a href="{{ url_for('main.download_report_pdf', rec_id=r.id) }}" class="btn btn-sm btn-ag-primary">
+              <i class="bi bi-download me-1"></i>{{ t('btn_download_pdf') }}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No reports available yet. <a href="{{ url_for('main.recommend') }}">Generate a crop recommendation</a> first.</p>
+  {% endif %}
+</div>
+{% endblock %}

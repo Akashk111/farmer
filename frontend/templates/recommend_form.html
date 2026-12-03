@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}{{ t('rec_form_title') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('rec_form_title') }}</h2>
+    <small class="text-muted">Active weights: Soil {{ (weights.soil * 100)|round(0)|int }}% &bull; Season {{ (weights.season * 100)|round(0)|int }}% &bull; Water {{ (weights.water * 100)|round(0)|int }}% &bull; Risk {{ (weights.risk * 100)|round(0)|int }}%</small>
+  </div>
+  <a href="{{ url_for('main.farms') }}" class="btn btn-sm btn-ag-secondary">Manage Saved Farms</a>
+</div>
+
+<div class="ag-callout-info mb-4 small">
+  <strong>Honest Missing-Data Policy:</strong> Only enter values you actually know or have tested. Leave unknown soil or rainfall fields blank — our engine keeps them as <code>NULL</code>, never turns them into zero, and calculates data completeness separately.
+</div>
+
+<div class="ag-card">
+  <form method="POST" action="{{ url_for('main.recommend') }}" id="recForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3">
+      <div class="col-md-12">
+        <label class="form-label fw-semibold">{{ t('rec_select_farm') }}</label>
+        <select name="farm_id" id="farmSelect" class="form-select">
+          <option value="">-- Enter Farm Conditions Manually --</option>
+          {% for f in farms %}
+          <option value="{{ f.id }}"
+            data-district="{{ f.district }}"
+            data-taluk="{{ f.taluk or '' }}"
+            data-land-size="{{ f.land_area }}"
+            data-land-unit="{{ f.land_area_unit }}"
+            data-soil-type="{{ f.soil_type or '' }}"
+            data-ph="{{ f.soil_ph if f.soil_ph is not none else '' }}"
+            data-n="{{ f.nitrogen if f.nitrogen is not none else '' }}"
+            data-p="{{ f.phosphorus if f.phosphorus is not none else '' }}"
+            data-k="{{ f.potassium if f.potassium is not none else '' }}"
+            data-water="{{ f.irrigation_availability or '' }}"
+            {% if selected_farm and selected_farm.id == f.id %}selected{% endif %}>
+            {{ f.farm_name }} ({{ f.district }} - {{ f.land_area }} {{ f.land_area_unit }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">{{ t('rec_district') }} *</label>
+        <input type="text" id="recDistrictSearch" class="form-control form-control-sm mb-1" placeholder="Search 31 Karnataka districts...">
+        <select name="district" id="recDistrict" class="form-select" required>
+          {% set q_dist = request.args.get('district') %}
+          {% set default_dist = q_dist or (selected_farm.district if selected_farm else current_user.district) %}
+          {% for d in districts_map.keys() %}
+          <option value="{{ d }}" {% if d == default_dist %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">{{ t('rec_taluk') }}</label>
+        <select name="taluk" id="recTaluk" class="form-select"></select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Village (Where Available)</label>
+        <select name="village_choice" id="recVillage" class="form-select"></select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">{{ t('rec_season') }} *</label>
+        <select name="season" class="form-select" required>
+          {% for s in seasons %}
+          <option value="{{ s }}">{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">{{ t('rec_water') }}</label>
+        <select name="water_availability" id="recWater" class="form-select">
+          <option value="">-- Leave Blank if Unknown --</option>
+          {% set def_w = selected_farm.irrigation_availability if selected_farm else '' %}
+          {% for w in water_levels %}
+          <option value="{{ w }}" {% if w == def_w %}selected{% endif %}>{{ w }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Land Size</label>
+        <div class="input-group">
+          <input type="number" step="0.01" min="0.01" name="land_size" id="recLandSize" class="form-control"
+                 value="{{ selected_farm.land_area if selected_farm else '' }}" placeholder="e.g. 2.5">
+          <select name="land_unit" id="recLandUnit" class="form-select" style="max-width: 105px;">
+            {% set def_unit = selected_farm.land_area_unit if selected_farm else 'Acre' %}
+            {% for u in land_units %}
+            <option value="{{ u }}" {% if u == def_unit %}selected{% endif %}>{{ u }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">{{ t('rec_rainfall') }}</label>
+        <input type="number" step="1" min="0" name="expected_rainfall_mm" class="form-control" placeholder="Blank = district baseline or NULL">
+      </div>
+
+      <div class="col-12">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="use_district_rainfall" value="on" id="useDistrictRain" checked>
+          <label class="form-check-label small" for="useDistrictRain">
+            Use recorded district historical rainfall dataset if expected rainfall is left blank (uncheck to keep rainfall completely NULL for missing-data testing).
+          </label>
+        </div>
+      </div>
+
+      <hr class="my-2">
+      <div class="col-12"><h6 class="fw-bold text-success mb-0">Soil Test Parameters (Optional — leave blank if untested)</h6></div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">{{ t('rec_soil_type') }}</label>
+        <select name="soil_type" id="recSoilType" class="form-select">
+          <option value="">-- Unknown / NULL --</option>
+          {% set def_st = selected_farm.soil_type if selected_farm else '' %}
+          {% for st in soil_types %}
+          <option value="{{ st }}" {% if st == def_st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">{{ t('rec_soil_ph') }}</label>
+        <input type="number" step="0.1" min="3.0" max="10.5" name="soil_ph" id="recPh" class="form-control"
+               value="{{ selected_farm.soil_ph if selected_farm and selected_farm.soil_ph is not none else '' }}" placeholder="e.g. 5.4">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Nitrogen (kg/ha)</label>
+        <input type="number" step="0.1" min="0" name="nitrogen" id="recN" class="form-control"
+               value="{{ selected_farm.nitrogen if selected_farm and selected_farm.nitrogen is not none else '' }}" placeholder="NULL">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Phosphorus (kg/ha)</label>
+        <input type="number" step="0.1" min="0" name="phosphorus" id="recP" class="form-control"
+               value="{{ selected_farm.phosphorus if selected_farm and selected_farm.phosphorus is not none else '' }}" placeholder="NULL">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Potassium (kg/ha)</label>
+        <input type="number" step="0.1" min="0" name="potassium" id="recK" class="form-control"
+               value="{{ selected_farm.potassium if selected_farm and selected_farm.potassium is not none else '' }}" placeholder="NULL">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold">Field Notes (Optional)</label>
+        <input type="text" name="notes" class="form-control" placeholder="e.g. Sloping upland plot near Bantwal">
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2 flex-wrap">
+      <button type="submit" class="btn btn-ag-primary btn-lg">
+        <i class="bi bi-calculator me-2"></i>{{ t('rec_run_btn') }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const distMapRec = {{ districts_map | tojson }};
+const initialTaluk = {{ (selected_farm.taluk or '') | tojson if selected_farm else '""' }};
+initSearchableDistrictSelect('recDistrictSearch', 'recDistrict');
+populateTalukSelect('recDistrict', 'recTaluk', distMapRec, initialTaluk);
+populateVillageSelect('recDistrict', 'recTaluk', 'recVillage', distMapRec, '');
+
+document.getElementById('farmSelect').addEventListener('change', function() {
+  const opt = this.options[this.selectedIndex];
+  if (!opt || !opt.value) return;
+  document.getElementById('recDistrict').value = opt.dataset.district || 'Dakshina Kannada';
+  populateTalukSelect('recDistrict', 'recTaluk', distMapRec, opt.dataset.taluk || '');
+  document.getElementById('recLandSize').value = opt.dataset.landSize || '';
+  document.getElementById('recLandUnit').value = opt.dataset.landUnit || 'Acre';
+  document.getElementById('recSoilType').value = opt.dataset.soilType || '';
+  document.getElementById('recPh').value = opt.dataset.ph || '';
+  document.getElementById('recN').value = opt.dataset.n || '';
+  document.getElementById('recP').value = opt.dataset.p || '';
+  document.getElementById('recK').value = opt.dataset.k || '';
+  document.getElementById('recWater').value = opt.dataset.water || '';
+});
+</script>
+{% endblock %}

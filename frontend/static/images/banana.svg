@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Banana">
+  <rect width="100" height="100" rx="18" fill="#E8F5E9"/>
+  <circle cx="50" cy="50" r="36" fill="#FFFFFF" stroke="#C8E6C9" stroke-width="2"/>
+  <path d="M36 74 L36 34 M36 36 Q56 18 72 28 Q56 38 36 36 M36 36 Q20 20 14 34 Q24 40 36 36 M48 44 Q58 56 44 68" fill="none" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="28" r="6" fill="#FDD835" opacity="0.9"/>
+</svg>

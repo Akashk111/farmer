@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_weather') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('nav_weather') }} &amp; Agro-Alerts</h2>
+    <small class="text-muted">Live 7-day Karnataka district forecast &amp; historical IMD rainfall normals</small>
+  </div>
+  {% if live_weather.available %}
+  <span class="badge badge-suitable-high px-3 py-2">
+    <i class="bi bi-broadcast me-1"></i>{{ live_weather.provider }} &bull; Updated {{ live_weather.observation_time }}
+  </span>
+  {% else %}
+  <span class="badge badge-demo px-3 py-2">Live Forecast Unavailable &bull; Using IMD Normals</span>
+  {% endif %}
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.weather') }}" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Karnataka District</label>
+      <select name="district" class="form-select">
+        {% for d in districts %}
+        <option value="{{ d }}" {% if d == selected_district %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Historical Reference Year</label>
+      <select name="year" class="form-select">
+        {% for y in years %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-ag-primary w-100">Load District Weather</button>
+    </div>
+  </form>
+</div>
+
+<!-- Live Current Weather & 7-Day Forecast Section (Module 5) -->
+{% if live_weather.available %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Current Temperature</small>
+      <div class="ag-stat-value">{{ live_weather.temperature_c }} &deg;C</div>
+      <small class="text-muted"><i class="{{ live_weather.condition_icon }} me-1"></i>{{ live_weather.condition }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Current Humidity</small>
+      <div class="ag-stat-value">{{ live_weather.humidity_pct }}%</div>
+      <small class="text-muted">Updated: {{ live_weather.fetched_at_utc }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Current Precipitation</small>
+      <div class="ag-stat-value">{{ live_weather.precipitation_mm }} mm</div>
+      <small class="text-muted">District: {{ selected_district }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">Wind Speed</small>
+      <div class="ag-stat-value">{{ live_weather.wind_speed_kmh }} km/h</div>
+      <small class="text-muted">Source: {{ live_weather.provider }}</small>
+    </div>
+  </div>
+</div>
+
+<!-- Alerts & Weather-Based Farming Suggestions -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3"><i class="bi bi-exclamation-triangle me-2"></i>Rainfall &amp; Weather Alerts</h5>
+      {% for al in weather_alerts %}
+      <div class="alert alert-{{ al.level }} small mb-2 rounded-3">
+        <strong class="d-block">{{ al.title }}</strong>
+        <span>{{ al.message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3"><i class="bi bi-lightbulb me-2"></i>Weather-Based Farming Suggestions</h5>
+      <ul class="small mb-2 ps-3">
+        {% for tip in farming_tips %}
+        <li class="mb-1">{{ tip }}</li>
+        {% endfor %}
+      </ul>
+      <a href="{{ url_for('main.smart_irrigation', district=selected_district) }}" class="btn btn-sm btn-ag-secondary">
+        <i class="bi bi-droplet-half me-1"></i>Open Rain-Adjusted Irrigation Schedule
+      </a>
+    </div>
+  </div>
+</div>
+
+{% if live_weather.forecast_7d %}
+<div class="ag-card mb-4">
+  <h5 class="fw-bold text-success mb-3">7-Day Live District Forecast ({{ selected_district }})</h5>
+  <div class="row g-2">
+    {% for day in live_weather.forecast_7d %}
+    <div class="col-6 col-md-4 col-lg">
+      <div class="p-3 rounded-3 bg-light border text-center h-100">
+        <div class="fw-bold small mb-1">{{ day.day_label }}</div>
+        <i class="{{ day.icon }} fs-3 d-block my-1"></i>
+        <div class="small fw-semibold mb-1">{{ day.condition }}</div>
+        <div class="small">
+          <span class="text-danger fw-bold">{{ day.temp_max_c }}&deg;</span> /
+          <span class="text-primary">{{ day.temp_min_c }}&deg;C</span>
+        </div>
+        <div class="small text-muted mt-1"><i class="bi bi-cloud-rain me-1"></i>{{ day.rain_mm }} mm</div>
+        <div class="text-muted" style="font-size: 0.7rem;">Wind: {{ day.wind_max_kmh }} km/h</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="ag-callout-warn small mb-4">
+  <strong>Live Weather API Unavailable:</strong> {{ live_weather.error or 'Unable to fetch live weather right now.' }} No live temperature or forecast numbers are fabricated; historical verified IMD normals for {{ selected_district }} remain available below.
+</div>
+{% endif %}
+
+<!-- Historical IMD Normals Comparison -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Recorded Annual Average</small>
+      <div class="ag-stat-value">{{ rf_summary.annual_avg_mm ~ ' mm' if rf_summary.annual_avg_mm is not none else 'Unavailable' }}</div>
+      <small class="text-muted">Last updated: {{ rf_summary.last_updated or 'N/A' }}</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">Monthly Rainfall Variation (CV)</small>
+      <div class="ag-stat-value">{{ rf_summary.rainfall_cv if rf_summary.rainfall_cv is not none else 'Insufficient Data' }}</div>
+      <small class="text-muted">Higher CV indicates stronger seasonal monsoon concentration</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Historical Observation Records</small>
+      <div class="ag-stat-value">{{ rf_summary.record_count }}</div>
+      <small class="text-muted">Source: Demonstration IMD Normals</small>
+    </div>
+  </div>
+</div>
+
+{% if rows %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Monthly Rainfall vs Normal ({{ selected_district }}, {{ selected_year }})</h5>
+      <canvas id="monthlyRainChart" height="150"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Seasonal Comparison ({{ selected_year }})</h5>
+      <canvas id="seasonalRainChart" height="210"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="ag-card">
+  <h5 class="fw-bold mb-3">Recorded Monthly Observations</h5>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag">
+      <thead><tr><th>Month</th><th>Season</th><th>Recorded (mm)</th><th>Normal (mm)</th><th>Rainy Days</th><th>Avg Temp (°C)</th><th>Source</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ monthly_labels[r.month - 1] if 1 <= r.month <= 12 else r.month }}</td>
+          <td>{{ r.season }}</td>
+          <td class="fw-bold">{{ r.rainfall_mm if r.rainfall_mm is not none else 'NULL' }}</td>
+          <td>{{ r.normal_rainfall_mm if r.normal_rainfall_mm is not none else 'NULL' }}</td>
+          <td>{{ r.rainy_days if r.rainy_days is not none else 'NULL' }}</td>
+          <td>{{ r.avg_temp_c if r.avg_temp_c is not none else 'NULL' }}</td>
+          <td><small class="text-muted">{{ r.data_source }} ({{ r.last_updated }})</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="ag-card text-center py-4 text-muted">
+  No historical rainfall records found for {{ selected_district }}. Administrators can upload rainfall CSV datasets in the Admin Data panel.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const mLabels = {{ monthly_labels | tojson }};
+const mActual = {{ monthly_actual | tojson }};
+const mNormal = {{ monthly_normal | tojson }};
+if (document.getElementById('monthlyRainChart')) {
+  new Chart(document.getElementById('monthlyRainChart'), {
+    type: 'bar',
+    data: {
+      labels: mLabels,
+      datasets: [
+        { label: 'Recorded Rainfall (mm)', data: mActual, backgroundColor: '#2E7D32', borderRadius: 5 },
+        { label: 'IMD Normal (mm)', data: mNormal, type: 'line', borderColor: '#F9A825', backgroundColor: '#F9A825', tension: 0.3 }
+      ]
+    }
+  });
+}
+const sTotals = {{ seasonal_totals | tojson }};
+if (document.getElementById('seasonalRainChart')) {
+  new Chart(document.getElementById('seasonalRainChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(sTotals),
+      datasets: [{ data: Object.values(sTotals), backgroundColor: ['#1B5E20', '#66BB6A', '#F9A825'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

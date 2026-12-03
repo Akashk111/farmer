@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Crop Disease Detection — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-camera me-2"></i>Crop Disease Photo Screening</h2>
+    <small class="text-muted">Upload a clear leaf or plant photograph to screen possible stress or disease patterns</small>
+  </div>
+  <span class="badge badge-demo px-3 py-2">Preliminary Visual Screen (Never Certain)</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">Upload Crop Photograph</h5>
+      {% if error_msg %}
+      <div class="alert alert-danger small rounded-3">{{ error_msg }}</div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('main.disease_detection') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Crop Type</label>
+          <select name="crop_name" class="form-select">
+            {% for opt in crop_options %}
+            <option value="{{ opt }}" {% if opt == selected_crop %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Leaf / Plant Photo (JPG, PNG, WEBP)</label>
+          <input type="file" name="crop_photo" id="diseasePhotoInput" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+        </div>
+        <div id="diseasePreviewBox" class="mb-3 d-none">
+          <small class="text-muted d-block mb-1">Preview:</small>
+          <img id="diseasePreviewImg" src="#" alt="Uploaded leaf preview" class="img-fluid rounded-3 border" style="max-height: 220px; width: 100%; object-fit: cover;">
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-ag-primary flex-grow-1">
+            <i class="bi bi-search me-1"></i>Analyze Photo
+          </button>
+          <a href="{{ url_for('main.disease_detection') }}" class="btn btn-ag-secondary">Retake / Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      {% if analysis %}
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold text-success mb-1">{{ analysis.possible_disease }}</h5>
+          <small class="text-muted">{{ analysis.mode }}</small>
+        </div>
+        <span class="badge badge-suitable-mod px-3 py-2">Confidence: {{ analysis.confidence_pct }}%</span>
+      </div>
+
+      {% if uploaded_url %}
+      <div class="mb-3">
+        <img src="{{ uploaded_url }}" alt="Analyzed crop photograph" class="rounded-3 border" style="max-height: 220px; width: 100%; object-fit: cover;">
+      </div>
+      {% endif %}
+
+      <div class="small mb-3">
+        <div><strong>Confidence Assessment:</strong> {{ analysis.confidence_label }}</div>
+        <div><strong>Visual Indicators:</strong> {{ analysis.indicators }}</div>
+      </div>
+
+      <div class="row g-2 text-center small mb-3">
+        <div class="col-4"><div class="p-2 rounded bg-light">Healthy Green<br><strong>{{ analysis.pixel_metrics.healthy_green_pct }}%</strong></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light">Chlorosis Yellow<br><strong>{{ analysis.pixel_metrics.chlorosis_yellow_pct }}%</strong></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light">Necrosis / Spots<br><strong>{{ analysis.pixel_metrics.necrosis_brown_pct }}%</strong></div></div>
+      </div>
+
+      <h6 class="fw-bold text-success mb-2">Safe Prevention &amp; Management Steps</h6>
+      <ul class="small mb-3 ps-3">
+        {% for step in analysis.prevention_steps %}
+        <li class="mb-1">{{ step }}</li>
+        {% endfor %}
+      </ul>
+
+      <div class="ag-callout-warn small mb-0">
+        <strong>Medical/Agronomic Caution:</strong> {{ analysis.disclaimer }}
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-flower2 fs-1 text-success d-block mb-2"></i>
+        <h5 class="fw-bold text-dark">Upload a Close-Up Leaf Photo</h5>
+        <p class="small mb-0">Choose your crop, attach a clear daylight photograph of the affected leaf, and inspect preliminary possible stress patterns and safe management guidance.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const input = document.getElementById('diseasePhotoInput');
+const box = document.getElementById('diseasePreviewBox');
+const img = document.getElementById('diseasePreviewImg');
+if (input && box && img) {
+  input.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    img.src = URL.createObjectURL(file);
+    box.classList.remove('d-none');
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,2443 @@
+[
+  {
+    "name": "Bagalkote",
+    "name_kn": "ಬಾಗಲಕೋಟೆ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ವಲಯ (ವಲಯ 3)",
+    "map_x": 214,
+    "map_y": 146,
+    "taluks": [
+      "Bagalkote",
+      "Badami",
+      "Bilagi",
+      "Hungund",
+      "Jamkhandi",
+      "Mudhol",
+      "Ilkal",
+      "Rabkavi Banhatti",
+      "Guledgudda"
+    ],
+    "villages": {
+      "Mudhol": [
+        "Lokapur",
+        "Mantur",
+        "Shirol"
+      ],
+      "Jamkhandi": [
+        "Terdal",
+        "Savalgi",
+        "Chimmad"
+      ]
+    },
+    "major_crops": [
+      "Sugarcane",
+      "Maize",
+      "Jowar",
+      "Tur (Red Gram)",
+      "Green gram",
+      "Cotton"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Sandy Loam"
+    ],
+    "avg_annual_rainfall_mm": 565,
+    "seasonal_rainfall": {
+      "Kharif": 335,
+      "Rabi": 165,
+      "Summer": 65
+    },
+    "temperature_range_c": "20 - 39",
+    "climate_summary": "Hot semi-arid basin anchored by Almatti reservoir & Ghataprabha irrigation.",
+    "climate_summary_kn": "ಬಿಸಿಲಿನ ಅರೆ-ಶುಷ್ಕ ಹವಾಮಾನ; ಆಲಮಟ್ಟಿ ಮತ್ತು ಘಟಪ್ರಭಾ ನೀರಾವರಿ ಆಧಾರಿತ ಕೃಷಿ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "River/Stream Lift",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Mudhol and Jamkhandi have strong Krishna/Ghataprabha irrigation; Badami and Hungund remain mostly dryland.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Sugarcane and Maize in Mudhol/Jamkhandi irrigated plots; Jowar, Tur, and Green gram in Badami/Hungund.",
+    "recommendations_kn": "ನೀರಾವರಿ ಪ್ರದೇಶದಲ್ಲಿ ಕಬ್ಬು-ಮೆಕ್ಕೆಜೋಳ, ಬಾದಾಮಿ-ಹುನಗುಂದ ಒಣ ಭೂಮಿಯಲ್ಲಿ ಜೋಳ, ತೊಗರಿ ಮತ್ತು ಹೆಸರು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Low rainfall (~565 mm) in rainfed taluks",
+      "Soil salinity and alkalinity (pH > 8.0)",
+      "High summer heat"
+    ],
+    "challenges_kn": [
+      "ಮಳೆಯಾಶ್ರಿತ ತಾಲೂಕುಗಳಲ್ಲಿ ಕಡಿಮೆ ಮಳೆ",
+      "ಮಣ್ಣಿನ ಕ್ಷಾರೀಯತೆ (pH > 8.0)",
+      "ತೀವ್ರ ಬೇಸಿಗೆ ಬಿಸಿಲು"
+    ]
+  },
+  {
+    "name": "Ballari",
+    "name_kn": "ಬಳ್ಳಾರಿ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ವಲಯ (ವಲಯ 3)",
+    "map_x": 292,
+    "map_y": 244,
+    "taluks": [
+      "Ballari",
+      "Kampli",
+      "Kurugodu",
+      "Sandur",
+      "Siruguppa"
+    ],
+    "villages": {
+      "Siruguppa": [
+        "Tekkalakote",
+        "Karur",
+        "Desanur"
+      ],
+      "Sandur": [
+        "Toranagallu",
+        "Choranur",
+        "Yeshwantnagar"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Cotton",
+      "Jowar",
+      "Maize",
+      "Tur (Red Gram)",
+      "Groundnut"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 545,
+    "seasonal_rainfall": {
+      "Kharif": 340,
+      "Rabi": 145,
+      "Summer": 60
+    },
+    "temperature_range_c": "21 - 42",
+    "climate_summary": "Hot low-rainfall mineral-belt plains where Tungabhadra canals sustain intensive rice and cotton.",
+    "climate_summary_kn": "ಕಡಿಮೆ ಮಳೆ ಮತ್ತು ಹೆಚ್ಚು ಬಿಸಿಲು ಇರುವ ಪ್ರದೇಶ; ತುಂಗಭದ್ರಾ ನಾಲಾ ನೀರಾವರಿಯ ಭತ್ತ ಮತ್ತು ಹತ್ತಿ ಪ್ರಮುಖ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Siruguppa, Kampli, and Ballari receive canal water; Sandur uplands are rainfed/borewell dependent.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Cotton, Maize, and Paddy in canal commands; Jowar, Tur, and Groundnut in rainfed Sandur red soils.",
+    "recommendations_kn": "ನಾಲಾ ಭಾಗದಲ್ಲಿ ಹತ್ತಿ, ಮೆಕ್ಕೆಜೋಳ ಮತ್ತು ಭತ್ತ, ಸಂಡೂರು ಒಣ ಭೂಮಿಯಲ್ಲಿ ಜೋಳ, ತೊಗರಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Very low natural rainfall (~545 mm)",
+      "Dust & iron-ore belt soil stress near Sandur",
+      "Salinity in canal soils"
+    ],
+    "challenges_kn": [
+      "ಅತಿ ಕಡಿಮೆ ಮಳೆ (~545 ಮಿ.ಮೀ)",
+      "ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಒತ್ತಡ",
+      "ನಾಲಾ ಪ್ರದೇಶದಲ್ಲಿ ಸವಳು ಮಣ್ಣು"
+    ]
+  },
+  {
+    "name": "Belagavi",
+    "name_kn": "ಬೆಳಗಾವಿ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Transition & Dry Zone (Zone 3/8)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಪರಿವರ್ತನಾ ಮತ್ತು ಒಣ ವಲಯ",
+    "map_x": 152,
+    "map_y": 156,
+    "taluks": [
+      "Belagavi",
+      "Athani",
+      "Bailhongal",
+      "Chikkodi",
+      "Gokak",
+      "Hukkeri",
+      "Khanapur",
+      "Kittur",
+      "Ramdurg",
+      "Raybag",
+      "Savadatti",
+      "Nippani",
+      "Kagwad",
+      "Mudalagi"
+    ],
+    "villages": {
+      "Gokak": [
+        "Konnur",
+        "Arabavi",
+        "Kalloli"
+      ],
+      "Chikkodi": [
+        "Sadalga",
+        "Ankali",
+        "Kerur"
+      ],
+      "Khanapur": [
+        "Londa",
+        "Nandgad",
+        "Bidi"
+      ]
+    },
+    "major_crops": [
+      "Sugarcane",
+      "Maize",
+      "Jowar",
+      "Paddy",
+      "Groundnut",
+      "Cotton"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Loam",
+      "Lateritic"
+    ],
+    "avg_annual_rainfall_mm": 980,
+    "seasonal_rainfall": {
+      "Kharif": 730,
+      "Rabi": 165,
+      "Summer": 85
+    },
+    "temperature_range_c": "17 - 36",
+    "climate_summary": "Highly diverse climate from wet Khanapur Western Ghats to irrigated Krishna-Ghataprabha sugarcane plains.",
+    "climate_summary_kn": "ಖಾನಾಪುರದ ಅಧಿಕ ಮಳೆ ಪ್ರದೇಶದಿಂದ ಕೃಷ್ಣಾ-ಘಟಪ್ರಭಾ ಕಬ್ಬಿನ ಬಯಲಿನವರೆಗಿನ ವೈವಿಧ್ಯಮಯ ಹವಾಮಾನ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Canal",
+      "River/Stream Lift",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Strong Krishna, Ghataprabha, and Malaprabha irrigation in Chikkodi/Gokak/Athani; Ramdurg is drier.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Sugarcane and Maize in Ghataprabha-Krishna irrigated tracts; Paddy in Khanapur; Jowar/Groundnut in Ramdurg.",
+    "recommendations_kn": "ನೀರಾವರಿ ಪ್ರದೇಶದಲ್ಲಿ ಕಬ್ಬು ಮತ್ತು ಮೆಕ್ಕೆಜೋಳ, ಖಾನಾಪುರದಲ್ಲಿ ಭತ್ತ, ರಾಮದುರ್ಗದಲ್ಲಿ ಜೋಳ-ಕಡಲೆಕಾಯಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Waterlogging & salinity in continuous sugarcane soils",
+      "Krishna flood risk during peak monsoon",
+      "Sugarcane red rot"
+    ],
+    "challenges_kn": [
+      "ನಿರಂತರ ಕಬ್ಬು ಬೆಳೆಯಿಂದ ಮಣ್ಣಿನ ಸವಳು",
+      "ಮಳೆಗಾಲದ ಪ್ರವಾಹ ಭೀತಿ",
+      "ಕಬ್ಬಿನ ಕೆಂಪು ಕೊಳೆ ರೋಗ"
+    ]
+  },
+  {
+    "name": "Bengaluru Rural",
+    "name_kn": "ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+    "agro_climatic_zone_kn": "ಪೂರ್ವ ಒಣ ವಲಯ (ವಲಯ 5)",
+    "map_x": 334,
+    "map_y": 388,
+    "taluks": [
+      "Devanahalli",
+      "Doddaballapura",
+      "Hosakote",
+      "Nelamangala"
+    ],
+    "villages": {
+      "Devanahalli": [
+        "Vijayapura",
+        "Avathi",
+        "Kundana"
+      ],
+      "Doddaballapura": [
+        "Tubagere",
+        "Sasalu",
+        "Madhure"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Maize",
+      "Groundnut",
+      "Banana",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Red Sandy Loam"
+    ],
+    "avg_annual_rainfall_mm": 790,
+    "seasonal_rainfall": {
+      "Kharif": 450,
+      "Rabi": 210,
+      "Summer": 130
+    },
+    "temperature_range_c": "17 - 34",
+    "climate_summary": "Moderate elevation plateau climate suited to dryland millets and high-value peri-urban horticulture.",
+    "climate_summary_kn": "ಸಿರಿಧಾನ್ಯಗಳು ಮತ್ತು ತೋಟಗಾರಿಕಾ ಬೆಳೆಗಳಿಗೆ ಅನುಕೂಲಕರವಾದ ಮಧ್ಯಮ ಎತ್ತರದ ಪ್ರಸ್ಥಭೂಮಿ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Drip/Sprinkler",
+      "Tank/Pond"
+    ],
+    "water_summary": "No perennial rivers; agriculture relies on deep borewells, tanks, and drip conservation.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Ragi and Maize during Kharif rains; adopt drip irrigation for high-value fruits and vegetables.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ರಾಗಿ ಮತ್ತು ಮೆಕ್ಕೆಜೋಳ ಹಾಗೂ ಹನಿ ನೀರಾವರಿಯಲ್ಲಿ ತೋಟಗಾರಿಕಾ ಬೆಳೆಗಳನ್ನು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Severe groundwater depletion",
+      "High labor and input costs near metro",
+      "Delayed monsoon sowing"
+    ],
+    "challenges_kn": [
+      "ತೀವ್ರ ಅಂತರ್ಜಲ ಕುಸಿತ",
+      "ಕೃಷಿ ಕೂಲಿ ಮತ್ತು ವೆಚ್ಚ ಹೆಚ್ಚಳ",
+      "ಮುಂಗಾರು ಬಿತ್ತನೆ ವಿಳಂಬ"
+    ]
+  },
+  {
+    "name": "Bengaluru South",
+    "name_kn": "ಬೆಂಗಳೂರು ದಕ್ಷಿಣ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+    "agro_climatic_zone_kn": "ಪೂರ್ವ ಒಣ ವಲಯ (ವಲಯ 5)",
+    "map_x": 308,
+    "map_y": 416,
+    "taluks": [
+      "Ramanagara",
+      "Channapatna",
+      "Kanakapura",
+      "Magadi",
+      "Harohalli"
+    ],
+    "villages": {
+      "Kanakapura": [
+        "Sathanur",
+        "Uyyamballi",
+        "Kodihalli"
+      ],
+      "Channapatna": [
+        "Hongenahalli",
+        "Malur",
+        "Virupakshipura"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Coconut",
+      "Banana",
+      "Groundnut",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 835,
+    "seasonal_rainfall": {
+      "Kharif": 470,
+      "Rabi": 225,
+      "Summer": 140
+    },
+    "temperature_range_c": "18 - 34",
+    "climate_summary": "Bengaluru South (formerly Ramanagara): Granitic hillocks and red sandy plains with warm days and moderate monsoon rains.",
+    "climate_summary_kn": "ಬೆಂಗಳೂರು ದಕ್ಷಿಣ (ಹಿಂದಿನ ರಾಮನಗರ): ಬೆಟ್ಟಗುಡ್ಡಗಳು ಮತ್ತು ಕೆಂಪು ಮರಳು ಮಿಶ್ರಿತ ಗೋಡು ಮಣ್ಣಿನ ಪೂರ್ವ ಒಣ ವಲಯ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Tank/Pond",
+      "Rainfed",
+      "Drip/Sprinkler"
+    ],
+    "water_summary": "Relies heavily on tanks, Arkavathi/Shimsha check dams, and drip-irrigated borewells.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Ragi is the staple rainfed crop; Coconut and Banana perform well with drip irrigation and mulching.",
+    "recommendations_kn": "ಮಳೆಯಾಶ್ರಿತ ಭೂಮಿಯಲ್ಲಿ ರಾಗಿ ಹಾಗೂ ಹನಿ ನೀರಾವರಿ ಮೂಲಕ ತೆಂಗು ಮತ್ತು ಬಾಳೆ ಬೆಳೆಯುವುದು ಸೂಕ್ತ.",
+    "challenges_en": [
+      "Groundwater over-extraction",
+      "Low soil organic matter",
+      "Erratic summer rains"
+    ],
+    "challenges_kn": [
+      "ಅಂತರ್ಜಲ ಕುಸಿತ",
+      "ಮಣ್ಣಿನಲ್ಲಿ ಸಾವಯವ ಅಂಶದ ಕೊರತೆ",
+      "ಅನಿಯಮಿತ ಬೇಸಿಗೆ ಮಳೆ"
+    ]
+  },
+  {
+    "name": "Bengaluru Urban",
+    "name_kn": "ಬೆಂಗಳೂರು ನಗರ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+    "agro_climatic_zone_kn": "ಪೂರ್ವ ಒಣ ವಲಯ (ವಲಯ 5)",
+    "map_x": 338,
+    "map_y": 405,
+    "taluks": [
+      "Bengaluru North",
+      "Bengaluru South",
+      "Bengaluru East",
+      "Anekal",
+      "Yelahanka"
+    ],
+    "villages": {
+      "Anekal": [
+        "Jigani",
+        "Attibele",
+        "Sarjapura"
+      ],
+      "Yelahanka": [
+        "Hesaraghatta",
+        "Singanayakanahalli",
+        "Rajanukunte"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Maize",
+      "Banana",
+      "Coconut"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 850,
+    "seasonal_rainfall": {
+      "Kharif": 480,
+      "Rabi": 225,
+      "Summer": 145
+    },
+    "temperature_range_c": "17 - 33",
+    "climate_summary": "Mild plateau climate with peri-urban farming pockets around Anekal and Hesaraghatta.",
+    "climate_summary_kn": "ಆನೇಕಲ್ ಮತ್ತು ಹೆಸರಘಟ್ಟ ಸುತ್ತಮುತ್ತಲಿನ ಕೃಷಿ ಪ್ರದೇಶದ ಆಹ್ಲಾದಕರ ಪ್ರಸ್ಥಭೂಮಿ ಹವಾಮಾನ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Drip/Sprinkler",
+      "Tank/Pond"
+    ],
+    "water_summary": "Limited agricultural water; treated/tank water and precision drip systems are vital.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Focus on short-duration Ragi, pulses, or intensive polyhouse/drip horticulture for urban markets.",
+    "recommendations_kn": "ಅಲ್ಪಾವಧಿ ರಾಗಿ, ದ್ವಿದಳ ಧಾನ್ಯ ಅಥವಾ ನಗರ ಮಾರುಕಟ್ಟೆಗೆ ಹನಿ ನೀರಾವರಿ ತೋಟಗಾರಿಕೆ ಸೂಕ್ತ.",
+    "challenges_en": [
+      "Rapid farmland urbanization",
+      "Deep borewell water table",
+      "Peri-urban labor scarcity"
+    ],
+    "challenges_kn": [
+      "ನಗರೀಕರಣದಿಂದ ಕೃಷಿ ಭೂಮಿ ಇಳಿಕೆ",
+      "ಅಂತರ್ಜಲ ಮಟ್ಟ ಕುಸಿತ",
+      "ಕಾರ್ಮಿಕರ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Bidar",
+    "name_kn": "ಬೀದರ್",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "North Eastern Transition Zone (Zone 1)",
+    "agro_climatic_zone_kn": "ಈಶಾನ್ಯ ಪರಿವರ್ತನಾ ವಲಯ (ವಲಯ 1)",
+    "map_x": 342,
+    "map_y": 32,
+    "taluks": [
+      "Bidar",
+      "Aurad",
+      "Basavakalyan",
+      "Bhalki",
+      "Humnabad",
+      "Chitgoppa",
+      "Hulsoor",
+      "Kamalanagar"
+    ],
+    "villages": {
+      "Basavakalyan": [
+        "Matala",
+        "Mudbi",
+        "Kohinoor"
+      ],
+      "Bhalki": [
+        "Nittur",
+        "Khatak Chincholi",
+        "Mehakar"
+      ]
+    },
+    "major_crops": [
+      "Tur (Red Gram)",
+      "Black gram",
+      "Green gram",
+      "Jowar",
+      "Sugarcane",
+      "Maize"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Lateritic",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 840,
+    "seasonal_rainfall": {
+      "Kharif": 640,
+      "Rabi": 140,
+      "Summer": 60
+    },
+    "temperature_range_c": "17 - 40",
+    "climate_summary": "Northernmost Karnataka plateau featuring both deep black soils and red lateritic patches.",
+    "climate_summary_kn": "ರಾಜ್ಯದ ಉತ್ತರದ ತುದಿ; ಕಪ್ಪು ಮಣ್ಣು ಹಾಗೂ ಕೆಂಪು ಜಂಬಿಟ್ಟಿಗೆ ಮಣ್ಣಿನ ಮಿಶ್ರ ಪ್ರಸ್ಥಭೂಮಿ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Rainfed",
+      "Borewell",
+      "Open Well",
+      "River/Stream Lift"
+    ],
+    "water_summary": "Mostly rainfed; Manjra and Karanja basins support Sugarcane in Bhalki and Bidar.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Black gram and Green gram as early Kharif pulses, Tur on medium-deep soils, and Sugarcane near Karanja irrigation.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ಉದ್ದು, ಹೆಸರು ಮತ್ತು ತೊಗರಿ ಹಾಗೂ ಕಾರಂಜಾ ನೀರಾವರಿ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಕಬ್ಬು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Delayed monsoon onset",
+      "Lateritic soil nutrient deficiency in Bidar/Humnabad",
+      "Pulse yellow mosaic virus"
+    ],
+    "challenges_kn": [
+      "ಮುಂಗಾರು ವಿಳಂಬ",
+      "ಜಂಬಿಟ್ಟಿಗೆ ಮಣ್ಣಿನ ಪೋಷಕಾಂಶ ಕೊರತೆ",
+      "ದ್ವಿದಳ ಬೆಳೆಗಳ ಹಳದಿ ನಂಜಾಣು ರೋಗ"
+    ]
+  },
+  {
+    "name": "Chamarajanagar",
+    "name_kn": "ಚಾಮರಾಜನಗರ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Southern Dry Zone (Zone 6)",
+    "agro_climatic_zone_kn": "ದಕ್ಷಿಣ ಒಣ ವಲಯ (ವಲಯ 6)",
+    "map_x": 274,
+    "map_y": 484,
+    "taluks": [
+      "Chamarajanagar",
+      "Gundlupet",
+      "Kollegal",
+      "Yelandur",
+      "Hanur"
+    ],
+    "villages": {
+      "Gundlupet": [
+        "Begur",
+        "Terakanambi",
+        "Hangala"
+      ],
+      "Kollegal": [
+        "Santhemarahalli",
+        "Kamagere",
+        "Mudigundam"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Maize",
+      "Jowar",
+      "Banana",
+      "Sugarcane",
+      "Cotton"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Black Cotton",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 745,
+    "seasonal_rainfall": {
+      "Kharif": 370,
+      "Rabi": 245,
+      "Summer": 130
+    },
+    "temperature_range_c": "19 - 35",
+    "climate_summary": "Warm dryland plateau receiving significant northeast Rabi showers in October-November.",
+    "climate_summary_kn": "ಅಕ್ಟೋಬರ್-ನವೆಂಬರ್ ಹಿಂಗಾರು ಮಳೆಯನ್ನೂ ಪಡೆಯುವ ದಕ್ಷಿಣ ಒಣ ಪ್ರಸ್ಥಭೂಮಿ ಹವಾಮಾನ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Rainfed",
+      "Canal",
+      "Tank/Pond"
+    ],
+    "water_summary": "Mostly rainfed and deep borewell dependent except Kabini-fed pockets in Kollegal and Yelandur.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow drought-resilient Ragi, Jowar, Maize, and Cotton in rainfed black/red soils; Banana in borewell/drip plots.",
+    "recommendations_kn": "ಒಣ ಭೂಮಿಯಲ್ಲಿ ರಾಗಿ, ಜೋಳ, ಮೆಕ್ಕೆಜೋಳ ಮತ್ತು ಹತ್ತಿ, ಹನಿ ನೀರಾವರಿಯಲ್ಲಿ ಬಾಳೆ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Frequent dry spells and deep water tables",
+      "Human-wildlife conflict near forest borders",
+      "Price volatility in banana and vegetables"
+    ],
+    "challenges_kn": [
+      "ಅನಾವೃಷ್ಟಿ ಮತ್ತು ಆಳದ ಅಂತರ್ಜಲ",
+      "ಅರಣ್ಯ ಅಂಚಿನಲ್ಲಿ ವನ್ಯಜೀವಿ ತೊಂದರೆ",
+      "ಬೆಲೆ ಏರಿಳಿತ"
+    ]
+  },
+  {
+    "name": "Chikkaballapura",
+    "name_kn": "ಚಿಕ್ಕಬಳ್ಳಾಪುರ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+    "agro_climatic_zone_kn": "ಪೂರ್ವ ಒಣ ವಲಯ (ವಲಯ 5)",
+    "map_x": 348,
+    "map_y": 356,
+    "taluks": [
+      "Chikkaballapura",
+      "Bagepalli",
+      "Chintamani",
+      "Gauribidanur",
+      "Gudibande",
+      "Sidlaghatta",
+      "Chelur",
+      "Manchenahalli"
+    ],
+    "villages": {
+      "Chintamani": [
+        "Kaiwara",
+        "Murugamalla",
+        "Ambajidurga"
+      ],
+      "Gauribidanur": [
+        "Vidurashwatha",
+        "Hossur",
+        "Tondebhavi"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Maize",
+      "Groundnut",
+      "Tur (Red Gram)",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 735,
+    "seasonal_rainfall": {
+      "Kharif": 430,
+      "Rabi": 205,
+      "Summer": 100
+    },
+    "temperature_range_c": "18 - 35",
+    "climate_summary": "Dryland granite-hill plateau heavily reliant on Kharif monsoon and rainwater harvesting.",
+    "climate_summary_kn": "ಮುಂಗಾರು ಮಳೆ ಮತ್ತು ಮಳೆ ನೀರು ಕೊಯ್ಲಿನ ಮೇಲೆ ಅವಲಂಬಿತವಾದ ಒಣ ಪ್ರಸ್ಥಭೂಮಿ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Drip/Sprinkler",
+      "Rainfed",
+      "Tank/Pond"
+    ],
+    "water_summary": "Low surface water; HN Valley tank filling and drip irrigation support horticulture.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Prioritize Ragi + Tur intercropping, Groundnut, and Maize with farm-pond supplemental watering.",
+    "recommendations_kn": "ರಾಗಿ + ತೊಗರಿ ಅಂತರ ಬೆಳೆ, ಕಡಲೆಕಾಯಿ ಮತ್ತು ಕೃಷಿ ಹೊಂಡದ ಆಶ್ರಯದಲ್ಲಿ ಮೆಕ್ಕೆಜೋಳ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Critical groundwater depletion",
+      "Dry spells during flowering",
+      "Low soil nitrogen and zinc"
+    ],
+    "challenges_kn": [
+      "ಅಂತರ್ಜಲ ಕುಸಿತ",
+      "ಹೂ ಬಿಡುವ ಸಮಯದಲ್ಲಿ ಮಳೆ ಕೊರತೆ",
+      "ಸಾರಜನಕ ಮತ್ತು ಜಿಂಕ್ ಪೋಷಕಾಂಶ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Chikkamagaluru",
+    "name_kn": "ಚಿಕ್ಕಮಗಳೂರು",
+    "region": "Malnad / Hilly",
+    "agro_climatic_zone": "Hilly & Southern Transition Zone (Zone 7/9)",
+    "agro_climatic_zone_kn": "ಮಲೆನಾಡು ಮತ್ತು ದಕ್ಷಿಣ ಪರಿವರ್ತನಾ ವಲಯ",
+    "map_x": 198,
+    "map_y": 352,
+    "taluks": [
+      "Chikkamagaluru",
+      "Mudigere",
+      "Koppa",
+      "Sringeri",
+      "Narasimharajapura",
+      "Tarikere",
+      "Kadur",
+      "Ajjampura",
+      "Kalasa"
+    ],
+    "villages": {
+      "Mudigere": [
+        "Aldur",
+        "Gonibeedu",
+        "Banakal"
+      ],
+      "Kadur": [
+        "Birur",
+        "Sakharayapatna",
+        "Yagati"
+      ],
+      "Sringeri": [
+        "Kigga",
+        "Nemmar",
+        "Menase"
+      ]
+    },
+    "major_crops": [
+      "Coffee",
+      "Arecanut",
+      "Black Pepper",
+      "Paddy",
+      "Ragi",
+      "Maize"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Lateritic",
+      "Black Cotton"
+    ],
+    "avg_annual_rainfall_mm": 1920,
+    "seasonal_rainfall": {
+      "Kharif": 1520,
+      "Rabi": 240,
+      "Summer": 160
+    },
+    "temperature_range_c": "16 - 31",
+    "climate_summary": "Sharp west-to-east gradient from wet Malnad hills (Sringeri) to semi-arid plains (Kadur).",
+    "climate_summary_kn": "ಪಶ್ಚಿಮದ ಅಧಿಕ ಮಳೆ ಮಲೆನಾಡಿನಿಂದ ಪೂರ್ವದ ಒಣ ಬಯಲು ಸೀಮೆಯವರೆಗಿನ ವೈವಿಧ್ಯಮಯ ಹವಾಮಾನ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Rainfed",
+      "Tank/Pond",
+      "Borewell",
+      "Open Well"
+    ],
+    "water_summary": "Western taluks enjoy high rain; eastern Kadur/Tarikere depend on tanks and borewells.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Coffee, Arecanut, and Pepper thrive in western Malnad taluks; Ragi, Maize, and Coconut suit Kadur and Tarikere plains.",
+    "recommendations_kn": "ಪಶ್ಚಿಮ ತಾಲೂಕುಗಳಲ್ಲಿ ಕಾಫಿ, ಅಡಿಕೆ, ಮೆಣಸು ಹಾಗೂ ಪೂರ್ವದ ಕಡೂರು-ತರೀಕೆರೆಯಲ್ಲಿ ರಾಗಿ ಮತ್ತು ಮೆಕ್ಕೆಜೋಳ ಸೂಕ್ತ.",
+    "challenges_en": [
+      "Uneven rainfall between Malnad and Maidan taluks",
+      "Arecanut yellow leaf disease",
+      "Soil acidity in hill estates"
+    ],
+    "challenges_kn": [
+      "ತಾಲೂಕುಗಳ ನಡುವೆ ಮಳೆ ವ್ಯತ್ಯಾಸ",
+      "ಅಡಿಕೆ ಹಳದಿ ಎಲೆ ರೋಗ",
+      "ಗುಡ್ಡಗಾಡು ಮಣ್ಣಿನ ಆಮ್ಲೀಯತೆ"
+    ]
+  },
+  {
+    "name": "Chitradurga",
+    "name_kn": "ಚಿತ್ರದುರ್ಗ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Central Dry Zone (Zone 4)",
+    "agro_climatic_zone_kn": "ಮಧ್ಯ ಒಣ ವಲಯ (ವಲಯ 4)",
+    "map_x": 258,
+    "map_y": 292,
+    "taluks": [
+      "Chitradurga",
+      "Challakere",
+      "Hiriyur",
+      "Holalkere",
+      "Hosadurga",
+      "Molakalmuru"
+    ],
+    "villages": {
+      "Challakere": [
+        "Parasuramapura",
+        "Nayakanahatti",
+        "Thalak"
+      ],
+      "Hiriyur": [
+        "Javagondanahalli",
+        "Dharmapura",
+        "Aimangala"
+      ]
+    },
+    "major_crops": [
+      "Groundnut",
+      "Ragi",
+      "Maize",
+      "Cotton",
+      "Tur (Red Gram)",
+      "Jowar"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Black Cotton",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 575,
+    "seasonal_rainfall": {
+      "Kharif": 345,
+      "Rabi": 150,
+      "Summer": 80
+    },
+    "temperature_range_c": "20 - 38",
+    "climate_summary": "One of the driest rain-shadow districts in Karnataka with hot summers and erratic monsoon rains.",
+    "climate_summary_kn": "ರಾಜ್ಯದ ಪ್ರಮುಖ ಮಳೆ ನೆರಳು ಒಣ ಜಿಲ್ಲೆ; ಬೇಸಿಗೆಯಲ್ಲಿ ಹೆಚ್ಚಿನ ಬಿಸಿಲು ಮತ್ತು ಕಡಿಮೆ ಮಳೆ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Rainfed",
+      "Drip/Sprinkler",
+      "Canal"
+    ],
+    "water_summary": "Vani Vilas Sagar feeds parts of Hiriyur; Challakere and Molakalmuru are strongly drought-prone.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow drought-hardy Groundnut, Jowar, Tur, and Ragi with wide-row intercropping and soil moisture conservation.",
+    "recommendations_kn": "ತೇವಾಂಶ ಸಂರಕ್ಷಣೆಯೊಂದಿಗೆ ಕಡಲೆಕಾಯಿ, ಜೋಳ, ತೊಗರಿ ಮತ್ತು ರಾಗಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Very low rainfall (~575 mm)",
+      "Groundnut collar rot and dry-spell pod failure",
+      "High summer evaporation"
+    ],
+    "challenges_kn": [
+      "ಅತಿ ಕಡಿಮೆ ಮಳೆ (~575 ಮಿ.ಮೀ)",
+      "ಕಡಲೆಕಾಯಿಯಲ್ಲಿ ತೇವಾಂಶ ಕೊರತೆ",
+      "ಬೇಸಿಗೆಯ ತೀವ್ರ ಆವಿಯಾಗುವಿಕೆ"
+    ]
+  },
+  {
+    "name": "Dakshina Kannada",
+    "name_kn": "ದಕ್ಷಿಣ ಕನ್ನಡ",
+    "region": "Coastal",
+    "agro_climatic_zone": "Coastal Zone (Zone 10)",
+    "agro_climatic_zone_kn": "ಕರಾವಳಿ ವಲಯ (ವಲಯ 10)",
+    "map_x": 168,
+    "map_y": 388,
+    "taluks": [
+      "Mangaluru",
+      "Bantwal",
+      "Belthangady",
+      "Puttur",
+      "Sullia",
+      "Moodabidri",
+      "Kadaba",
+      "Ullal",
+      "Mulki"
+    ],
+    "villages": {
+      "Mangaluru": [
+        "Bajpe",
+        "Kavoor",
+        "Surathkal",
+        "Kinnigoli"
+      ],
+      "Bantwal": [
+        "B.C. Road",
+        "Vittal",
+        "Panemangalore",
+        "Mani"
+      ],
+      "Puttur": [
+        "Kabaka",
+        "Uppinangady",
+        "Nellyadi",
+        "Darbe"
+      ],
+      "Belthangady": [
+        "Ujire",
+        "Guruvayanakere",
+        "Dharmasthala",
+        "Kokradi"
+      ],
+      "Sullia": [
+        "Bellare",
+        "Subrahmanya",
+        "Jalsur",
+        "Aranthodu"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Arecanut",
+      "Coconut",
+      "Cashew",
+      "Black Pepper",
+      "Banana"
+    ],
+    "soil_types": [
+      "Lateritic",
+      "Coastal Sandy",
+      "Alluvial"
+    ],
+    "avg_annual_rainfall_mm": 3560,
+    "seasonal_rainfall": {
+      "Kharif": 2980,
+      "Rabi": 340,
+      "Summer": 240
+    },
+    "temperature_range_c": "22 - 34",
+    "climate_summary": "Humid tropical coastal monsoon climate with very heavy southwest rains (Jun-Sep).",
+    "climate_summary_kn": "ಜೂನ್-ಸೆಪ್ಟೆಂಬರ್ ಅವಧಿಯಲ್ಲಿ ಭಾರೀ ನೈಋತ್ಯ ಮುಂಗಾರು ಮಳೆಯಾಗುವ ತೇವಾಂಶವುಳ್ಳ ಕರಾವಳಿ ಹವಾಮಾನ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Open Well",
+      "River/Stream Lift",
+      "Rainfed",
+      "Check Dam"
+    ],
+    "water_summary": "Abundant monsoon moisture; summer irrigation depends on open wells and vented dams.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow flood-tolerant Paddy in lowlands, Cashew on sloping lateritic uplands, and Arecanut + Black Pepper intercropping in irrigated valleys.",
+    "recommendations_kn": "ತಗ್ಗು ಪ್ರದೇಶಗಳಲ್ಲಿ ಭತ್ತ, ಇಳಿಜಾರು ಜಂಬಿಟ್ಟಿಗೆ ಭೂಮಿಯಲ್ಲಿ ಗೋಡಂಬಿ ಹಾಗೂ ನೀರಾವರಿ ತೋಟಗಳಲ್ಲಿ ಅಡಿಕೆ ಮತ್ತು ಕಾಳುಮೆಣಸು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Acidic lateritic soil (pH 4.8-5.6)",
+      "Arecanut fruit rot (Koleroga) during heavy monsoon",
+      "Summer moisture stress in March-May"
+    ],
+    "challenges_kn": [
+      "ಆಮ್ಲೀಯ ಜಂಬಿಟ್ಟಿಗೆ ಮಣ್ಣು (pH 4.8-5.6)",
+      "ಭಾರೀ ಮಳೆಯಲ್ಲಿ ಅಡಿಕೆ ಕೊಳೆ ರೋಗ",
+      "ಬೇಸಿಗೆಯಲ್ಲಿ ನೀರಿನ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Davanagere",
+    "name_kn": "ದಾವಣಗೆರೆ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Central Dry & Transition Zone (Zone 4/7)",
+    "agro_climatic_zone_kn": "ಮಧ್ಯ ಒಣ ಮತ್ತು ಪರಿವರ್ತನಾ ವಲಯ",
+    "map_x": 228,
+    "map_y": 262,
+    "taluks": [
+      "Davanagere",
+      "Channagiri",
+      "Harihara",
+      "Honnali",
+      "Jagalur",
+      "Nyamati"
+    ],
+    "villages": {
+      "Harihara": [
+        "Malebennur",
+        "Kundur",
+        "Belludi"
+      ],
+      "Channagiri": [
+        "Santhebennur",
+        "Basavapatna",
+        "Nallur"
+      ]
+    },
+    "major_crops": [
+      "Maize",
+      "Paddy",
+      "Arecanut",
+      "Cotton",
+      "Ragi",
+      "Sugarcane"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Black Cotton",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 665,
+    "seasonal_rainfall": {
+      "Kharif": 415,
+      "Rabi": 160,
+      "Summer": 90
+    },
+    "temperature_range_c": "19 - 36",
+    "climate_summary": "Dual agricultural profile: dryland maize/ragi plains and Bhadra-canal irrigated paddy/arecanut belts.",
+    "climate_summary_kn": "ಒಣ ಭೂಮಿಯ ಮೆಕ್ಕೆಜೋಳ ಹಾಗೂ ಭದ್ರಾ ನಾಲಾ ನೀರಾವರಿಯ ಭತ್ತ-ಅಡಿಕೆ ಬೆಳೆಗಳ ಮಿಶ್ರ ವಲಯ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "River/Stream Lift",
+      "Rainfed"
+    ],
+    "water_summary": "Harihara, Davanagere, and Honnali have Bhadra/Tungabhadra irrigation; Jagalur is drought-prone.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Summer"
+    ],
+    "recommendations_en": "Grow Maize and Cotton in rainfed black/red soils; Paddy and Arecanut in Bhadra canal areas (except Jagalur).",
+    "recommendations_kn": "ಒಣ ಭೂಮಿಯಲ್ಲಿ ಮೆಕ್ಕೆಜೋಳ ಮತ್ತು ಹತ್ತಿ, ಭದ್ರಾ ನಾಲಾ ಭಾಗದಲ್ಲಿ ಭತ್ತ ಮತ್ತು ಅಡಿಕೆ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Jagalur taluk drought vulnerability",
+      "Maize fall armyworm",
+      "Soil salinity in irrigated paddy fields"
+    ],
+    "challenges_kn": [
+      "ಜಗಳೂರು ಭಾಗದಲ್ಲಿ ಬರಗಾಲ",
+      "ಮೆಕ್ಕೆಜೋಳದ ಹುಳು ಬಾಧೆ",
+      "ನೀರಾವರಿ ಗದ್ದೆಗಳಲ್ಲಿ ಮಣ್ಣಿನ ಸವಳು"
+    ]
+  },
+  {
+    "name": "Dharwad",
+    "name_kn": "ಧಾರವಾಡ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Transition Zone (Zone 8)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಪರಿವರ್ತನಾ ವಲಯ (ವಲಯ 8)",
+    "map_x": 182,
+    "map_y": 196,
+    "taluks": [
+      "Dharwad",
+      "Hubballi",
+      "Kalghatgi",
+      "Kundgol",
+      "Navalgund",
+      "Alnavar",
+      "Annigeri"
+    ],
+    "villages": {
+      "Kalghatgi": [
+        "Tadas",
+        "Mishrikoti",
+        "Dastikoppa"
+      ],
+      "Navalgund": [
+        "Shelavadi",
+        "Morab",
+        "Tirlapur"
+      ]
+    },
+    "major_crops": [
+      "Cotton",
+      "Maize",
+      "Jowar",
+      "Green gram",
+      "Black gram",
+      "Groundnut"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 785,
+    "seasonal_rainfall": {
+      "Kharif": 510,
+      "Rabi": 185,
+      "Summer": 90
+    },
+    "temperature_range_c": "18 - 36",
+    "climate_summary": "Transition climate from moist Kalghatgi forests to deep black-cotton plains in Navalgund.",
+    "climate_summary_kn": "ಕಲಘಟಗಿಯ ತೇವಾಂಶದ ಅರಣ್ಯದಿಂದ ನವಲಗುಂದದ ಕಪ್ಪು ಮಣ್ಣಿನ ಬಯಲಿನವರೆಗಿನ ಹವಾಮಾನ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Rainfed",
+      "Borewell",
+      "Canal",
+      "Tank/Pond"
+    ],
+    "water_summary": "Largely rainfed black soils with Malaprabha canal support in Navalgund and Annigeri.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Green gram and Maize in Kharif followed by Rabi Jowar on moisture-retentive black cotton soil.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ಹೆಸರು-ಮೆಕ್ಕೆಜೋಳ ಮತ್ತು ಕಪ್ಪು ಮಣ್ಣಿನ ತೇವಾಂಶದಲ್ಲಿ ಹಿಂಗಾರು ಜೋಳ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Heavy clay cracking in dry months",
+      "Erratic Rabi moisture in Navalgund",
+      "Pulse pod borer"
+    ],
+    "challenges_kn": [
+      "ಬೇಸಿಗೆಯಲ್ಲಿ ಕಪ್ಪು ಮಣ್ಣು ಬಿರುಕು ಬಿಡುವಿಕೆ",
+      "ಹಿಂಗಾರು ತೇವಾಂಶ ಕೊರತೆ",
+      "ಕಾಯಿಕೊರಕ ಹುಳು"
+    ]
+  },
+  {
+    "name": "Gadag",
+    "name_kn": "ಗದಗ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ವಲಯ (ವಲಯ 3)",
+    "map_x": 226,
+    "map_y": 192,
+    "taluks": [
+      "Gadag",
+      "Mundargi",
+      "Nargund",
+      "Ron",
+      "Shirahatti",
+      "Gajendragad",
+      "Lakshmeshwar"
+    ],
+    "villages": {
+      "Ron": [
+        "Naregal",
+        "Hole Alur",
+        "Sudi"
+      ],
+      "Mundargi": [
+        "Dambal",
+        "Korlahalli",
+        "Hammigi"
+      ]
+    },
+    "major_crops": [
+      "Jowar",
+      "Green gram",
+      "Cotton",
+      "Groundnut",
+      "Maize",
+      "Tur (Red Gram)"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Sandy Loam"
+    ],
+    "avg_annual_rainfall_mm": 615,
+    "seasonal_rainfall": {
+      "Kharif": 370,
+      "Rabi": 175,
+      "Summer": 70
+    },
+    "temperature_range_c": "20 - 38",
+    "climate_summary": "Warm semi-arid northern plains with moisture-holding black cotton soils and dry summers.",
+    "climate_summary_kn": "ಬಿಸಿಲಿನ ಬೇಸಿಗೆ ಹಾಗೂ ಕಪ್ಪು-ಕೆಂಪು ಮಣ್ಣನ್ನು ಹೊಂದಿರುವ ಉತ್ತರ ಒಣ ಪ್ರದೇಶ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Rainfed",
+      "Canal",
+      "Borewell"
+    ],
+    "water_summary": "Nargund and Ron receive partial Malaprabha canal water; Mundargi and Gadag are mainly rainfed.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Green gram + Cotton in Kharif and Rabi Jowar on deep black soils; Groundnut in Shirahatti red soils.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ಹೆಸರು ಮತ್ತು ಹತ್ತಿ, ಕಪ್ಪು ಮಣ್ಣಿನಲ್ಲಿ ಹಿಂಗಾರು ಜೋಳ ಹಾಗೂ ಕೆಂಪು ಮಣ್ಣಿನಲ್ಲಿ ಕಡಲೆಕಾಯಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Low annual rainfall (~615 mm)",
+      "High soil salinity in canal pockets",
+      "Summer heat stress"
+    ],
+    "challenges_kn": [
+      "ಕಡಿಮೆ ವಾರ್ಷಿಕ ಮಳೆ (~615 ಮಿ.ಮೀ)",
+      "ನಾಲಾ ಪ್ರದೇಶದಲ್ಲಿ ಮಣ್ಣಿನ ಸವಳು",
+      "ಬೇಸಿಗೆಯ ತೀವ್ರ ಬಿಸಿಲು"
+    ]
+  },
+  {
+    "name": "Hassan",
+    "name_kn": "ಹಾಸನ",
+    "region": "Malnad / Hilly",
+    "agro_climatic_zone": "Southern Transition & Hilly Zone (Zone 7/9)",
+    "agro_climatic_zone_kn": "ದಕ್ಷಿಣ ಪರಿವರ್ತನಾ ವಲಯ (ವಲಯ 7)",
+    "map_x": 234,
+    "map_y": 388,
+    "taluks": [
+      "Hassan",
+      "Alur",
+      "Arkalgud",
+      "Arsikere",
+      "Belur",
+      "Channarayapatna",
+      "Holenarasipura",
+      "Sakleshpur"
+    ],
+    "villages": {
+      "Hassan": [
+        "Salagame",
+        "Dudda",
+        "Shanthigrama"
+      ],
+      "Sakleshpur": [
+        "Ballupet",
+        "Hanbal",
+        "Yeslur"
+      ],
+      "Arsikere": [
+        "Banavara",
+        "Javagal",
+        "Gandasi"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Maize",
+      "Paddy",
+      "Coffee",
+      "Coconut",
+      "Groundnut"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Red Sandy Loam",
+      "Lateritic"
+    ],
+    "avg_annual_rainfall_mm": 1030,
+    "seasonal_rainfall": {
+      "Kharif": 680,
+      "Rabi": 210,
+      "Summer": 140
+    },
+    "temperature_range_c": "17 - 32",
+    "climate_summary": "Pleasant transition climate ranging from humid Sakleshpur hills to moderate Arsikere coconut plains.",
+    "climate_summary_kn": "ಸಕಲೇಶಪುರದ ತಂಪು ಗುಡ್ಡಗಾಡಿನಿಂದ ಅರಸೀಕೆರೆಯ ಬಯಲು ಸೀಮೆಯವರೆಗಿನ ಅನುಕೂಲಕರ ಹವಾಮಾನ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Tank/Pond",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Hemavathi reservoir canals serve eastern taluks; Sakleshpur/Belur rely on seasonal rainfall.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Ragi and Maize in Red Loam Kharif tracts, Coconut in Arsikere/Channarayapatna, and Coffee-Pepper in Sakleshpur.",
+    "recommendations_kn": "ಕೆಂಪು ಗೋಡು ಮಣ್ಣಿನಲ್ಲಿ ರಾಗಿ ಮತ್ತು ಮೆಕ್ಕೆಜೋಳ, ಅರಸೀಕೆರೆಯಲ್ಲಿ ತೆಂಗು ಹಾಗೂ ಸಕಲೇಶಪುರದಲ್ಲಿ ಕಾಫಿ-ಮೆಣಸು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Erratic onset of Kharif showers in eastern taluks",
+      "Maize fall armyworm",
+      "Coconut black-headed caterpillar"
+    ],
+    "challenges_kn": [
+      "ಪೂರ್ವ ತಾಲೂಕುಗಳಲ್ಲಿ ಮುಂಗಾರು ವಿಳಂಬ",
+      "ಮೆಕ್ಕೆಜೋಳದ ಸೈನಿಕ ಹುಳು ಬಾಧೆ",
+      "ತೆಂಗಿನ ಕಪ್ಪು ತಲೆ ಹುಳು"
+    ]
+  },
+  {
+    "name": "Haveri",
+    "name_kn": "ಹಾವೇರಿ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Transition Zone (Zone 8)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಪರಿವರ್ತನಾ ವಲಯ (ವಲಯ 8)",
+    "map_x": 196,
+    "map_y": 238,
+    "taluks": [
+      "Haveri",
+      "Byadgi",
+      "Hangal",
+      "Hirekerur",
+      "Ranebennur",
+      "Savanur",
+      "Shiggaon",
+      "Rattihalli"
+    ],
+    "villages": {
+      "Byadgi": [
+        "Kaginelle",
+        "Motekebbur",
+        "Chikkabasur"
+      ],
+      "Ranebennur": [
+        "Halageri",
+        "Medleri",
+        "Kuppelur"
+      ],
+      "Hangal": [
+        "Akki Alur",
+        "Adur",
+        "Bommanahalli"
+      ]
+    },
+    "major_crops": [
+      "Maize",
+      "Cotton",
+      "Groundnut",
+      "Green gram",
+      "Black gram",
+      "Paddy"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Loam",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 775,
+    "seasonal_rainfall": {
+      "Kharif": 520,
+      "Rabi": 165,
+      "Summer": 90
+    },
+    "temperature_range_c": "19 - 36",
+    "climate_summary": "Fertile transition zone with deep black soils in eastern taluks and higher rain in Hangal.",
+    "climate_summary_kn": "ಫಲವತ್ತಾದ ಕಪ್ಪು ಮತ್ತು ಕೆಂಪು ಮಣ್ಣನ್ನು ಹೊಂದಿರುವ ಉತ್ತರ ಪರಿವರ್ತನಾ ವಲಯ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Rainfed",
+      "Borewell",
+      "River/Stream Lift",
+      "Tank/Pond"
+    ],
+    "water_summary": "Good Kharif rains in Hangal/Shiggaon; Varada and Tungabhadra rivers support lift irrigation.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Maize, Cotton, and pulses (Green gram/Black gram) in Kharif; Paddy thrives in Hangal tank-fed lowlands.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ಮೆಕ್ಕೆಜೋಳ, ಹತ್ತಿ, ಹೆಸರು ಮತ್ತು ಉದ್ದು, ಹಾನಗಲ್ ಭಾಗದಲ್ಲಿ ಭತ್ತ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Black soil drainage issues during heavy spells",
+      "Cotton pink bollworm",
+      "Market price swings in maize"
+    ],
+    "challenges_kn": [
+      "ಭಾರೀ ಮಳೆಯಲ್ಲಿ ಕಪ್ಪು ಮಣ್ಣಿನಲ್ಲಿ ನೀರು ನಿಲ್ಲುವಿಕೆ",
+      "ಹತ್ತಿ ಗುಲಾಬಿ ಕಾಯಿಕೊರಕ",
+      "ಮೆಕ್ಕೆಜೋಳ ಬೆಲೆ ಏರಿಳಿತ"
+    ]
+  },
+  {
+    "name": "Kalaburagi",
+    "name_kn": "ಕಲಬುರಗಿ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+    "agro_climatic_zone_kn": "ಈಶಾನ್ಯ ಒಣ ವಲಯ (ವಲಯ 2)",
+    "map_x": 318,
+    "map_y": 82,
+    "taluks": [
+      "Kalaburagi",
+      "Afzalpur",
+      "Aland",
+      "Chincholi",
+      "Chittapur",
+      "Jevargi",
+      "Sedam",
+      "Shahabad",
+      "Kamalapur",
+      "Kalagi",
+      "Yadrami"
+    ],
+    "villages": {
+      "Aland": [
+        "Narona",
+        "Nimbaraga",
+        "Madan Hipparga"
+      ],
+      "Chittapur": [
+        "Wadi",
+        "Nalakunda",
+        "Gundgurthi"
+      ]
+    },
+    "major_crops": [
+      "Tur (Red Gram)",
+      "Jowar",
+      "Green gram",
+      "Black gram",
+      "Cotton",
+      "Sugarcane"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 760,
+    "seasonal_rainfall": {
+      "Kharif": 545,
+      "Rabi": 150,
+      "Summer": 65
+    },
+    "temperature_range_c": "20 - 42",
+    "climate_summary": "Renowned Tur (Red Gram) bowl with deep black cotton soils and very hot dry summers.",
+    "climate_summary_kn": "ಭಾರತದ ಪ್ರಸಿದ್ಧ ತೊಗರಿ ಕಣಜ; ಆಳವಾದ ಕಪ್ಪು ಮಣ್ಣು ಮತ್ತು ತೀವ್ರ ಬೇಸಿಗೆ ಬಿಸಿಲು.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Rainfed",
+      "Borewell",
+      "Canal",
+      "River/Stream Lift"
+    ],
+    "water_summary": "Over 75% rainfed; Bhima & Kagna river basins and Bennethora project support limited irrigation.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Tur (Red Gram) intercropped with Green gram or Black gram in Kharif, followed by Rabi Jowar.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ತೊಗರಿ ಜೊತೆ ಹೆಸರು ಅಥವಾ ಉದ್ದು ಅಂತರ ಬೆಳೆ ಹಾಗೂ ಹಿಂಗಾರಿನಲ್ಲಿ ಜೋಳ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Extreme summer temperatures up to 42C",
+      "Tur pod borer (Helicoverpa) & Fusarium wilt",
+      "Mid-season dry spells"
+    ],
+    "challenges_kn": [
+      "42C ವರೆಗಿನ ತೀವ್ರ ಬಿಸಿಲು",
+      "ತೊಗರಿ ಕಾಯಿಕೊರಕ ಮತ್ತು ಸೊರಗು ರೋಗ",
+      "ಮುಂಗಾರು ಮಧ್ಯದ ಮಳೆ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Kodagu",
+    "name_kn": "ಕೊಡಗು",
+    "region": "Malnad / Hilly",
+    "agro_climatic_zone": "Hilly Zone (Zone 9)",
+    "agro_climatic_zone_kn": "ಗುಡ್ಡಗಾಡು ವಲಯ (ವಲಯ 9)",
+    "map_x": 195,
+    "map_y": 418,
+    "taluks": [
+      "Madikeri",
+      "Somwarpet",
+      "Virajpet",
+      "Kushalnagar",
+      "Ponnampet"
+    ],
+    "villages": {
+      "Madikeri": [
+        "Napoklu",
+        "Bhagamandala",
+        "Chettalli",
+        "Murnad"
+      ],
+      "Somwarpet": [
+        "Shanivarasanthe",
+        "Suntikoppa",
+        "Kodlipet"
+      ],
+      "Virajpet": [
+        "Gonikoppal",
+        "Ammatti",
+        "Siddapura"
+      ]
+    },
+    "major_crops": [
+      "Coffee",
+      "Black Pepper",
+      "Paddy",
+      "Arecanut",
+      "Banana"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Lateritic",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 2720,
+    "seasonal_rainfall": {
+      "Kharif": 2250,
+      "Rabi": 280,
+      "Summer": 190
+    },
+    "temperature_range_c": "15 - 29",
+    "climate_summary": "Cool misty Western Ghats hill climate with heavy monsoon rainfall and pleasant winters.",
+    "climate_summary_kn": "ಪಶ್ಚಿಮ ಘಟ್ಟದ ತಂಪಾದ ಗುಡ್ಡಗಾಡು ಹವಾಮಾನ ಮತ್ತು ಉತ್ತಮ ಮುಂಗಾರು ಮಳೆ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Rainfed",
+      "River/Stream Lift",
+      "Tank/Pond"
+    ],
+    "water_summary": "Well-distributed rainfed moisture for shade-grown estates; valley Paddy benefits from mountain streams.",
+    "suitable_seasons": [
+      "Kharif",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow shade-sustained Coffee intercropped with Black Pepper on hill slopes and Paddy in valley bottoms.",
+    "recommendations_kn": "ಗುಡ್ಡದ ಇಳಿಜಾರಿನಲ್ಲಿ ನೆರಳಿನ ಕಾಫಿ ಮತ್ತು ಕಾಳುಮೆಣಸು, ಕಣಿವೆ ಗದ್ದೆಗಳಲ್ಲಿ ಭತ್ತ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Landslides and topsoil runoff",
+      "Coffee berry borer and pepper quick wilt",
+      "High humidity harvest drying issues"
+    ],
+    "challenges_kn": [
+      "ಭೂಕುಸಿತ ಮತ್ತು ಮೇಲ್ಮಣ್ಣಿನ ಕೊಚ್ಚಿಹೋಗುವಿಕೆ",
+      "ಕಾಫಿ ಮತ್ತು ಮೆಣಸಿನ ರೋಗಗಳು",
+      "ಕೊಯ್ಲು ಒಣಗಿಸುವ ತೊಂದರೆ"
+    ]
+  },
+  {
+    "name": "Kolar",
+    "name_kn": "ಕೋಲಾರ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+    "agro_climatic_zone_kn": "ಪೂರ್ವ ಒಣ ವಲಯ (ವಲಯ 5)",
+    "map_x": 384,
+    "map_y": 392,
+    "taluks": [
+      "Kolar",
+      "Bangarapet",
+      "K.G.F",
+      "Malur",
+      "Mulbagal",
+      "Srinivaspur"
+    ],
+    "villages": {
+      "Kolar": [
+        "Vemagal",
+        "Narasapura",
+        "Huthur"
+      ],
+      "Srinivaspur": [
+        "Rayalpad",
+        "Ronur",
+        "Gownapalli"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Groundnut",
+      "Tur (Red Gram)",
+      "Maize",
+      "Banana"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 725,
+    "seasonal_rainfall": {
+      "Kharif": 410,
+      "Rabi": 215,
+      "Summer": 100
+    },
+    "temperature_range_c": "18 - 35",
+    "climate_summary": "Semi-arid eastern plateau with low rainfall and tank-cascade hydrology.",
+    "climate_summary_kn": "ಕಡಿಮೆ ಮಳೆ ಮತ್ತು ಕೆರೆಗಳ ಸರಪಳಿಯನ್ನು ಹೊಂದಿರುವ ಪೂರ್ವದ ಅರೆ-ಶುಷ್ಕ ಪ್ರಸ್ಥಭೂಮಿ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Drip/Sprinkler",
+      "Tank/Pond",
+      "Rainfed"
+    ],
+    "water_summary": "Very deep borewells; KC Valley tank rejuvenation and micro-irrigation are essential.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow drought-tolerant Ragi, Groundnut, and Tur (Red Gram); avoid water-intensive crops without assured drip.",
+    "recommendations_kn": "ಬರ ನಿರೋಧಕ ರಾಗಿ, ಕಡಲೆಕಾಯಿ ಮತ್ತು ತೊಗರಿ ಬೆಳೆಯಿರಿ; ಹೆಚ್ಚು ನೀರು ಬೇಡುವ ಬೆಳೆಗಳನ್ನು ತಪ್ಪಿಸಿ.",
+    "challenges_en": [
+      "Extreme borewell depth & fluoride/nitrate stress",
+      "Frequent drought years",
+      "Low soil moisture retention"
+    ],
+    "challenges_kn": [
+      "ಅತಿ ಆಳದ ಬೋರ್‌ವೆಲ್ ನೀರಿನ ಸಮಸ್ಯೆ",
+      "ಪುನರಾವರ್ತಿತ ಬರಗಾಲ",
+      "ಮಣ್ಣಿನ ತೇವಾಂಶ ಧಾರಣೆ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Koppal",
+    "name_kn": "ಕೊಪ್ಪಳ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ವಲಯ (ವಲಯ 3)",
+    "map_x": 262,
+    "map_y": 204,
+    "taluks": [
+      "Koppal",
+      "Gangavathi",
+      "Kushtagi",
+      "Yelburga",
+      "Kanakagiri",
+      "Karatagi",
+      "Kuknoor"
+    ],
+    "villages": {
+      "Gangavathi": [
+        "Anegundi",
+        "Sriramnagar",
+        "Siddapur"
+      ],
+      "Kushtagi": [
+        "Tavaragera",
+        "Hanumasagar",
+        "Dotihal"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Maize",
+      "Jowar",
+      "Groundnut",
+      "Tur (Red Gram)",
+      "Cotton"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Sandy Loam",
+      "Alluvial"
+    ],
+    "avg_annual_rainfall_mm": 575,
+    "seasonal_rainfall": {
+      "Kharif": 355,
+      "Rabi": 155,
+      "Summer": 65
+    },
+    "temperature_range_c": "20 - 41",
+    "climate_summary": "Dry Tungabhadra basin split between Gangavathi-Karatagi rice bowls and arid Kushtagi-Yelburga uplands.",
+    "climate_summary_kn": "ಗಂಗಾವತಿ-ಕಾರಟಗಿಯ ಭತ್ತದ ಕಣಜ ಮತ್ತು ಕುಷ್ಟಗಿ-ಯಲಬುರ್ಗಾದ ಒಣ ಭೂಮಿಯನ್ನು ಹೊಂದಿರುವ ಹವಾಮಾನ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Tungabhadra canal waters Gangavathi/Karatagi; Kushtagi/Yelburga/Kuknoor rely on scant rainfall.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Paddy in Gangavathi canal commands; shift dryland Kushtagi/Yelburga plots to Maize, Jowar, Groundnut, and Tur.",
+    "recommendations_kn": "ಗಂಗಾವತಿ ನಾಲಾ ಭಾಗದಲ್ಲಿ ಭತ್ತ ಹಾಗೂ ಕುಷ್ಟಗಿ-ಯಲಬುರ್ಗಾ ಒಣ ಭೂಮಿಯಲ್ಲಿ ಜೋಳ, ಕಡಲೆಕಾಯಿ, ತೊಗರಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Frequent meteorological drought in northern taluks",
+      "Soil salinity in paddy belts",
+      "High summer temperature"
+    ],
+    "challenges_kn": [
+      "ಉತ್ತರ ತಾಲೂಕುಗಳಲ್ಲಿ ಬರಗಾಲ",
+      "ಭತ್ತದ ಗದ್ದೆಗಳಲ್ಲಿ ಸವಳು",
+      "ಬೇಸಿಗೆಯ ತೀವ್ರ ಬಿಸಿಲು"
+    ]
+  },
+  {
+    "name": "Mandya",
+    "name_kn": "ಮಂಡ್ಯ",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Southern Dry Zone (Zone 6)",
+    "agro_climatic_zone_kn": "ದಕ್ಷಿಣ ಒಣ ವಲಯ (ವಲಯ 6)",
+    "map_x": 274,
+    "map_y": 424,
+    "taluks": [
+      "Mandya",
+      "Maddur",
+      "Malavalli",
+      "Pandavapura",
+      "Srirangapatna",
+      "Nagamangala",
+      "Krishnarajapet"
+    ],
+    "villages": {
+      "Mandya": [
+        "V.C. Farm",
+        "Shivalli",
+        "Dudda",
+        "Kothathi"
+      ],
+      "Maddur": [
+        "Besagarahalli",
+        "Koppa",
+        "Chikkarasinakere"
+      ],
+      "Srirangapatna": [
+        "Arakere",
+        "Kirangur",
+        "Belagola"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Sugarcane",
+      "Ragi",
+      "Coconut",
+      "Banana",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Alluvial",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 730,
+    "seasonal_rainfall": {
+      "Kharif": 380,
+      "Rabi": 215,
+      "Summer": 135
+    },
+    "temperature_range_c": "19 - 35",
+    "climate_summary": "Warm semi-arid plains transformed into an intensive irrigated belt by the Cauvery-KRS canal system.",
+    "climate_summary_kn": "ಕಾವೇರಿ ನಾಲಾ ನೀರಾವರಿಯಿಂದ ಸಮೃದ್ಧವಾಗಿರುವ ದಕ್ಷಿಣ ಬಯಲು ಸೀಮೆಯ ಹವಾಮಾನ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "Open Well"
+    ],
+    "water_summary": "High canal availability in Mandya/Maddur/Srirangapatna; Nagamangala uplands are rainfed/borewell dependent.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Sugarcane and Paddy in KRS canal command areas, and Ragi or Green gram in rainfed Nagamangala uplands.",
+    "recommendations_kn": "ನಾಲಾ ಅಚ್ಚುಕಟ್ಟು ಪ್ರದೇಶದಲ್ಲಿ ಕಬ್ಬು ಮತ್ತು ಭತ್ತ, ಒಣ ಭೂಮಿಯಲ್ಲಿ ರಾಗಿ ಮತ್ತು ಹೆಸರು ಕಾಳು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Soil alkalinity/waterlogging in continuous paddy-sugarcane tracts",
+      "Cauvery canal release uncertainty",
+      "High fertilizer dependency"
+    ],
+    "challenges_kn": [
+      "ನಿರಂತರ ನೀರಾವರಿಯಿಂದ ಮಣ್ಣಿನ ಕ್ಷಾರೀಯತೆ",
+      "ನಾಲಾ ನೀರು ಬಿಡುಗಡೆಯ ಅನಿಶ್ಚಿತತೆ",
+      "ರಸಗೊಬ್ಬರದ ಹೆಚ್ಚಿನ ಅವಲಂಬನೆ"
+    ]
+  },
+  {
+    "name": "Mysuru",
+    "name_kn": "ಮೈಸೂರು",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Southern Dry & Transition Zone (Zone 6/7)",
+    "agro_climatic_zone_kn": "ದಕ್ಷಿಣ ಒಣ ಮತ್ತು ಪರಿವರ್ತನಾ ವಲಯ",
+    "map_x": 244,
+    "map_y": 448,
+    "taluks": [
+      "Mysuru",
+      "Hunsur",
+      "Krishnarajanagara",
+      "Nanjangud",
+      "Periyapatna",
+      "Saragur",
+      "Tirumakudalu Narasipura",
+      "Heggadadevanakote",
+      "Saligrama"
+    ],
+    "villages": {
+      "Nanjangud": [
+        "Kalale",
+        "Hullahalli",
+        "Tagadur"
+      ],
+      "Hunsur": [
+        "Bilikere",
+        "Gavadagere",
+        "Hanagodu"
+      ],
+      "T. Narasipura": [
+        "Bannur",
+        "Sosale",
+        "Talkad"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Ragi",
+      "Maize",
+      "Cotton",
+      "Banana",
+      "Black gram"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Red Sandy Loam",
+      "Black Cotton"
+    ],
+    "avg_annual_rainfall_mm": 810,
+    "seasonal_rainfall": {
+      "Kharif": 440,
+      "Rabi": 230,
+      "Summer": 140
+    },
+    "temperature_range_c": "18 - 34",
+    "climate_summary": "Moderate southern plateau climate with Kabini-Cauvery river valleys and dryland uplands.",
+    "climate_summary_kn": "ಕಬಿನಿ ಮತ್ತು ಕಾವೇರಿ ಕಣಿವೆಗಳು ಹಾಗೂ ಮಧ್ಯಮ ಒಣ ಪ್ರಸ್ಥಭೂಮಿ ಹವಾಮಾನ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "Tank/Pond",
+      "Rainfed"
+    ],
+    "water_summary": "K.R. Nagar, T. Narasipura, and Nanjangud have canal irrigation; Hunsur and Periyapatna rely on monsoon rains.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Summer"
+    ],
+    "recommendations_en": "Grow Paddy and Banana in Kabini/Cauvery canal zones; Ragi, Maize, and pulses thrive in Hunsur and Periyapatna.",
+    "recommendations_kn": "ನಾಲಾ ಭಾಗದಲ್ಲಿ ಭತ್ತ ಮತ್ತು ಬಾಳೆ, ಹುಣಸೂರು-ಪಿರಿಯಾಪಟ್ಟಣದಲ್ಲಿ ರಾಗಿ, ಮೆಕ್ಕೆಜೋಳ ಮತ್ತು ದ್ವಿದಳ ಧಾನ್ಯ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Mid-season Kharif dry spells",
+      "Cotton bollworm and maize pests",
+      "Declining organic carbon in red soils"
+    ],
+    "challenges_kn": [
+      "ಮುಂಗಾರು ಮಧ್ಯದ ಒಣ ಹವೆ",
+      "ಕೀಟ ಬಾಧೆ",
+      "ಕೆಂಪು ಮಣ್ಣಿನಲ್ಲಿ ಸಾವಯವ ಇಂಗಾಲದ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Raichur",
+    "name_kn": "ರಾಯಚೂರು",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+    "agro_climatic_zone_kn": "ಈಶಾನ್ಯ ಒಣ ವಲಯ (ವಲಯ 2)",
+    "map_x": 302,
+    "map_y": 176,
+    "taluks": [
+      "Raichur",
+      "Devadurga",
+      "Lingsugur",
+      "Manvi",
+      "Sindhanur",
+      "Maski",
+      "Sirwar"
+    ],
+    "villages": {
+      "Sindhanur": [
+        "Jawalgera",
+        "Turvihal",
+        "Balaganur"
+      ],
+      "Manvi": [
+        "Kallur",
+        "Kavithal",
+        "Pothnal"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Cotton",
+      "Jowar",
+      "Tur (Red Gram)",
+      "Groundnut"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Sandy Loam",
+      "Alluvial"
+    ],
+    "avg_annual_rainfall_mm": 610,
+    "seasonal_rainfall": {
+      "Kharif": 415,
+      "Rabi": 140,
+      "Summer": 55
+    },
+    "temperature_range_c": "21 - 43",
+    "climate_summary": "Very hot semi-arid Krishna-Tungabhadra doab known for Sona Masuri rice and cotton.",
+    "climate_summary_kn": "ಕೃಷ್ಣಾ-ತುಂಗಭದ್ರಾ ನಡುವಿನ ಬಿಸಿ ಹವಾಮಾನ; ಸೋನಾ ಮಸೂರಿ ಭತ್ತ ಮತ್ತು ಹತ್ತಿಗೆ ಪ್ರಸಿದ್ಧ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Canal",
+      "River/Stream Lift",
+      "Borewell",
+      "Rainfed"
+    ],
+    "water_summary": "Tungabhadra and Narayanpur canals support Sindhanur/Manvi/Sirwar; Lingsugur is largely dryland.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Adopt Direct Seeded Rice or Cotton in canal areas to conserve water; grow Jowar, Tur, and Groundnut in Lingsugur.",
+    "recommendations_kn": "ನೀರು ಉಳಿಸಲು ನೇರ ಬಿತ್ತನೆ ಭತ್ತ ಅಥವಾ ಹತ್ತಿ ಬೆಳೆಯಿರಿ; ಲಿಂಗಸುಗೂರಿನಲ್ಲಿ ಜೋಳ, ತೊಗರಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಸೂಕ್ತ.",
+    "challenges_en": [
+      "Extreme heatwaves (>42C)",
+      "Salinity & waterlogging in tail-end paddy fields",
+      "High pesticide use in rice-cotton"
+    ],
+    "challenges_kn": [
+      "42C ಮೀರಿದ ಬಿಸಿ ಗಾಳಿ",
+      "ಮಣ್ಣಿನ ಸವಳು ಮತ್ತು ಜೌಗು",
+      "ಹೆಚ್ಚಿನ ಕೀಟನಾಶಕ ಬಳಕೆ"
+    ]
+  },
+  {
+    "name": "Shivamogga",
+    "name_kn": "ಶಿವಮೊಗ್ಗ",
+    "region": "Malnad / Hilly",
+    "agro_climatic_zone": "Southern Transition & Hilly Zone (Zone 7/9)",
+    "agro_climatic_zone_kn": "ದಕ್ಷಿಣ ಪರಿವರ್ತನಾ ಮತ್ತು ಮಲೆನಾಡು ವಲಯ",
+    "map_x": 192,
+    "map_y": 292,
+    "taluks": [
+      "Shivamogga",
+      "Bhadravati",
+      "Sagara",
+      "Shikaripura",
+      "Soraba",
+      "Tirthahalli",
+      "Hosanagara"
+    ],
+    "villages": {
+      "Sagara": [
+        "Anandapuram",
+        "Talaguppa",
+        "Keladi"
+      ],
+      "Tirthahalli": [
+        "Agumbe",
+        "Konandur",
+        "Mandagadde"
+      ],
+      "Shikaripura": [
+        "Shiralakoppa",
+        "Anjanapura",
+        "Udugani"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Arecanut",
+      "Maize",
+      "Sugarcane",
+      "Black Pepper",
+      "Banana"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Lateritic",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 1840,
+    "seasonal_rainfall": {
+      "Kharif": 1490,
+      "Rabi": 210,
+      "Summer": 140
+    },
+    "temperature_range_c": "18 - 33",
+    "climate_summary": "Rich Malnad-transition zone receiving strong monsoon rains with Bhadra and Tunga river basins.",
+    "climate_summary_kn": "ತುಂಗಾ-ಭದ್ರಾ ನದಿ ಪಾತ್ರದ ಸಮೃದ್ಧ ಮಲೆನಾಡು ಮತ್ತು ಪರಿವರ್ತನಾ ಹವಾಮಾನ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Canal",
+      "Tank/Pond",
+      "Rainfed",
+      "Borewell"
+    ],
+    "water_summary": "Good Bhadra canal network in Bhadravati/Shivamogga and heavy rain in Tirthahalli/Hosanagara.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Paddy and Maize in Shikaripura/Soraba, Sugarcane under Bhadra canals, and Arecanut-Pepper in Tirthahalli/Sagara.",
+    "recommendations_kn": "ಭದ್ರಾ ನಾಲಾ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಭತ್ತ-ಕಬ್ಬು, ತೀರ್ಥಹಳ್ಳಿ-ಸಾಗರದಲ್ಲಿ ಅಡಿಕೆ-ಮೆಣಸು ಹಾಗೂ ಶಿಕಾರಿಪುರದಲ್ಲಿ ಮೆಕ್ಕೆಜೋಳ ಉತ್ತಮ.",
+    "challenges_en": [
+      "Koleroga in high-rainfall areca gardens",
+      "Leaf blast in Paddy",
+      "Canal tail-end water shortage"
+    ],
+    "challenges_kn": [
+      "ಅಡಿಕೆ ಕೊಳೆ ರೋಗ",
+      "ಭತ್ತದ ಬೆಂಕಿ ರೋಗ",
+      "ನಾಲಾ ಕೊನೆ ಭಾಗಕ್ಕೆ ನೀರಿನ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Tumakuru",
+    "name_kn": "ತುಮಕೂರು",
+    "region": "Southern Plains",
+    "agro_climatic_zone": "Central & Eastern Dry Zone (Zone 4/5)",
+    "agro_climatic_zone_kn": "ಮಧ್ಯ ಮತ್ತು ಪೂರ್ವ ಒಣ ವಲಯ",
+    "map_x": 286,
+    "map_y": 344,
+    "taluks": [
+      "Tumakuru",
+      "Gubbi",
+      "Kunigal",
+      "Madhugiri",
+      "Pavagada",
+      "Sira",
+      "Tiptur",
+      "Turuvekere",
+      "Koratagere",
+      "Chikkanayakanahalli"
+    ],
+    "villages": {
+      "Tiptur": [
+        "Kibbanahalli",
+        "Nonavinakere",
+        "Honnavalli"
+      ],
+      "Pavagada": [
+        "Y.N. Hosakote",
+        "Nagalamadike",
+        "Thirumani"
+      ],
+      "Sira": [
+        "Kallambella",
+        "Bukkapatna",
+        "Hulikunte"
+      ]
+    },
+    "major_crops": [
+      "Ragi",
+      "Groundnut",
+      "Coconut",
+      "Tur (Red Gram)",
+      "Maize",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Red Sandy Loam",
+      "Red Loam"
+    ],
+    "avg_annual_rainfall_mm": 685,
+    "seasonal_rainfall": {
+      "Kharif": 395,
+      "Rabi": 185,
+      "Summer": 105
+    },
+    "temperature_range_c": "19 - 36",
+    "climate_summary": "Dry central-southern plateau famous for Tiptur coconut gardens and Pavagada-Sira groundnut belts.",
+    "climate_summary_kn": "ತಿಪಟೂರು ತೆಂಗು ಮತ್ತು ಪಾವಗಡ-ಸಿರಾ ಕಡಲೆಕಾಯಿ ಬೆಳೆಗಳಿಗೆ ಪ್ರಸಿದ್ಧವಾದ ಒಣ ಪ್ರಸ್ಥಭೂಮಿ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Borewell",
+      "Tank/Pond",
+      "Drip/Sprinkler",
+      "Rainfed"
+    ],
+    "water_summary": "Low rainfall in Pavagada/Sira; Hemavathi canal & borewells support Tiptur/Gubbi/Kunigal.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Grow Groundnut and Ragi in dry northern taluks (Pavagada, Sira); Coconut + intercrop pulses in Tiptur and Gubbi.",
+    "recommendations_kn": "ಪಾವಗಡ-ಸಿರಾದಲ್ಲಿ ಕಡಲೆಕಾಯಿ ಮತ್ತು ರಾಗಿ, ತಿಪಟೂರು-ಗುಬ್ಬಿಯಲ್ಲಿ ತೆಂಗು ಮತ್ತು ದ್ವಿದಳ ಬೆಳೆಗಳನ್ನು ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Chronic drought in Pavagada & Madhugiri",
+      "Coconut mite and drought stress",
+      "Low soil organic carbon (<0.5%)"
+    ],
+    "challenges_kn": [
+      "ಪಾವಗಡ-ಮಧುಗಿರಿಯಲ್ಲಿ ಬರಗಾಲ",
+      "ತೆಂಗಿನ ನುಸಿ ಪೀಡೆ",
+      "ಮಣ್ಣಿನ ಸಾವಯವ ಇಂಗಾಲ ಕೊರತೆ"
+    ]
+  },
+  {
+    "name": "Udupi",
+    "name_kn": "ಉಡುಪಿ",
+    "region": "Coastal",
+    "agro_climatic_zone": "Coastal Zone (Zone 10)",
+    "agro_climatic_zone_kn": "ಕರಾವಳಿ ವಲಯ (ವಲಯ 10)",
+    "map_x": 152,
+    "map_y": 334,
+    "taluks": [
+      "Udupi",
+      "Kundapura",
+      "Karkala",
+      "Brahmavar",
+      "Byndoor",
+      "Kaup",
+      "Hebri"
+    ],
+    "villages": {
+      "Udupi": [
+        "Malpe",
+        "Manipal",
+        "Parkala",
+        "Kalyanpur"
+      ],
+      "Kundapura": [
+        "Tekkatte",
+        "Kota",
+        "Vandse",
+        "Gangolli"
+      ],
+      "Karkala": [
+        "Bailur",
+        "Nitte",
+        "Ajekar",
+        "Hebri"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Coconut",
+      "Arecanut",
+      "Cashew",
+      "Black gram",
+      "Groundnut"
+    ],
+    "soil_types": [
+      "Coastal Sandy",
+      "Lateritic",
+      "Alluvial"
+    ],
+    "avg_annual_rainfall_mm": 3890,
+    "seasonal_rainfall": {
+      "Kharif": 3290,
+      "Rabi": 360,
+      "Summer": 240
+    },
+    "temperature_range_c": "22 - 34",
+    "climate_summary": "High-rainfall coastal belt with warm humid summers and intense monsoon showers.",
+    "climate_summary_kn": "ಅತಿ ಹೆಚ್ಚು ಮಳೆ ಬೀಳುವ ಕರಾವಳಿ ಪ್ರದೇಶ; ಬೆಚ್ಚಗಿನ ಮತ್ತು ತೇವಾಂಶವುಳ್ಳ ಬೇಸಿಗೆ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Open Well",
+      "Rainfed",
+      "River/Stream Lift"
+    ],
+    "water_summary": "High Kharif water availability; coastal salinity intrusion can affect shallow wells near backwaters.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Prioritize Paddy in Kharif followed by Black gram or Groundnut on residual moisture; plant Coconut along coastal sandy belts.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ಭತ್ತ ಹಾಗೂ ನಂತರದ ತೇವಾಂಶದಲ್ಲಿ ಉದ್ದು ಅಥವಾ ಕಡಲೆಕಾಯಿ ಬೆಳೆಯಿರಿ; ಕರಾವಳಿ ಮರಳಿನಲ್ಲಿ ತೆಂಗು ಸೂಕ್ತ.",
+    "challenges_en": [
+      "Coastal salinity in low-lying belts",
+      "Soil acidity needing lime application",
+      "Post-monsoon dry spells"
+    ],
+    "challenges_kn": [
+      "ತಗ್ಗು ಪ್ರದೇಶಗಳಲ್ಲಿ ಉಪ್ಪು ನೀರಿನ ಸಮಸ್ಯೆ",
+      "ಮಣ್ಣಿನ ಆಮ್ಲೀಯತೆ",
+      "ಮಳೆ ನಂತರದ ಒಣ ಹವೆ"
+    ]
+  },
+  {
+    "name": "Uttara Kannada",
+    "name_kn": "ಉತ್ತರ ಕನ್ನಡ",
+    "region": "Coastal",
+    "agro_climatic_zone": "Coastal & Hilly Zone (Zone 9/10)",
+    "agro_climatic_zone_kn": "ಕರಾವಳಿ ಮತ್ತು ಮಲೆನಾಡು ವಲಯ",
+    "map_x": 148,
+    "map_y": 236,
+    "taluks": [
+      "Karwar",
+      "Kumta",
+      "Honnavar",
+      "Bhatkal",
+      "Sirsi",
+      "Siddapur",
+      "Yellapur",
+      "Ankola",
+      "Joida",
+      "Haliyal",
+      "Mundgod",
+      "Dandeli"
+    ],
+    "villages": {
+      "Sirsi": [
+        "Banavasi",
+        "Hulekal",
+        "Sonda",
+        "Yellapur Road"
+      ],
+      "Kumta": [
+        "Gokarna",
+        "Mirjan",
+        "Hegde",
+        "Tadri"
+      ],
+      "Haliyal": [
+        "Sambrani",
+        "Tattihalla",
+        "Murkwad"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Arecanut",
+      "Coconut",
+      "Black Pepper",
+      "Cashew",
+      "Banana"
+    ],
+    "soil_types": [
+      "Lateritic",
+      "Red Loam",
+      "Coastal Sandy"
+    ],
+    "avg_annual_rainfall_mm": 2840,
+    "seasonal_rainfall": {
+      "Kharif": 2410,
+      "Rabi": 250,
+      "Summer": 180
+    },
+    "temperature_range_c": "20 - 33",
+    "climate_summary": "Combines humid coastal strips with forested Western Ghats valleys in Sirsi and Siddapur.",
+    "climate_summary_kn": "ಕರಾವಳಿ ಹಾಗೂ ಪಶ್ಚಿಮ ಘಟ್ಟದ ಅರಣ್ಯ ಕಣಿವೆಗಳನ್ನು ಹೊಂದಿರುವ ಅಧಿಕ ಮಳೆ ಪ್ರದೇಶ.",
+    "irrigation_level": "High",
+    "water_sources": [
+      "Rainfed",
+      "Open Well",
+      "River/Stream Lift",
+      "Tank/Pond"
+    ],
+    "water_summary": "Strong monsoon recharge in ghat valleys; eastern taluks like Mundgod and Haliyal rely on tanks.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi",
+      "Perennial"
+    ],
+    "recommendations_en": "Ideal for Arecanut-Pepper spice gardens in Sirsi/Siddapur and Paddy-Cashew systems in Karwar/Kumta.",
+    "recommendations_kn": "ಶಿರಸಿ-ಸಿದ್ದಾಪುರದಲ್ಲಿ ಅಡಿಕೆ-ಮೆಣಸು ತೋಟಗಳು ಮತ್ತು ಕಾರವಾರ-ಕುಮಟಾದಲ್ಲಿ ಭತ್ತ-ಗೋಡಂಬಿ ಬೆಳೆಗಳಿಗೆ ಅತ್ಯುತ್ತಮ.",
+    "challenges_en": [
+      "Steep terrain soil erosion",
+      "Wild animal crop damage near forests",
+      "Heavy monsoon fungal diseases"
+    ],
+    "challenges_kn": [
+      "ಇಳಿಜಾರು ಭೂಮಿಯಲ್ಲಿ ಮಣ್ಣಿನ ಸವಕಳಿ",
+      "ಅರಣ್ಯ ಅಂಚಿನಲ್ಲಿ ವನ್ಯಜೀವಿ ಹಾವಳಿ",
+      "ಮಳೆಗಾಲದ ಶಿಲೀಂಧ್ರ ರೋಗಗಳು"
+    ]
+  },
+  {
+    "name": "Vijayanagara",
+    "name_kn": "ವಿಜಯನಗರ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry & Central Transition Zone (Zone 3/4)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ಮತ್ತು ಮಧ್ಯ ಪರಿವರ್ತನಾ ವಲಯ",
+    "map_x": 248,
+    "map_y": 244,
+    "taluks": [
+      "Hosapete",
+      "Harapanahalli",
+      "Hoovina Hadagali",
+      "Hagaribommanahalli",
+      "Kotturu",
+      "Kudligi"
+    ],
+    "villages": {
+      "Hosapete": [
+        "Kamalapura",
+        "Hampi",
+        "Mariyammanahalli"
+      ],
+      "Harapanahalli": [
+        "Arasikere",
+        "Teligi",
+        "Chigateri"
+      ]
+    },
+    "major_crops": [
+      "Maize",
+      "Paddy",
+      "Sugarcane",
+      "Cotton",
+      "Groundnut",
+      "Jowar"
+    ],
+    "soil_types": [
+      "Red Loam",
+      "Black Cotton",
+      "Red Sandy Loam"
+    ],
+    "avg_annual_rainfall_mm": 610,
+    "seasonal_rainfall": {
+      "Kharif": 385,
+      "Rabi": 150,
+      "Summer": 75
+    },
+    "temperature_range_c": "20 - 40",
+    "climate_summary": "31st district of Karnataka combining Tungabhadra reservoir irrigated belts with dryland maize-groundnut taluks.",
+    "climate_summary_kn": "ತುಂಗಭದ್ರಾ ಜಲಾಶಯದ ನೀರಾವರಿ ಹಾಗೂ ಹರಪನಹಳ್ಳಿ-ಕೂಡ್ಲಿಗಿ ಒಣ ಭೂಮಿ ಕೃಷಿಯನ್ನು ಹೊಂದಿರುವ 31ನೇ ಜಿಲ್ಲೆ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Borewell",
+      "River/Stream Lift",
+      "Rainfed"
+    ],
+    "water_summary": "Hosapete enjoys Tungabhadra irrigation; Harapanahalli, Kudligi, and Kotturu rely mostly on rain and borewells.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Paddy, Banana, and Sugarcane near Hosapete; Maize, Groundnut, and Jowar in Harapanahalli and Kudligi.",
+    "recommendations_kn": "ಹೊಸಪೇಟೆಯಲ್ಲಿ ಭತ್ತ, ಬಾಳೆ ಮತ್ತು ಕಬ್ಬು, ಹರಪನಹಳ್ಳಿ-ಕೂಡ್ಲಿಗಿಯಲ್ಲಿ ಮೆಕ್ಕೆಜೋಳ, ಕಡಲೆಕಾಯಿ ಮತ್ತು ಜೋಳ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Dry spells in Kudligi & Kotturu",
+      "Tungabhadra reservoir storage fluctuations",
+      "Maize pest management"
+    ],
+    "challenges_kn": [
+      "ಕೂಡ್ಲಿಗಿ-ಕೊಟ್ಟೂರು ಭಾಗದಲ್ಲಿ ಬರ",
+      "ಜಲಾಶಯ ನೀರಿನ ಏರಿಳಿತ",
+      "ಮೆಕ್ಕೆಜೋಳ ಕೀಟ ಬಾಧೆ"
+    ]
+  },
+  {
+    "name": "Vijayapura",
+    "name_kn": "ವಿಜಯಪುರ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+    "agro_climatic_zone_kn": "ಉತ್ತರ ಒಣ ವಲಯ (ವಲಯ 3)",
+    "map_x": 236,
+    "map_y": 102,
+    "taluks": [
+      "Vijayapura",
+      "Basavana Bagewadi",
+      "Indi",
+      "Muddebihal",
+      "Sindagi",
+      "Babaleshwar",
+      "Tikota",
+      "Kolhar",
+      "Chadchan",
+      "Devara Hippargi",
+      "Nidagundi",
+      "Talikoti",
+      "Almel"
+    ],
+    "villages": {
+      "Indi": [
+        "Horti",
+        "Zalaki",
+        "Lachyan"
+      ],
+      "Basavana Bagewadi": [
+        "Kudagi",
+        "Managuli",
+        "Telgi"
+      ]
+    },
+    "major_crops": [
+      "Jowar",
+      "Tur (Red Gram)",
+      "Maize",
+      "Sugarcane",
+      "Green gram",
+      "Cotton"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Clay Loam"
+    ],
+    "avg_annual_rainfall_mm": 595,
+    "seasonal_rainfall": {
+      "Kharif": 355,
+      "Rabi": 180,
+      "Summer": 60
+    },
+    "temperature_range_c": "19 - 40",
+    "climate_summary": "Dry Deccan black-soil plateau with hot summers and strong Rabi cropping potential.",
+    "climate_summary_kn": "ಕಪ್ಪು ಮಣ್ಣಿನ ಒಣ ದಖನ್ ಪ್ರಸ್ಥಭೂಮಿ; ಬೇಸಿಗೆಯಲ್ಲಿ ಹೆಚ್ಚಿನ ತಾಪಮಾನ ಮತ್ತು ಹಿಂಗಾರು ಬೆಳೆಗೆ ಸೂಕ್ತ.",
+    "irrigation_level": "Low",
+    "water_sources": [
+      "Rainfed",
+      "Canal",
+      "Borewell",
+      "Drip/Sprinkler"
+    ],
+    "water_summary": "Almatti Upper Krishna canals irrigate parts of B. Bagewadi/Muddebihal; Indi/Sindagi rely on rain & drip.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Tur (Red Gram), Green gram, and Maize in Kharif, and Rabi Jowar in deep black cotton soils.",
+    "recommendations_kn": "ಮುಂಗಾರಿನಲ್ಲಿ ತೊಗರಿ, ಹೆಸರು ಮತ್ತು ಮೆಕ್ಕೆಜೋಳ, ಆಳ ಕಪ್ಪು ಮಣ್ಣಿನಲ್ಲಿ ಹಿಂಗಾರು ಜೋಳ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Frequent dry spells and heatwaves (>40C)",
+      "Shallow rocky soils in northern fringes",
+      "Wilt disease in Tur"
+    ],
+    "challenges_kn": [
+      "ತೀವ್ರ ಬರ ಮತ್ತು 40C ಗಿಂತ ಹೆಚ್ಚಿನ ಬಿಸಿಲು",
+      "ತೆಳುವಾದ ಕಲ್ಲು ಮಿಶ್ರಿತ ಮಣ್ಣು",
+      "ತೊಗರಿ ಸೊರಗು ರೋಗ"
+    ]
+  },
+  {
+    "name": "Yadgir",
+    "name_kn": "ಯಾದಗಿರಿ",
+    "region": "Northern Plains",
+    "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+    "agro_climatic_zone_kn": "ಈಶಾನ್ಯ ಒಣ ವಲಯ (ವಲಯ 2)",
+    "map_x": 324,
+    "map_y": 134,
+    "taluks": [
+      "Yadgir",
+      "Shahapur",
+      "Shorapur",
+      "Gurmitkal",
+      "Vadagera",
+      "Hunsagi"
+    ],
+    "villages": {
+      "Shahapur": [
+        "Gogi",
+        "Bheemarayanagudi",
+        "Sagar"
+      ],
+      "Shorapur": [
+        "Kembhavi",
+        "Kakkera",
+        "Kodekal"
+      ]
+    },
+    "major_crops": [
+      "Paddy",
+      "Cotton",
+      "Tur (Red Gram)",
+      "Groundnut",
+      "Jowar",
+      "Green gram"
+    ],
+    "soil_types": [
+      "Black Cotton",
+      "Red Sandy Loam",
+      "Alluvial"
+    ],
+    "avg_annual_rainfall_mm": 690,
+    "seasonal_rainfall": {
+      "Kharif": 495,
+      "Rabi": 140,
+      "Summer": 55
+    },
+    "temperature_range_c": "21 - 42",
+    "climate_summary": "Hot Krishna-Bhima valley plains contrasting canal-irrigated paddy lands with dryland red/black soils.",
+    "climate_summary_kn": "ಕೃಷ್ಣಾ-ಭೀಮಾ ಕಣಿವೆಯ ಬಿಸಿ ಹವಾಮಾನ; ನಾಲಾ ನೀರಾವರಿ ಭತ್ತ ಮತ್ತು ಒಣ ಭೂಮಿ ಹತ್ತಿ-ತೊಗರಿ.",
+    "irrigation_level": "Medium",
+    "water_sources": [
+      "Canal",
+      "Rainfed",
+      "River/Stream Lift",
+      "Borewell"
+    ],
+    "water_summary": "Narayanpur Left Bank Canal irrigates Shorapur and Shahapur; Gurmitkal is rainfed.",
+    "suitable_seasons": [
+      "Kharif",
+      "Rabi"
+    ],
+    "recommendations_en": "Grow Paddy in canal commands (avoid excessive water use); Cotton, Tur, and Groundnut in rainfed Gurmitkal and Yadgir.",
+    "recommendations_kn": "ನಾಲಾ ಭಾಗದಲ್ಲಿ ಭತ್ತ, ಒಣ ಭೂಮಿಯ ಗುರುಮಿಠಕಲ್-ಯಾದಗಿರಿ ಭಾಗದಲ್ಲಿ ಹತ್ತಿ, ತೊಗರಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬೆಳೆಯಿರಿ.",
+    "challenges_en": [
+      "Soil salinity in heavy canal-irrigated tracts",
+      "Extreme summer heat",
+      "Bollworm pressure in Cotton"
+    ],
+    "challenges_kn": [
+      "ನಾಲಾ ಪ್ರದೇಶದಲ್ಲಿ ಮಣ್ಣಿನ ಸವಳು",
+      "ತೀವ್ರ ಬೇಸಿಗೆ ಬಿಸಿಲು",
+      "ಹತ್ತಿ ಕಾಯಿಕೊರಕ"
+    ]
+  }
+]

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Smart Irrigation — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-droplet-half me-2"></i>Smart Irrigation Scheduler</h2>
+    <small class="text-muted">Estimate daily &amp; weekly crop water need adjusted for soil retention and live 7-day forecast rain</small>
+  </div>
+  <span class="badge {{ 'badge-suitable-high' if plan.is_forecast_backed else 'badge-demo' }} px-3 py-2">
+    {{ 'Live 7-Day Weather Integrated' if plan.is_forecast_backed else 'Standard ET0 Estimation Mode' }}
+  </span>
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.smart_irrigation') }}" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">District</label>
+      <select name="district" class="form-select">
+        {% for d in districts_list %}
+        <option value="{{ d.name }}" {% if d.name == selected.district %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Crop</label>
+      <select name="crop_name" class="form-select">
+        {% for c in crops %}
+        <option value="{{ c.crop_name }}" {% if c.crop_name == selected.crop_name %}selected{% endif %}>{{ c.crop_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Growth Stage</label>
+      <select name="crop_stage" class="form-select">
+        {% for st in stages %}
+        <option value="{{ st }}" {% if st == selected.crop_stage %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Soil Type</label>
+      <select name="soil_type" class="form-select">
+        {% for s in soil_types %}
+        <option value="{{ s }}" {% if s == selected.soil_type %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label small fw-semibold">Acres</label>
+      <input type="number" step="0.1" min="0.1" name="area_acres" class="form-control" value="{{ selected.area_acres }}">
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-ag-primary w-100">Go</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Approx Daily Water Need</small>
+      <div class="ag-stat-value">{{ plan.daily_need_mm }} mm</div>
+      <small class="text-muted">~{{ "{:,}".format(plan.daily_liters) }} L/day (Kc {{ plan.kc_factor }})</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">7-Day Forecast Rain</small>
+      <div class="ag-stat-value">{{ plan.forecast_rain_7d_mm }} mm</div>
+      <small class="text-muted">{{ 'Live Open-Meteo (' ~ selected.district ~ ')' if plan.is_forecast_backed else 'No live feed' }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">Net Weekly Irrigation</small>
+      <div class="ag-stat-value">{{ plan.net_weekly_mm }} mm</div>
+      <small class="text-muted">~{{ "{:,}".format(plan.net_weekly_liters) }} L for {{ plan.area_acres }} ac</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Irrigation Interval</small>
+      <div class="ag-stat-value">{{ plan.interval_days }} Days</div>
+      <small class="text-muted">Adjusted for {{ plan.soil_type }}</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">7-Day Rain-Adjusted Irrigation Schedule</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-ag align-middle mb-0">
+          <thead><tr><th>Day</th><th>Condition</th><th>Forecast Rain</th><th>Action</th><th>Recommended Water</th></tr></thead>
+          <tbody>
+            {% for row in plan.schedule %}
+            <tr>
+              <td class="fw-semibold">{{ row.day }}</td>
+              <td>{{ row.condition }}</td>
+              <td>{{ row.forecast_rain_mm }} mm</td>
+              <td><span class="badge {% if row.recommended_mm == 0 %}badge-demo{% else %}badge-suitable-high{% endif %}">{{ row.action }}</span></td>
+              <td class="fw-bold">{{ row.recommended_mm }} mm ({{ "{:,}".format(row.liters) }} L)</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3"><i class="bi bi-water me-2"></i>Water-Saving Practices</h5>
+      <ul class="small mb-3 ps-3">
+        {% for tip in plan.water_saving_tips %}
+        <li class="mb-2">{{ tip }}</li>
+        {% endfor %}
+      </ul>
+      <a href="{{ url_for('main.weather', district=selected.district) }}" class="btn btn-sm btn-ag-secondary w-100">Check District Weather Details</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

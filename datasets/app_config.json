@@ -1,0 +1,965 @@
+{
+  "app_name": "Crop Choice Planner",
+  "default_state": "Karnataka",
+  "default_district": "Dakshina Kannada",
+  "districts": {
+    "Bagalkote": {
+      "name_kn": "ಬಾಗಲಕೋಟೆ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+      "taluks": [
+        "Bagalkote",
+        "Badami",
+        "Bilagi",
+        "Hungund",
+        "Jamkhandi",
+        "Mudhol",
+        "Ilkal",
+        "Rabkavi Banhatti",
+        "Guledgudda"
+      ],
+      "villages": {
+        "Mudhol": [
+          "Lokapur",
+          "Mantur",
+          "Shirol"
+        ],
+        "Jamkhandi": [
+          "Terdal",
+          "Savalgi",
+          "Chimmad"
+        ]
+      }
+    },
+    "Ballari": {
+      "name_kn": "ಬಳ್ಳಾರಿ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+      "taluks": [
+        "Ballari",
+        "Kampli",
+        "Kurugodu",
+        "Sandur",
+        "Siruguppa"
+      ],
+      "villages": {
+        "Siruguppa": [
+          "Tekkalakote",
+          "Karur",
+          "Desanur"
+        ],
+        "Sandur": [
+          "Toranagallu",
+          "Choranur",
+          "Yeshwantnagar"
+        ]
+      }
+    },
+    "Belagavi": {
+      "name_kn": "ಬೆಳಗಾವಿ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Transition & Dry Zone (Zone 3/8)",
+      "taluks": [
+        "Belagavi",
+        "Athani",
+        "Bailhongal",
+        "Chikkodi",
+        "Gokak",
+        "Hukkeri",
+        "Khanapur",
+        "Kittur",
+        "Ramdurg",
+        "Raybag",
+        "Savadatti",
+        "Nippani",
+        "Kagwad",
+        "Mudalagi"
+      ],
+      "villages": {
+        "Gokak": [
+          "Konnur",
+          "Arabavi",
+          "Kalloli"
+        ],
+        "Chikkodi": [
+          "Sadalga",
+          "Ankali",
+          "Kerur"
+        ],
+        "Khanapur": [
+          "Londa",
+          "Nandgad",
+          "Bidi"
+        ]
+      }
+    },
+    "Bengaluru Rural": {
+      "name_kn": "ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+      "taluks": [
+        "Devanahalli",
+        "Doddaballapura",
+        "Hosakote",
+        "Nelamangala"
+      ],
+      "villages": {
+        "Devanahalli": [
+          "Vijayapura",
+          "Avathi",
+          "Kundana"
+        ],
+        "Doddaballapura": [
+          "Tubagere",
+          "Sasalu",
+          "Madhure"
+        ]
+      }
+    },
+    "Bengaluru South": {
+      "name_kn": "ಬೆಂಗಳೂರು ದಕ್ಷಿಣ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+      "taluks": [
+        "Ramanagara",
+        "Channapatna",
+        "Kanakapura",
+        "Magadi",
+        "Harohalli"
+      ],
+      "villages": {
+        "Kanakapura": [
+          "Sathanur",
+          "Uyyamballi",
+          "Kodihalli"
+        ],
+        "Channapatna": [
+          "Hongenahalli",
+          "Malur",
+          "Virupakshipura"
+        ]
+      }
+    },
+    "Bengaluru Urban": {
+      "name_kn": "ಬೆಂಗಳೂರು ನಗರ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+      "taluks": [
+        "Bengaluru North",
+        "Bengaluru South",
+        "Bengaluru East",
+        "Anekal",
+        "Yelahanka"
+      ],
+      "villages": {
+        "Anekal": [
+          "Jigani",
+          "Attibele",
+          "Sarjapura"
+        ],
+        "Yelahanka": [
+          "Hesaraghatta",
+          "Singanayakanahalli",
+          "Rajanukunte"
+        ]
+      }
+    },
+    "Bidar": {
+      "name_kn": "ಬೀದರ್",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "North Eastern Transition Zone (Zone 1)",
+      "taluks": [
+        "Bidar",
+        "Aurad",
+        "Basavakalyan",
+        "Bhalki",
+        "Humnabad",
+        "Chitgoppa",
+        "Hulsoor",
+        "Kamalanagar"
+      ],
+      "villages": {
+        "Basavakalyan": [
+          "Matala",
+          "Mudbi",
+          "Kohinoor"
+        ],
+        "Bhalki": [
+          "Nittur",
+          "Khatak Chincholi",
+          "Mehakar"
+        ]
+      }
+    },
+    "Chamarajanagar": {
+      "name_kn": "ಚಾಮರಾಜನಗರ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Southern Dry Zone (Zone 6)",
+      "taluks": [
+        "Chamarajanagar",
+        "Gundlupet",
+        "Kollegal",
+        "Yelandur",
+        "Hanur"
+      ],
+      "villages": {
+        "Gundlupet": [
+          "Begur",
+          "Terakanambi",
+          "Hangala"
+        ],
+        "Kollegal": [
+          "Santhemarahalli",
+          "Kamagere",
+          "Mudigundam"
+        ]
+      }
+    },
+    "Chikkaballapura": {
+      "name_kn": "ಚಿಕ್ಕಬಳ್ಳಾಪುರ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+      "taluks": [
+        "Chikkaballapura",
+        "Bagepalli",
+        "Chintamani",
+        "Gauribidanur",
+        "Gudibande",
+        "Sidlaghatta",
+        "Chelur",
+        "Manchenahalli"
+      ],
+      "villages": {
+        "Chintamani": [
+          "Kaiwara",
+          "Murugamalla",
+          "Ambajidurga"
+        ],
+        "Gauribidanur": [
+          "Vidurashwatha",
+          "Hossur",
+          "Tondebhavi"
+        ]
+      }
+    },
+    "Chikkamagaluru": {
+      "name_kn": "ಚಿಕ್ಕಮಗಳೂರು",
+      "region": "Malnad / Hilly",
+      "agro_climatic_zone": "Hilly & Southern Transition Zone (Zone 7/9)",
+      "taluks": [
+        "Chikkamagaluru",
+        "Mudigere",
+        "Koppa",
+        "Sringeri",
+        "Narasimharajapura",
+        "Tarikere",
+        "Kadur",
+        "Ajjampura",
+        "Kalasa"
+      ],
+      "villages": {
+        "Mudigere": [
+          "Aldur",
+          "Gonibeedu",
+          "Banakal"
+        ],
+        "Kadur": [
+          "Birur",
+          "Sakharayapatna",
+          "Yagati"
+        ],
+        "Sringeri": [
+          "Kigga",
+          "Nemmar",
+          "Menase"
+        ]
+      }
+    },
+    "Chitradurga": {
+      "name_kn": "ಚಿತ್ರದುರ್ಗ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Central Dry Zone (Zone 4)",
+      "taluks": [
+        "Chitradurga",
+        "Challakere",
+        "Hiriyur",
+        "Holalkere",
+        "Hosadurga",
+        "Molakalmuru"
+      ],
+      "villages": {
+        "Challakere": [
+          "Parasuramapura",
+          "Nayakanahatti",
+          "Thalak"
+        ],
+        "Hiriyur": [
+          "Javagondanahalli",
+          "Dharmapura",
+          "Aimangala"
+        ]
+      }
+    },
+    "Dakshina Kannada": {
+      "name_kn": "ದಕ್ಷಿಣ ಕನ್ನಡ",
+      "region": "Coastal",
+      "agro_climatic_zone": "Coastal Zone (Zone 10)",
+      "taluks": [
+        "Mangaluru",
+        "Bantwal",
+        "Belthangady",
+        "Puttur",
+        "Sullia",
+        "Moodabidri",
+        "Kadaba",
+        "Ullal",
+        "Mulki"
+      ],
+      "villages": {
+        "Mangaluru": [
+          "Bajpe",
+          "Kavoor",
+          "Surathkal",
+          "Kinnigoli"
+        ],
+        "Bantwal": [
+          "B.C. Road",
+          "Vittal",
+          "Panemangalore",
+          "Mani"
+        ],
+        "Puttur": [
+          "Kabaka",
+          "Uppinangady",
+          "Nellyadi",
+          "Darbe"
+        ],
+        "Belthangady": [
+          "Ujire",
+          "Guruvayanakere",
+          "Dharmasthala",
+          "Kokradi"
+        ],
+        "Sullia": [
+          "Bellare",
+          "Subrahmanya",
+          "Jalsur",
+          "Aranthodu"
+        ]
+      }
+    },
+    "Davanagere": {
+      "name_kn": "ದಾವಣಗೆರೆ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Central Dry & Transition Zone (Zone 4/7)",
+      "taluks": [
+        "Davanagere",
+        "Channagiri",
+        "Harihara",
+        "Honnali",
+        "Jagalur",
+        "Nyamati"
+      ],
+      "villages": {
+        "Harihara": [
+          "Malebennur",
+          "Kundur",
+          "Belludi"
+        ],
+        "Channagiri": [
+          "Santhebennur",
+          "Basavapatna",
+          "Nallur"
+        ]
+      }
+    },
+    "Dharwad": {
+      "name_kn": "ಧಾರವಾಡ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Transition Zone (Zone 8)",
+      "taluks": [
+        "Dharwad",
+        "Hubballi",
+        "Kalghatgi",
+        "Kundgol",
+        "Navalgund",
+        "Alnavar",
+        "Annigeri"
+      ],
+      "villages": {
+        "Kalghatgi": [
+          "Tadas",
+          "Mishrikoti",
+          "Dastikoppa"
+        ],
+        "Navalgund": [
+          "Shelavadi",
+          "Morab",
+          "Tirlapur"
+        ]
+      }
+    },
+    "Gadag": {
+      "name_kn": "ಗದಗ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+      "taluks": [
+        "Gadag",
+        "Mundargi",
+        "Nargund",
+        "Ron",
+        "Shirahatti",
+        "Gajendragad",
+        "Lakshmeshwar"
+      ],
+      "villages": {
+        "Ron": [
+          "Naregal",
+          "Hole Alur",
+          "Sudi"
+        ],
+        "Mundargi": [
+          "Dambal",
+          "Korlahalli",
+          "Hammigi"
+        ]
+      }
+    },
+    "Hassan": {
+      "name_kn": "ಹಾಸನ",
+      "region": "Malnad / Hilly",
+      "agro_climatic_zone": "Southern Transition & Hilly Zone (Zone 7/9)",
+      "taluks": [
+        "Hassan",
+        "Alur",
+        "Arkalgud",
+        "Arsikere",
+        "Belur",
+        "Channarayapatna",
+        "Holenarasipura",
+        "Sakleshpur"
+      ],
+      "villages": {
+        "Hassan": [
+          "Salagame",
+          "Dudda",
+          "Shanthigrama"
+        ],
+        "Sakleshpur": [
+          "Ballupet",
+          "Hanbal",
+          "Yeslur"
+        ],
+        "Arsikere": [
+          "Banavara",
+          "Javagal",
+          "Gandasi"
+        ]
+      }
+    },
+    "Haveri": {
+      "name_kn": "ಹಾವೇರಿ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Transition Zone (Zone 8)",
+      "taluks": [
+        "Haveri",
+        "Byadgi",
+        "Hangal",
+        "Hirekerur",
+        "Ranebennur",
+        "Savanur",
+        "Shiggaon",
+        "Rattihalli"
+      ],
+      "villages": {
+        "Byadgi": [
+          "Kaginelle",
+          "Motekebbur",
+          "Chikkabasur"
+        ],
+        "Ranebennur": [
+          "Halageri",
+          "Medleri",
+          "Kuppelur"
+        ],
+        "Hangal": [
+          "Akki Alur",
+          "Adur",
+          "Bommanahalli"
+        ]
+      }
+    },
+    "Kalaburagi": {
+      "name_kn": "ಕಲಬುರಗಿ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+      "taluks": [
+        "Kalaburagi",
+        "Afzalpur",
+        "Aland",
+        "Chincholi",
+        "Chittapur",
+        "Jevargi",
+        "Sedam",
+        "Shahabad",
+        "Kamalapur",
+        "Kalagi",
+        "Yadrami"
+      ],
+      "villages": {
+        "Aland": [
+          "Narona",
+          "Nimbaraga",
+          "Madan Hipparga"
+        ],
+        "Chittapur": [
+          "Wadi",
+          "Nalakunda",
+          "Gundgurthi"
+        ]
+      }
+    },
+    "Kodagu": {
+      "name_kn": "ಕೊಡಗು",
+      "region": "Malnad / Hilly",
+      "agro_climatic_zone": "Hilly Zone (Zone 9)",
+      "taluks": [
+        "Madikeri",
+        "Somwarpet",
+        "Virajpet",
+        "Kushalnagar",
+        "Ponnampet"
+      ],
+      "villages": {
+        "Madikeri": [
+          "Napoklu",
+          "Bhagamandala",
+          "Chettalli",
+          "Murnad"
+        ],
+        "Somwarpet": [
+          "Shanivarasanthe",
+          "Suntikoppa",
+          "Kodlipet"
+        ],
+        "Virajpet": [
+          "Gonikoppal",
+          "Ammatti",
+          "Siddapura"
+        ]
+      }
+    },
+    "Kolar": {
+      "name_kn": "ಕೋಲಾರ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Eastern Dry Zone (Zone 5)",
+      "taluks": [
+        "Kolar",
+        "Bangarapet",
+        "K.G.F",
+        "Malur",
+        "Mulbagal",
+        "Srinivaspur"
+      ],
+      "villages": {
+        "Kolar": [
+          "Vemagal",
+          "Narasapura",
+          "Huthur"
+        ],
+        "Srinivaspur": [
+          "Rayalpad",
+          "Ronur",
+          "Gownapalli"
+        ]
+      }
+    },
+    "Koppal": {
+      "name_kn": "ಕೊಪ್ಪಳ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+      "taluks": [
+        "Koppal",
+        "Gangavathi",
+        "Kushtagi",
+        "Yelburga",
+        "Kanakagiri",
+        "Karatagi",
+        "Kuknoor"
+      ],
+      "villages": {
+        "Gangavathi": [
+          "Anegundi",
+          "Sriramnagar",
+          "Siddapur"
+        ],
+        "Kushtagi": [
+          "Tavaragera",
+          "Hanumasagar",
+          "Dotihal"
+        ]
+      }
+    },
+    "Mandya": {
+      "name_kn": "ಮಂಡ್ಯ",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Southern Dry Zone (Zone 6)",
+      "taluks": [
+        "Mandya",
+        "Maddur",
+        "Malavalli",
+        "Pandavapura",
+        "Srirangapatna",
+        "Nagamangala",
+        "Krishnarajapet"
+      ],
+      "villages": {
+        "Mandya": [
+          "V.C. Farm",
+          "Shivalli",
+          "Dudda",
+          "Kothathi"
+        ],
+        "Maddur": [
+          "Besagarahalli",
+          "Koppa",
+          "Chikkarasinakere"
+        ],
+        "Srirangapatna": [
+          "Arakere",
+          "Kirangur",
+          "Belagola"
+        ]
+      }
+    },
+    "Mysuru": {
+      "name_kn": "ಮೈಸೂರು",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Southern Dry & Transition Zone (Zone 6/7)",
+      "taluks": [
+        "Mysuru",
+        "Hunsur",
+        "Krishnarajanagara",
+        "Nanjangud",
+        "Periyapatna",
+        "Saragur",
+        "Tirumakudalu Narasipura",
+        "Heggadadevanakote",
+        "Saligrama"
+      ],
+      "villages": {
+        "Nanjangud": [
+          "Kalale",
+          "Hullahalli",
+          "Tagadur"
+        ],
+        "Hunsur": [
+          "Bilikere",
+          "Gavadagere",
+          "Hanagodu"
+        ],
+        "T. Narasipura": [
+          "Bannur",
+          "Sosale",
+          "Talkad"
+        ]
+      }
+    },
+    "Raichur": {
+      "name_kn": "ರಾಯಚೂರು",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+      "taluks": [
+        "Raichur",
+        "Devadurga",
+        "Lingsugur",
+        "Manvi",
+        "Sindhanur",
+        "Maski",
+        "Sirwar"
+      ],
+      "villages": {
+        "Sindhanur": [
+          "Jawalgera",
+          "Turvihal",
+          "Balaganur"
+        ],
+        "Manvi": [
+          "Kallur",
+          "Kavithal",
+          "Pothnal"
+        ]
+      }
+    },
+    "Shivamogga": {
+      "name_kn": "ಶಿವಮೊಗ್ಗ",
+      "region": "Malnad / Hilly",
+      "agro_climatic_zone": "Southern Transition & Hilly Zone (Zone 7/9)",
+      "taluks": [
+        "Shivamogga",
+        "Bhadravati",
+        "Sagara",
+        "Shikaripura",
+        "Soraba",
+        "Tirthahalli",
+        "Hosanagara"
+      ],
+      "villages": {
+        "Sagara": [
+          "Anandapuram",
+          "Talaguppa",
+          "Keladi"
+        ],
+        "Tirthahalli": [
+          "Agumbe",
+          "Konandur",
+          "Mandagadde"
+        ],
+        "Shikaripura": [
+          "Shiralakoppa",
+          "Anjanapura",
+          "Udugani"
+        ]
+      }
+    },
+    "Tumakuru": {
+      "name_kn": "ತುಮಕೂರು",
+      "region": "Southern Plains",
+      "agro_climatic_zone": "Central & Eastern Dry Zone (Zone 4/5)",
+      "taluks": [
+        "Tumakuru",
+        "Gubbi",
+        "Kunigal",
+        "Madhugiri",
+        "Pavagada",
+        "Sira",
+        "Tiptur",
+        "Turuvekere",
+        "Koratagere",
+        "Chikkanayakanahalli"
+      ],
+      "villages": {
+        "Tiptur": [
+          "Kibbanahalli",
+          "Nonavinakere",
+          "Honnavalli"
+        ],
+        "Pavagada": [
+          "Y.N. Hosakote",
+          "Nagalamadike",
+          "Thirumani"
+        ],
+        "Sira": [
+          "Kallambella",
+          "Bukkapatna",
+          "Hulikunte"
+        ]
+      }
+    },
+    "Udupi": {
+      "name_kn": "ಉಡುಪಿ",
+      "region": "Coastal",
+      "agro_climatic_zone": "Coastal Zone (Zone 10)",
+      "taluks": [
+        "Udupi",
+        "Kundapura",
+        "Karkala",
+        "Brahmavar",
+        "Byndoor",
+        "Kaup",
+        "Hebri"
+      ],
+      "villages": {
+        "Udupi": [
+          "Malpe",
+          "Manipal",
+          "Parkala",
+          "Kalyanpur"
+        ],
+        "Kundapura": [
+          "Tekkatte",
+          "Kota",
+          "Vandse",
+          "Gangolli"
+        ],
+        "Karkala": [
+          "Bailur",
+          "Nitte",
+          "Ajekar",
+          "Hebri"
+        ]
+      }
+    },
+    "Uttara Kannada": {
+      "name_kn": "ಉತ್ತರ ಕನ್ನಡ",
+      "region": "Coastal",
+      "agro_climatic_zone": "Coastal & Hilly Zone (Zone 9/10)",
+      "taluks": [
+        "Karwar",
+        "Kumta",
+        "Honnavar",
+        "Bhatkal",
+        "Sirsi",
+        "Siddapur",
+        "Yellapur",
+        "Ankola",
+        "Joida",
+        "Haliyal",
+        "Mundgod",
+        "Dandeli"
+      ],
+      "villages": {
+        "Sirsi": [
+          "Banavasi",
+          "Hulekal",
+          "Sonda",
+          "Yellapur Road"
+        ],
+        "Kumta": [
+          "Gokarna",
+          "Mirjan",
+          "Hegde",
+          "Tadri"
+        ],
+        "Haliyal": [
+          "Sambrani",
+          "Tattihalla",
+          "Murkwad"
+        ]
+      }
+    },
+    "Vijayanagara": {
+      "name_kn": "ವಿಜಯನಗರ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry & Central Transition Zone (Zone 3/4)",
+      "taluks": [
+        "Hosapete",
+        "Harapanahalli",
+        "Hoovina Hadagali",
+        "Hagaribommanahalli",
+        "Kotturu",
+        "Kudligi"
+      ],
+      "villages": {
+        "Hosapete": [
+          "Kamalapura",
+          "Hampi",
+          "Mariyammanahalli"
+        ],
+        "Harapanahalli": [
+          "Arasikere",
+          "Teligi",
+          "Chigateri"
+        ]
+      }
+    },
+    "Vijayapura": {
+      "name_kn": "ವಿಜಯಪುರ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "Northern Dry Zone (Zone 3)",
+      "taluks": [
+        "Vijayapura",
+        "Basavana Bagewadi",
+        "Indi",
+        "Muddebihal",
+        "Sindagi",
+        "Babaleshwar",
+        "Tikota",
+        "Kolhar",
+        "Chadchan",
+        "Devara Hippargi",
+        "Nidagundi",
+        "Talikoti",
+        "Almel"
+      ],
+      "villages": {
+        "Indi": [
+          "Horti",
+          "Zalaki",
+          "Lachyan"
+        ],
+        "Basavana Bagewadi": [
+          "Kudagi",
+          "Managuli",
+          "Telgi"
+        ]
+      }
+    },
+    "Yadgir": {
+      "name_kn": "ಯಾದಗಿರಿ",
+      "region": "Northern Plains",
+      "agro_climatic_zone": "North Eastern Dry Zone (Zone 2)",
+      "taluks": [
+        "Yadgir",
+        "Shahapur",
+        "Shorapur",
+        "Gurmitkal",
+        "Vadagera",
+        "Hunsagi"
+      ],
+      "villages": {
+        "Shahapur": [
+          "Gogi",
+          "Bheemarayanagudi",
+          "Sagar"
+        ],
+        "Shorapur": [
+          "Kembhavi",
+          "Kakkera",
+          "Kodekal"
+        ]
+      }
+    }
+  },
+  "soil_types": [
+    "Lateritic",
+    "Alluvial",
+    "Red Loam",
+    "Red Sandy Loam",
+    "Black Cotton",
+    "Clay Loam",
+    "Coastal Sandy"
+  ],
+  "seasons": [
+    "Kharif",
+    "Rabi",
+    "Summer",
+    "Perennial"
+  ],
+  "water_levels": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "water_sources": [
+    "Rainfed",
+    "Open Well",
+    "Borewell",
+    "Canal",
+    "River/Stream Lift",
+    "Tank/Pond",
+    "Drip/Sprinkler"
+  ],
+  "land_units": [
+    "Acre",
+    "Hectare",
+    "Gunta",
+    "Cent"
+  ],
+  "default_scoring_weights": {
+    "soil": 0.3,
+    "season": 0.25,
+    "water": 0.25,
+    "risk": 0.2
+  },
+  "completeness_weights": {
+    "soil_type": 10,
+    "soil_ph": 10,
+    "npk": 10,
+    "season": 25,
+    "water_availability": 15,
+    "rainfall": 10,
+    "production_risk": 10,
+    "market_risk": 10
+  }
+}

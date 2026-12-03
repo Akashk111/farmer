@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Tur (Red Gram)">
+  <rect width="100" height="100" rx="18" fill="#DCFCE7"/>
+  <circle cx="50" cy="50" r="36" fill="#FFFFFF" stroke="#86EFAC" stroke-width="2"/>
+  <path d="M50 76 L50 28 M50 42 Q34 32 32 48 Q42 52 50 42 M50 52 Q66 42 68 58 Q58 62 50 52 M44 28 Q50 18 56 28" fill="none" stroke="#14532D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="28" r="6" fill="#EAB308" stroke="#14532D" stroke-width="1"/>
+</svg>

@@ -1,0 +1,228 @@
+"""Live weather and 7-day forecast service for all 31 Karnataka districts.
+
+Primary live source: Open-Meteo Forecast API (https://open-meteo.com/) using
+official Karnataka district centroids from KGIS GeoJSON. Optionally uses
+OpenWeatherMap when OPENWEATHER_API_KEY is configured in the server environment.
+Never fabricates weather readings when external APIs are unavailable.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+
+_WEATHER_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_CENTROID_CACHE: dict[str, tuple[float, float]] = {}
+_CACHE_TTL_SECONDS = 900  # 15 minutes
+
+WMO_WEATHER_MAP: dict[int, tuple[str, str]] = {
+    0: ("Clear Sky", "bi-sun-fill text-warning"),
+    1: ("Mainly Clear", "bi-sun text-warning"),
+    2: ("Partly Cloudy", "bi-cloud-sun-fill text-warning"),
+    3: ("Overcast", "bi-clouds-fill text-secondary"),
+    45: ("Fog", "bi-cloud-fog2-fill text-secondary"),
+    48: ("Rime Fog", "bi-cloud-fog2-fill text-secondary"),
+    51: ("Light Drizzle", "bi-cloud-drizzle-fill text-primary"),
+    53: ("Moderate Drizzle", "bi-cloud-drizzle-fill text-primary"),
+    55: ("Dense Drizzle", "bi-cloud-drizzle-fill text-primary"),
+    61: ("Slight Rain", "bi-cloud-rain-fill text-primary"),
+    63: ("Moderate Rain", "bi-cloud-rain-fill text-primary"),
+    65: ("Heavy Rain", "bi-cloud-rain-heavy-fill text-primary"),
+    71: ("Light Snow", "bi-snow text-info"),
+    80: ("Light Rain Showers", "bi-cloud-rain-fill text-primary"),
+    81: ("Moderate Rain Showers", "bi-cloud-rain-heavy-fill text-primary"),
+    82: ("Heavy Rain Showers", "bi-cloud-rain-heavy-fill text-primary"),
+    95: ("Thunderstorm", "bi-cloud-lightning-rain-fill text-danger"),
+    96: ("Thunderstorm with Hail", "bi-cloud-lightning-rain-fill text-danger"),
+    99: ("Severe Thunderstorm", "bi-cloud-lightning-rain-fill text-danger"),
+}
+
+
+def decode_wmo_code(code: Optional[int]) -> tuple[str, str]:
+    """Return human-readable condition label and Bootstrap icon class for a WMO code."""
+    if code is None:
+        return ("Condition Unavailable", "bi-cloud-fill text-secondary")
+    return WMO_WEATHER_MAP.get(int(code), ("Variable Clouds", "bi-cloud-sun text-secondary"))
+
+
+def load_district_centroids(datasets_folder: str) -> dict[str, tuple[float, float]]:
+    """Load exact (lat, lng) centroids for all 31 Karnataka districts from GeoJSON."""
+    if _CENTROID_CACHE:
+        return _CENTROID_CACHE
+    path = os.path.join(datasets_folder, "karnataka_districts.geojson")
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        gj = json.load(f)
+    for ft in gj.get("features", []):
+        props = ft.get("properties") or {}
+        name = (props.get("district") or "").strip()
+        lat = props.get("centroid_lat")
+        lng = props.get("centroid_lng")
+        if name and lat is not None and lng is not None:
+            _CENTROID_CACHE[name] = (float(lat), float(lng))
+    return _CENTROID_CACHE
+
+
+def _http_get_json(url: str, timeout: float = 5.0) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "CropChoicePlanner/2.0 (Karnataka Agri Decision Support)"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
+    params = urllib.parse.urlencode(
+        {
+            "latitude": f"{lat:.4f}",
+            "longitude": f"{lng:.4f}",
+            "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+            "timezone": "Asia/Kolkata",
+            "forecast_days": "7",
+        }
+    )
+    url = f"https://api.open-meteo.com/v1/forecast?{params}"
+    raw = _http_get_json(url, timeout=6.0)
+    cur = raw.get("current") or {}
+    daily = raw.get("daily") or {}
+
+    cond_label, cond_icon = decode_wmo_code(cur.get("weather_code"))
+    forecast_days: list[dict[str, Any]] = []
+    dates = daily.get("time") or []
+    t_maxs = daily.get("temperature_2m_max") or []
+    t_mins = daily.get("temperature_2m_min") or []
+    rains = daily.get("precipitation_sum") or []
+    winds = daily.get("wind_speed_10m_max") or []
+    codes = daily.get("weather_code") or []
+
+    for i, d_str in enumerate(dates[:7]):
+        c_code = codes[i] if i < len(codes) else None
+        d_label, d_icon = decode_wmo_code(c_code)
+        try:
+            day_name = datetime.strptime(d_str, "%Y-%m-%d").strftime("%a, %d %b")
+        except ValueError:
+            day_name = d_str
+        forecast_days.append(
+            {
+                "date": d_str,
+                "day_label": day_name,
+                "condition": d_label,
+                "icon": d_icon,
+                "temp_max_c": t_maxs[i] if i < len(t_maxs) else None,
+                "temp_min_c": t_mins[i] if i < len(t_mins) else None,
+                "rain_mm": rains[i] if i < len(rains) else None,
+                "wind_max_kmh": winds[i] if i < len(winds) else None,
+            }
+        )
+
+    return {
+        "available": True,
+        "provider": "Open-Meteo Live Weather API",
+        "provider_url": "https://open-meteo.com",
+        "latitude": lat,
+        "longitude": lng,
+        "observation_time": cur.get("time"),
+        "fetched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "temperature_c": cur.get("temperature_2m"),
+        "humidity_pct": cur.get("relative_humidity_2m"),
+        "precipitation_mm": cur.get("precipitation"),
+        "wind_speed_kmh": cur.get("wind_speed_10m"),
+        "condition": cond_label,
+        "condition_icon": cond_icon,
+        "forecast_7d": forecast_days,
+        "error": None,
+    }
+
+
+def get_live_district_weather(
+    district_name: str,
+    datasets_folder: str,
+    openweather_api_key: str = "",
+    allow_network: bool = True,
+) -> dict[str, Any]:
+    """Return live weather + 7-day forecast for a Karnataka district, or an explicit error state."""
+    clean_name = (district_name or "Dakshina Kannada").strip()
+    if clean_name.lower() == "ramanagara":
+        clean_name = "Bengaluru South"
+
+    centroids = load_district_centroids(datasets_folder)
+    coords = centroids.get(clean_name) or centroids.get("Dakshina Kannada") or (12.9141, 74.8560)
+    lat, lng = coords
+
+    now = time.time()
+    cached = _WEATHER_CACHE.get(clean_name)
+    if cached and (now - cached[0]) < _CACHE_TTL_SECONDS:
+        return cached[1]
+
+    if not allow_network:
+        return {
+            "available": False,
+            "provider": "Open-Meteo Live Weather API",
+            "district": clean_name,
+            "latitude": lat,
+            "longitude": lng,
+            "forecast_7d": [],
+            "error": "Live external weather calls are disabled in test mode.",
+        }
+
+    try:
+        payload = _fetch_open_meteo(lat, lng)
+        payload["district"] = clean_name
+        _WEATHER_CACHE[clean_name] = (now, payload)
+        return payload
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+        # Optional secondary attempt via OpenWeatherMap if server key is configured
+        if openweather_api_key:
+            try:
+                ow_url = (
+                    "https://api.openweathermap.org/data/2.5/weather?"
+                    + urllib.parse.urlencode(
+                        {"lat": lat, "lon": lng, "appid": openweather_api_key, "units": "metric"}
+                    )
+                )
+                ow = _http_get_json(ow_url, timeout=5.0)
+                main_block = ow.get("main") or {}
+                wind_block = ow.get("wind") or {}
+                w_desc = ((ow.get("weather") or [{}])[0].get("description") or "Clear").title()
+                rain_1h = (ow.get("rain") or {}).get("1h", 0.0)
+                payload = {
+                    "available": True,
+                    "district": clean_name,
+                    "provider": "OpenWeatherMap Live API",
+                    "provider_url": "https://openweathermap.org",
+                    "latitude": lat,
+                    "longitude": lng,
+                    "observation_time": datetime.now().strftime("%Y-%m-%d %H:%M IST"),
+                    "fetched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+                    "temperature_c": main_block.get("temp"),
+                    "humidity_pct": main_block.get("humidity"),
+                    "precipitation_mm": rain_1h,
+                    "wind_speed_kmh": round(float(wind_block.get("speed", 0)) * 3.6, 1),
+                    "condition": w_desc,
+                    "condition_icon": "bi-cloud-sun-fill text-warning",
+                    "forecast_7d": [],
+                    "error": None,
+                }
+                _WEATHER_CACHE[clean_name] = (now, payload)
+                return payload
+            except Exception:
+                pass
+
+        return {
+            "available": False,
+            "provider": "Open-Meteo Live Weather API",
+            "district": clean_name,
+            "latitude": lat,
+            "longitude": lng,
+            "forecast_7d": [],
+            "error": f"Live weather API temporarily unavailable ({type(exc).__name__}). Showing verified historical IMD normals below.",
+        }

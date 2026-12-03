@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Soil Health &amp; Fertilizer Advisor — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-moisture me-2"></i>11-Parameter Soil Health &amp; Nutrient Advisor</h2>
+    <small class="text-muted">Analyze N, P, K, pH, Organic Carbon, S, Zn, Fe, Cu, Mn, and B with safe soil-management guidance</small>
+  </div>
+  <span class="badge badge-demo px-3 py-2">No Unsupported Chemical Dosage Claims</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="fw-bold text-success mb-0">Enter Soil Test Card Values</h5>
+        {% if user_farms %}
+        <div class="dropdown">
+          <button class="btn btn-sm btn-ag-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">Load Farm</button>
+          <ul class="dropdown-menu">
+            {% for f in user_farms %}
+            <li><a class="dropdown-item" href="{{ url_for('main.fertilizer_advisor', farm_id=f.id) }}">{{ f.farm_name }} ({{ f.district }})</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+
+      <form method="POST" action="{{ url_for('main.fertilizer_advisor') }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Soil Type</label>
+          <select name="soil_type" class="form-select form-select-sm">
+            {% for s in soil_types %}
+            <option value="{{ s }}" {% if s == inputs.soil_type %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Soil pH (Blank = Unknown)</label>
+          <input type="number" step="0.1" min="3.5" max="9.8" name="soil_ph" class="form-control form-control-sm" value="{{ inputs.soil_ph if inputs.soil_ph is not none else '' }}" placeholder="e.g. 5.6">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Nitrogen (kg/ha)</label>
+          <input type="number" step="1" min="0" name="nitrogen" class="form-control form-control-sm" value="{{ inputs.nitrogen if inputs.nitrogen is not none else '' }}" placeholder="e.g. 240">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Phosphorus (kg/ha)</label>
+          <input type="number" step="0.5" min="0" name="phosphorus" class="form-control form-control-sm" value="{{ inputs.phosphorus if inputs.phosphorus is not none else '' }}" placeholder="e.g. 14">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Potassium (kg/ha)</label>
+          <input type="number" step="1" min="0" name="potassium" class="form-control form-control-sm" value="{{ inputs.potassium if inputs.potassium is not none else '' }}" placeholder="e.g. 160">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Organic Carbon (%)</label>
+          <input type="number" step="0.05" min="0" max="5" name="organic_carbon" class="form-control form-control-sm" value="{{ inputs.organic_carbon if inputs.organic_carbon is not none else '' }}" placeholder="e.g. 0.45">
+        </div>
+        {% for field_key, label_txt, val_cur in [
+          ('sulphur_status', 'Sulphur (S)', inputs.sulphur_status),
+          ('zinc_status', 'Zinc (Zn)', inputs.zinc_status),
+          ('iron_status', 'Iron (Fe)', inputs.iron_status),
+          ('copper_status', 'Copper (Cu)', inputs.copper_status),
+          ('manganese_status', 'Manganese (Mn)', inputs.manganese_status),
+          ('boron_status', 'Boron (B)', inputs.boron_status)
+        ] %}
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ label_txt }} Lab Status</label>
+          <select name="{{ field_key }}" class="form-select form-select-sm">
+            {% for opt in ['Missing', 'Sufficient', 'Low'] %}
+            <option value="{{ opt }}" {% if opt == val_cur %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+        <div class="col-12 mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-ag-primary flex-grow-1">Analyze All 11 Nutrients</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      {% if analysis %}
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold text-success mb-0">11-Parameter Soil Profile ({{ analysis.soil_type }})</h5>
+        <form method="POST" action="{{ url_for('main.soil_health_report_pdf') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="soil_type" value="{{ inputs.soil_type }}">
+          <input type="hidden" name="soil_ph" value="{{ inputs.soil_ph if inputs.soil_ph is not none else '' }}">
+          <input type="hidden" name="nitrogen" value="{{ inputs.nitrogen if inputs.nitrogen is not none else '' }}">
+          <input type="hidden" name="phosphorus" value="{{ inputs.phosphorus if inputs.phosphorus is not none else '' }}">
+          <input type="hidden" name="potassium" value="{{ inputs.potassium if inputs.potassium is not none else '' }}">
+          <input type="hidden" name="organic_carbon" value="{{ inputs.organic_carbon if inputs.organic_carbon is not none else '' }}">
+          <input type="hidden" name="sulphur_status" value="{{ inputs.sulphur_status }}">
+          <input type="hidden" name="zinc_status" value="{{ inputs.zinc_status }}">
+          <input type="hidden" name="iron_status" value="{{ inputs.iron_status }}">
+          <input type="hidden" name="copper_status" value="{{ inputs.copper_status }}">
+          <input type="hidden" name="manganese_status" value="{{ inputs.manganese_status }}">
+          <input type="hidden" name="boron_status" value="{{ inputs.boron_status }}">
+          <button type="submit" class="btn btn-sm btn-ag-secondary">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download Soil Report (PDF)
+          </button>
+        </form>
+      </div>
+
+      <div class="row g-2 small mb-3">
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Soil pH:</strong><br>{{ analysis.ph_status }}</div></div>
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Nitrogen (N):</strong><br>{{ analysis.n_status }}</div></div>
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Phosphorus (P):</strong><br>{{ analysis.p_status }}</div></div>
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Potassium (K):</strong><br>{{ analysis.k_status }}</div></div>
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Organic Carbon:</strong><br>{{ analysis.oc_status }}</div></div>
+        <div class="col-sm-4"><div class="p-2 rounded bg-light border"><strong>Secondary (S):</strong><br>{{ analysis.micronutrients.Sulphur }}</div></div>
+        <div class="col-12">
+          <div class="p-2 rounded bg-light border">
+            <strong>Micronutrients:</strong>
+            Zn: {{ analysis.micronutrients.Zinc }} &bull;
+            Fe: {{ analysis.micronutrients.Iron }} &bull;
+            Cu: {{ analysis.micronutrients.Copper }} &bull;
+            Mn: {{ analysis.micronutrients.Manganese }} &bull;
+            B: {{ analysis.micronutrients.Boron }}
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <canvas id="soil11Chart" height="125"></canvas>
+      </div>
+
+      {% if analysis.deficiencies %}
+      <h6 class="fw-bold text-danger mb-2">Identified Deficiencies &amp; Visual Symptoms</h6>
+      <ul class="small mb-3 ps-3">
+        {% for df in analysis.deficiencies %}
+        <li class="mb-1"><strong>{{ df.nutrient }}:</strong> {{ df.symptom }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="alert alert-success small rounded-3">No low nutrient thresholds flagged among entered values. Blank values stay Unknown until lab-tested.</div>
+      {% endif %}
+
+      <h6 class="fw-bold text-success mb-2">Safe Soil-Management Recommendations</h6>
+      <ul class="small mb-3 ps-3">
+        {% for rec in analysis.recommendations %}
+        <li class="mb-1">{{ rec }}</li>
+        {% endfor %}
+      </ul>
+
+      <div class="ag-callout-warn small mb-0">
+        <strong>Advisory Standard:</strong> {{ analysis.disclaimer }}
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-layers-half fs-1 text-success d-block mb-2"></i>
+        <h5 class="fw-bold text-dark">Submit Your 11-Parameter Soil Test Values</h5>
+        <p class="small mb-0">Enter N, P, K, pH, Organic Carbon, Sulphur, Zinc, Iron, Copper, Manganese, and Boron (leave untested values blank or Missing) to generate interactive charts and a PDF Soil Health Report.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if analysis %}
+<script>
+const sLabels = {{ analysis.chart_labels | tojson }};
+const sScores = {{ analysis.chart_scores | tojson }};
+if (document.getElementById('soil11Chart') && typeof Chart !== 'undefined') {
+  new Chart(document.getElementById('soil11Chart'), {
+    type: 'bar',
+    data: {
+      labels: sLabels,
+      datasets: [{
+        label: 'Adequacy Index (0 = Missing/Untested)',
+        data: sScores,
+        backgroundColor: sScores.map(v => v >= 80 ? '#16A34A' : (v >= 55 ? '#EAB308' : (v > 0 ? '#DC2626' : '#CBD5E1'))),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true, max: 100 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

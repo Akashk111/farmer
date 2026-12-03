@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Government Agricultural Schemes — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-bank me-2"></i>Verified Government Agricultural Schemes</h2>
+    <small class="text-muted">Central &amp; Karnataka farmer welfare, crop insurance, micro-irrigation &amp; market access portals</small>
+  </div>
+  <span class="badge badge-suitable-high px-3 py-2">Official .gov.in Portals</span>
+</div>
+
+<div class="ag-callout-warn small mb-4">
+  <strong>Verification Notice:</strong> Scheme eligibility rules, seasonal cut-off dates (e.g., PMFBY hobli notifications), and subsidy slabs are periodically updated by Government of India and Karnataka Department of Agriculture. Always confirm current guidelines on the official <code>.gov.in</code> portal or at your nearest Taluk <strong>Raitha Samparka Kendra (RSK)</strong>.
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('main.government_schemes') }}" class="btn btn-sm {{ 'btn-ag-primary' if not selected_category else 'btn-outline-success' }}">All Schemes</a>
+  {% for cat in categories %}
+  <a href="{{ url_for('main.government_schemes', category=cat) }}" class="btn btn-sm {{ 'btn-ag-primary' if selected_category == cat else 'btn-outline-success' }}">{{ cat }}</a>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  {% for sc in schemes %}
+  <div class="col-lg-6">
+    <div class="ag-card ag-card-hover h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <span class="badge badge-demo mb-1">{{ sc.level }} &bull; {{ sc.category }}</span>
+          <h5 class="fw-bold text-success mb-0">{{ sc.name_kn if lang == 'kn' and sc.name_kn else sc.name }}</h5>
+        </div>
+        <small class="text-muted text-nowrap">Verified: {{ sc.last_verified }}</small>
+      </div>
+
+      <p class="small mb-2">{{ sc.description }}</p>
+
+      <div class="small mb-2">
+        <strong>Eligibility:</strong> <span class="text-muted">{{ sc.eligibility }}</span>
+      </div>
+
+      <div class="small mb-2">
+        <strong>Required Documents:</strong>
+        <ul class="mb-1 ps-3 text-muted">
+          {% for doc in sc.documents %}<li>{{ doc }}</li>{% endfor %}
+        </ul>
+      </div>
+
+      <div class="small mb-3 flex-grow-1">
+        <strong>Application Process:</strong> <span class="text-muted">{{ sc.application_process }}</span>
+      </div>
+
+      <a href="{{ sc.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ag-primary w-100">
+        Visit Official Application Portal <i class="bi bi-box-arrow-up-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

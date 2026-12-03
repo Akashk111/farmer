@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_market') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('nav_market') }} Intelligence</h2>
+    <small class="text-muted">AGMARKNET / APMC mandi price dashboard, location comparisons &amp; trend variability</small>
+  </div>
+  {% if live_market.available %}
+  <span class="badge badge-suitable-high px-3 py-2">{{ live_market.source }} &bull; Updated {{ live_market.fetched_at_utc }}</span>
+  {% else %}
+  <span class="badge badge-demo px-3 py-2">Sample / Reference APMC Mandi Dataset</span>
+  {% endif %}
+</div>
+
+{% if not live_market.available %}
+<div class="ag-callout-warn small mb-4">
+  <strong>Live AGMARKNET / e-NAM Feed Notice:</strong> {{ live_market.reason }}
+</div>
+{% endif %}
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.market') }}" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Crop</label>
+      <select name="crop" class="form-select">
+        <option value="">All Crops</option>
+        {% for c in crops %}
+        <option value="{{ c }}" {% if c == selected_crop %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">APMC Market</label>
+      <select name="market" class="form-select">
+        <option value="">All Markets</option>
+        {% for m in markets %}
+        <option value="{{ m }}" {% if m == selected_market %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-ag-primary w-100">Analyze Prices</button>
+    </div>
+  </form>
+</div>
+
+{% if live_market.available and live_market.records %}
+<div class="ag-card mb-4 border-success">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h5 class="fw-bold text-success mb-0"><i class="bi bi-broadcast me-2"></i>Live AGMARKNET Mandi Prices (Karnataka)</h5>
+    <small class="text-muted">Source: {{ live_market.source }} ({{ live_market.fetched_at_utc }})</small>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag mb-0">
+      <thead><tr><th>Crop</th><th>Market (District)</th><th>Min</th><th>Max</th><th>Modal</th><th>Unit</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        {% for lr in live_market.records %}
+        <tr>
+          <td class="fw-semibold">{{ lr.crop_name }}{% if lr.variety %} <small class="text-muted">({{ lr.variety }})</small>{% endif %}</td>
+          <td>{{ lr.market_name }} ({{ lr.district }})</td>
+          <td>&#8377;{{ lr.min_price_inr_qtl|int if lr.min_price_inr_qtl is not none else 'N/A' }}</td>
+          <td>&#8377;{{ lr.max_price_inr_qtl|int if lr.max_price_inr_qtl is not none else 'N/A' }}</td>
+          <td class="fw-bold text-success">&#8377;{{ lr.modal_price_inr_qtl|int if lr.modal_price_inr_qtl is not none else 'N/A' }}</td>
+          <td>{{ lr.unit }}</td>
+          <td>{{ lr.recorded_date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if records and stats %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Latest Recorded Modal Price</small>
+      <div class="ag-stat-value">&#8377;{{ stats.latest_modal|int if stats.latest_modal else 'N/A' }}</div>
+      <small class="text-muted">{{ stats.unit }} ({{ stats.latest_date }})</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Min – Max Range</small>
+      <div class="ag-stat-value fs-4">&#8377;{{ stats.min_price|int }} – &#8377;{{ stats.max_price|int }}</div>
+      <small class="text-muted">{{ stats.unit }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">Observed Price Trend</small>
+      <div class="ag-stat-value fs-4">{{ stats.trend }}</div>
+      <small class="text-muted">Historical direction only</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Price Variability (CV)</small>
+      <div class="ag-stat-value">{{ stats.cv if stats.cv is not none else 'Insufficient Data' }}</div>
+      <small class="text-muted">Lower CV = steadier prices</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Historical Price Series ({{ selected_crop or 'All Selected Crops' }})</h5>
+      <canvas id="marketPriceChart" height="145"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Cross-APMC Price Comparison</h5>
+      {% if apmc_comparison %}
+      <div class="table-responsive">
+        <table class="table table-sm table-ag small mb-0">
+          <thead><tr><th>Market (District)</th><th>Crop</th><th>Modal</th><th>Updated</th></tr></thead>
+          <tbody>
+            {% for ap in apmc_comparison %}
+            <tr>
+              <td>{{ ap.market_name }} ({{ ap.district }})</td>
+              <td class="fw-semibold">{{ ap.crop_name }}</td>
+              <td class="fw-bold text-success">&#8377;{{ ap.latest_modal|int if ap.latest_modal else 'N/A' }}</td>
+              <td><small class="text-muted">{{ ap.latest_date }}</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="ag-card mb-3">
+  <h5 class="fw-bold mb-3">APMC Price Ledger (Sample / Reference Dataset)</h5>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag">
+      <thead><tr><th>Date</th><th>Crop</th><th>Market (District)</th><th>Min</th><th>Max</th><th>Modal</th><th>Unit</th><th>Source</th></tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>{{ r.recorded_date }}</td>
+          <td class="fw-semibold">{{ r.crop_name }}</td>
+          <td>{{ r.market_name }} ({{ r.district }})</td>
+          <td>&#8377;{{ r.min_price_inr_qtl|int if r.min_price_inr_qtl is not none else 'NULL' }}</td>
+          <td>&#8377;{{ r.max_price_inr_qtl|int if r.max_price_inr_qtl is not none else 'NULL' }}</td>
+          <td class="fw-bold text-success">&#8377;{{ r.modal_price_inr_qtl|int if r.modal_price_inr_qtl is not none else 'NULL' }}</td>
+          <td>{{ r.unit }}</td>
+          <td><small class="text-muted">{{ r.data_source }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="ag-callout-warn small">
+  <strong>Price Advisory Disclaimer:</strong> Historical APMC and reference prices are shown for decision support only. Crop Choice Planner never invents live market prices or guarantees future harvest selling rates.
+</div>
+{% else %}
+<div class="ag-callout-warn">
+  <h5 class="fw-bold mb-1">Market Data Unavailable</h5>
+  <p class="mb-0 small">
+    No historical APMC market price records are currently available for
+    <strong>{{ selected_crop or 'all crops' }}</strong>
+    {% if selected_market %}in <strong>{{ selected_market }}</strong>{% endif %}.
+    We do not fabricate prices when records are missing. Select another crop/market or ask an administrator to upload AGMARKNET data.
+  </p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if records %}
+<script>
+const mDates = {{ records | map(attribute='recorded_date') | map('string') | list | tojson }};
+const mCropNames = {{ records | map(attribute='crop_name') | list | tojson }};
+const mMin = {{ records | map(attribute='min_price_inr_qtl') | list | tojson }};
+const mMax = {{ records | map(attribute='max_price_inr_qtl') | list | tojson }};
+const mModal = {{ records | map(attribute='modal_price_inr_qtl') | list | tojson }};
+if (document.getElementById('marketPriceChart')) {
+  new Chart(document.getElementById('marketPriceChart'), {
+    type: 'line',
+    data: {
+      labels: mDates.map((d, i) => d + ' (' + mCropNames[i] + ')'),
+      datasets: [
+        { label: 'Modal Price', data: mModal, borderColor: '#1B5E20', backgroundColor: 'rgba(27,94,32,0.1)', tension: 0.25, fill: true },
+        { label: 'Max Price', data: mMax, borderColor: '#F9A825', borderDash: [5, 5], tension: 0.25 },
+        { label: 'Min Price', data: mMin, borderColor: '#52606D', borderDash: [3, 3], tension: 0.25 }
+      ]
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold text-success mb-0">Administrator Dashboard</h2>
+    <small class="text-muted">Manage crop data, CSV datasets, scoring weights, and monitor missing-data quality</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('main.admin_crops') }}" class="btn btn-ag-primary">Manage Crops</a>
+    <a href="{{ url_for('main.admin_data') }}" class="btn btn-ag-secondary">CSV &amp; Agri Data</a>
+  </div>
+</div>
+
+<!-- Summary Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card"><small class="text-muted fw-semibold">Registered Farmers</small><div class="ag-stat-value">{{ total_farmers }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card"><small class="text-muted fw-semibold">Saved Farms</small><div class="ag-stat-value">{{ total_farms }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card accent"><small class="text-muted fw-semibold">Crops in Database</small><div class="ag-stat-value">{{ total_crops }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card"><small class="text-muted fw-semibold">Total Recommendations</small><div class="ag-stat-value">{{ total_recs }}</div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Scoring Weights Configuration -->
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-2">Configure Scoring Weights</h5>
+      <p class="small text-muted mb-3">Weights must sum to 1.0 (e.g., 0.30, 0.25, 0.25, 0.20).</p>
+      <form method="POST" action="{{ url_for('main.admin_update_weights') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Soil Weight</label>
+            <input type="number" step="0.01" min="0" max="1" name="soil_weight" class="form-control" value="{{ weights.soil }}" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Season Weight</label>
+            <input type="number" step="0.01" min="0" max="1" name="season_weight" class="form-control" value="{{ weights.season }}" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Water Weight</label>
+            <input type="number" step="0.01" min="0" max="1" name="water_weight" class="form-control" value="{{ weights.water }}" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Risk Weight</label>
+            <input type="number" step="0.01" min="0" max="1" name="risk_weight" class="form-control" value="{{ weights.risk }}" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ag-primary mt-3">Update Weights</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Missing Data Statistics -->
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">Missing-Data &amp; Uncertainty Statistics</h5>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item px-0 d-flex justify-content-between"><span>Farms missing Soil Type (NULL)</span><strong>{{ missing_stats.missing_soil_type }}</strong></li>
+        <li class="list-group-item px-0 d-flex justify-content-between"><span>Farms missing Soil pH (NULL)</span><strong>{{ missing_stats.missing_ph }}</strong></li>
+        <li class="list-group-item px-0 d-flex justify-content-between"><span>Farms missing N, P, or K</span><strong>{{ missing_stats.missing_npk }}</strong></li>
+        <li class="list-group-item px-0 d-flex justify-content-between"><span>Farms missing Irrigation Info</span><strong>{{ missing_stats.missing_irrigation }}</strong></li>
+        <li class="list-group-item px-0 d-flex justify-content-between"><span>Provisional Recommendations Issued</span><strong>{{ missing_stats.provisional_recs }}</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Status & Recent Activity -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">Dataset Status</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-ag mb-0">
+          <thead><tr><th>Dataset</th><th>Updated</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for s in sources %}
+            <tr>
+              <td class="fw-semibold">{{ s.dataset_name }}</td>
+              <td>{{ s.last_updated }}</td>
+              <td><span class="badge badge-demo">{{ s.quality_status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold text-success mb-3">Recent Application Activity</h5>
+      {% if recent_recs %}
+      <ul class="list-group list-group-flush small">
+        {% for r in recent_recs %}
+        <li class="list-group-item px-0 d-flex justify-content-between">
+          <span>Plan #{{ r.id }} &bull; {{ r.district }} ({{ r.season }}) &rarr; <strong>{{ r.top_crop_name }}</strong></span>
+          <span class="text-muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small text-muted mb-0">No recommendation activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

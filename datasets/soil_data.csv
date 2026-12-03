@@ -1,0 +1,38 @@
+district,taluk,dominant_soil_type,soil_ph,nitrogen_kg_ha,phosphorus_kg_ha,potassium_kg_ha,organic_carbon_pct,fertility_level,data_source,collection_date,last_updated
+Dakshina Kannada,Mangaluru,Lateritic,5.4,245,24,155,1.05,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Dakshina Kannada,Bantwal,Lateritic,5.3,260,22,165,1.15,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Dakshina Kannada,Puttur,Lateritic,5.2,275,20,170,1.25,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Dakshina Kannada,Belthangady,Lateritic,5.1,285,19,160,1.3,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Dakshina Kannada,Sullia,Lateritic,5.2,290,21,180,1.35,High,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Dakshina Kannada,Moodabidri,Lateritic,5.4,240,23,150,1.0,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-10,2025-11-10
+Udupi,Udupi,Coastal Sandy,5.6,210,26,145,0.85,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-12,2025-11-10
+Udupi,Kundapura,Lateritic,5.3,250,21,160,1.1,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-12,2025-11-10
+Mandya,Mandya,Red Sandy Loam,6.8,230,32,210,0.62,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Hassan,Hassan,Red Loam,6.4,255,28,195,0.75,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Haveri,Haveri,Black Cotton,7.2,240,30,260,0.68,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Tumakuru,Tumakuru,Red Sandy Loam,6.6,195,22,175,0.48,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Bagalkote,Bagalkote,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Ballari,Ballari,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Belagavi,Belagavi,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Bengaluru Rural,Devanahalli,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Bengaluru Urban,Bengaluru North,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Bidar,Bidar,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Chamarajanagar,Chamarajanagar,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Chikkaballapura,Chikkaballapura,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Chikkamagaluru,Chikkamagaluru,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Chitradurga,Chitradurga,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Davanagere,Davanagere,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Dharwad,Dharwad,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Gadag,Gadag,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Kalaburagi,Kalaburagi,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Kodagu,Madikeri,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Kolar,Kolar,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Koppal,Koppal,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Mysuru,Mysuru,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Raichur,Raichur,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Bengaluru South,Ramanagara,Red Sandy Loam,6.5,190,24,175,0.45,Low,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Shivamogga,Shivamogga,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Uttara Kannada,Karwar,Lateritic,5.4,245,22,160,1.05,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Vijayanagara,Hosapete,Red Loam,6.3,250,28,195,0.72,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Vijayapura,Vijayapura,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10
+Yadgir,Yadgir,Black Cotton,7.6,220,26,290,0.52,Medium,Demonstration Dataset (Karnataka LRI / Soil Health Reference),2025-09-15,2025-11-10

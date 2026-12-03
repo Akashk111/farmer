@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Farmer Community Forum — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-people me-2"></i>Karnataka Farmer Community</h2>
+    <small class="text-muted">Ask farming questions, share harvest experiences, exchange field photos &amp; peer advice</small>
+  </div>
+  <span class="badge badge-suitable-high px-3 py-2">{{ posts|length }} Discussions</span>
+</div>
+
+<div class="row g-4">
+  <!-- Create Post Form + Search -->
+  <div class="col-lg-4">
+    <div class="ag-card mb-3">
+      <h6 class="fw-bold text-success mb-2">Search Discussions</h6>
+      <form method="GET" action="{{ url_for('main.community') }}" class="d-flex flex-column gap-2">
+        <input type="text" name="q" class="form-control form-control-sm" value="{{ search }}" placeholder="Search paddy, irrigation, soil...">
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Topics</option>
+          {% for cat in ['Question', 'Experience', 'Pest & Disease', 'Water & Soil'] %}
+          <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-ag-secondary">Search Forum</button>
+      </form>
+    </div>
+
+    <div class="ag-card">
+      <h5 class="fw-bold text-success mb-3">Ask a Question or Share Experience</h5>
+      {% if current_user %}
+      <form method="POST" action="{{ url_for('main.community') }}" enctype="multipart/form-data" class="d-flex flex-column gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="title" class="form-control form-control-sm" placeholder="Clear question or topic title *" required>
+        <div class="row g-2">
+          <div class="col-6">
+            <select name="category" class="form-select form-select-sm">
+              <option>Question</option><option>Experience</option><option>Pest & Disease</option><option>Water & Soil</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <select name="district" class="form-select form-select-sm">
+              {% for d in districts_list %}
+              <option value="{{ d.name }}" {% if current_user.district == d.name %}selected{% endif %}>{{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <textarea name="body" rows="4" class="form-control form-control-sm" placeholder="Share crop stage, soil observations, or question details *" required></textarea>
+        <div>
+          <label class="form-label small fw-semibold mb-1">Optional Farm / Crop Photo</label>
+          <input type="file" name="photo" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <button type="submit" class="btn btn-ag-primary btn-sm mt-1">Publish Post</button>
+      </form>
+      {% else %}
+      <p class="small text-muted mb-2">Log in to ask farming questions, comment, upload field photos, or flag spam.</p>
+      <a href="{{ url_for('main.login') }}" class="btn btn-ag-primary btn-sm w-100">Login to Participate</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Posts Feed -->
+  <div class="col-lg-8 d-flex flex-column gap-3">
+    {% for post in posts %}
+    <div class="ag-card {% if post.is_hidden %}border-danger opacity-75{% endif %}">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div>
+          <span class="badge badge-demo me-1">{{ post.category }}</span>
+          <span class="badge bg-light text-dark border">{{ post.district or 'Karnataka' }}</span>
+          {% if post.is_hidden %}<span class="badge bg-danger ms-1">Hidden by Moderator</span>{% endif %}
+          <h5 class="fw-bold text-success mt-1 mb-0">{{ post.title }}</h5>
+          <small class="text-muted">Posted by {{ post.author.full_name if post.author else 'Farmer' }} &bull; {{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+        </div>
+
+        <div class="d-flex gap-1">
+          {% if current_user %}
+          <form method="POST" action="{{ url_for('main.community_report', post_id=post.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="reason" value="Flagged by farmer for review">
+            <button type="submit" class="btn btn-sm btn-outline-warning py-0 px-2" title="Report post">
+              <i class="bi bi-flag"></i> ({{ post.report_count }})
+            </button>
+          </form>
+          {% endif %}
+          {% if current_user and current_user.is_admin %}
+          <form method="POST" action="{{ url_for('main.admin_toggle_community_post', post_id=post.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">
+              {{ 'Unhide' if post.is_hidden else 'Hide' }}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <p class="small mb-2">{{ post.body }}</p>
+
+      {% if post.photo_filename %}
+      <div class="mb-3">
+        <img src="{{ url_for('main.serve_user_upload', subdir='community', filename=post.photo_filename) }}" alt="{{ post.title }}" class="rounded-3 border" style="max-height: 240px; width: 100%; object-fit: cover;" loading="lazy">
+      </div>
+      {% endif %}
+
+      <div class="border-top pt-2 mt-2">
+        <small class="fw-bold text-muted d-block mb-2">{{ post.comments|length }} Replies</small>
+        {% for cm in post.comments %}
+        <div class="p-2 rounded bg-light small mb-1">
+          <strong>{{ cm.author.full_name if cm.author else 'Member' }}:</strong> {{ cm.body }}
+        </div>
+        {% endfor %}
+
+        {% if current_user %}
+        <form method="POST" action="{{ url_for('main.community_comment', post_id=post.id) }}" class="input-group input-group-sm mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="body" class="form-control" placeholder="Write a helpful reply..." required>
+          <button type="submit" class="btn btn-ag-secondary">Reply</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="ag-card text-center py-4 text-muted">
+      No community discussions yet matching your search. Start the first Karnataka farming conversation!
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

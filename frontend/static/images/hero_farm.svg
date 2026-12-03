@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" role="img" aria-label="Smart Agriculture Illustration">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E8F5E9"/>
+      <stop offset="100%" stop-color="#F7F9F5"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="400" rx="24" fill="url(#sky)"/>
+  <circle cx="455" cy="82" r="38" fill="#F9A825" opacity="0.9"/>
+  <circle cx="455" cy="82" r="52" fill="#F9A825" opacity="0.2"/>
+  <path d="M0 285 Q140 230 290 270 T560 250 L560 400 L0 400 Z" fill="#C8E6C9"/>
+  <path d="M0 315 Q170 270 340 310 T560 295 L560 400 L0 400 Z" fill="#2E7D32"/>
+  <path d="M0 350 Q210 318 410 348 T560 340 L560 400 L0 400 Z" fill="#1B5E20"/>
+  <!-- Stylized plantation & field rows -->
+  <g stroke="#81C784" stroke-width="3" fill="none" opacity="0.75">
+    <path d="M60 355 Q150 330 250 355"/>
+    <path d="M90 375 Q190 350 310 375"/>
+    <path d="M290 365 Q400 340 500 365"/>
+  </g>
+  <!-- Dashboard floating card 1: Soil pH -->
+  <rect x="44" y="54" width="188" height="96" rx="14" fill="#FFFFFF" stroke="#DCE5DC" stroke-width="1.5"/>
+  <circle cx="72" cy="82" r="14" fill="#E8F5E9"/>
+  <path d="M72 74 L72 90 M66 82 L78 82" stroke="#1B5E20" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="96" y="80" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1F2933">Soil &amp; NPK Analysis</text>
+  <text x="96" y="96" font-family="sans-serif" font-size="11" fill="#52606D">pH 5.4 &bull; Lateritic</text>
+  <rect x="60" y="114" width="154" height="10" rx="5" fill="#E8F5E9"/>
+  <rect x="60" y="114" width="124" height="10" rx="5" fill="#2E7D32"/>
+  <!-- Dashboard floating card 2: Suitability Score -->
+  <rect x="260" y="138" width="240" height="114" rx="14" fill="#FFFFFF" stroke="#DCE5DC" stroke-width="1.5"/>
+  <text x="280" y="166" font-family="sans-serif" font-size="13" font-weight="bold" fill="#1B5E20">Top Crop Match</text>
+  <text x="280" y="186" font-family="sans-serif" font-size="12" fill="#1F2933">Paddy / Cashew / Coconut</text>
+  <rect x="280" y="200" width="94" height="26" rx="13" fill="#E8F5E9"/>
+  <text x="294" y="217" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1B5E20">Score: 88 / 100</text>
+  <rect x="384" y="200" width="96" height="26" rx="13" fill="#FFF8E1"/>
+  <text x="396" y="217" font-family="sans-serif" font-size="11" font-weight="bold" fill="#B27800">Low Risk</text>
+  <!-- Raindrops -->
+  <path d="M350 78 C350 78 342 90 342 95 A8 8 0 0 0 358 95 C358 90 350 78 350 78 Z" fill="#43A047" opacity="0.8"/>
+  <path d="M380 96 C380 96 373 106 373 110 A7 7 0 0 0 387 110 C387 106 380 96 380 96 Z" fill="#2E7D32" opacity="0.65"/>
+</svg>

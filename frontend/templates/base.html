@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="{{ 'kn' if lang == 'kn' else 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ t('app_name') }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg ag-navbar">
+  <div class="container-fluid px-lg-4">
+    <div class="d-flex align-items-center gap-2">
+      {% if current_user %}
+      <button class="btn btn-sm btn-ag-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Menu">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      {% endif %}
+      <a class="ag-brand" href="{{ url_for('main.index') }}">
+        <span class="ag-brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22V10"/><path d="M12 14C7 14 4 10 4 5c5 0 8 3 8 9Z"/><path d="M12 11c5 0 8-4 8-8-5 0-8 3-8 8Z"/></svg>
+        </span>
+        <span>
+          {{ t('app_name') }}
+          <span class="ag-brand-tagline">{{ t('app_tagline') }}</span>
+        </span>
+      </a>
+    </div>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="topNavbar">
+      <ul class="navbar-nav me-auto ms-xl-2 gap-0">
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">{{ t('nav_home') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint in ['main.crops_catalog', 'main.crop_details'] %}active{% endif %}" href="{{ url_for('main.crops_catalog') }}">{{ t('nav_crops') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.recommend' %}active{% endif %}" href="{{ url_for('main.recommend') }}">{{ t('nav_recommend') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.soil_health' %}active{% endif %}" href="{{ url_for('main.soil_health') }}">{{ t('nav_soil') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.weather' %}active{% endif %}" href="{{ url_for('main.weather') }}">{{ t('nav_weather') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.market' %}active{% endif %}" href="{{ url_for('main.market') }}">{{ t('nav_market') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.districts_explorer' %}active{% endif %}" href="{{ url_for('main.districts_explorer') }}">{{ t('nav_districts') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}">{{ t('nav_farms') }}</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tools</a>
+          <ul class="dropdown-menu shadow-sm border-0">
+            <li><a class="dropdown-item" href="{{ url_for('main.disease_detection') }}"><i class="bi bi-camera me-2 text-success"></i>Crop Disease Detection</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap me-2 text-success"></i>{{ t('nav_compare') }}</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.smart_irrigation') }}"><i class="bi bi-droplet-half me-2 text-primary"></i>Smart Irrigation</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator me-2 text-success"></i>Farm Profit Calculator</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.fertilizer_advisor') }}"><i class="bi bi-moisture me-2 text-warning"></i>Fertilizer &amp; Nutrient Advisor</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.crop_calendar') }}"><i class="bi bi-calendar-check me-2 text-success"></i>Visual Crop Calendar</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.government_schemes') }}"><i class="bi bi-bank me-2 text-success"></i>Government Schemes</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.community') }}"><i class="bi bi-people me-2 text-success"></i>Farmer Community</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.contact') }}"><i class="bi bi-question-circle me-2 text-success"></i>{{ t('nav_contact') }}</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.about' %}active{% endif %}" href="{{ url_for('main.about') }}">{{ t('nav_about') }}</a></li>
+      </ul>
+
+      <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+        <!-- Theme Switcher -->
+        <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-success" title="Toggle Light/Dark Theme" aria-label="Toggle Light or Dark Theme">
+          <i id="themeToggleIcon" class="bi bi-moon-stars-fill"></i>
+        </button>
+        <!-- Language Switcher -->
+        <div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
+          <a href="{{ url_for('main.set_language', lang_code='en') }}" class="btn {% if lang == 'en' %}btn-ag-primary{% else %}btn-outline-success{% endif %}">English</a>
+          <a href="{{ url_for('main.set_language', lang_code='kn') }}" class="btn {% if lang == 'kn' %}btn-ag-primary{% else %}btn-outline-success{% endif %}">ಕನ್ನಡ</a>
+        </div>
+
+        {% if current_user %}
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-ag-secondary">
+            <i class="bi bi-grid-1x2 me-1"></i>{{ t('nav_dashboard') }}
+          </a>
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('main.admin_dashboard') }}" class="btn btn-sm btn-ag-accent">
+            <i class="bi bi-shield-lock me-1"></i>{{ t('nav_admin') }}
+          </a>
+          {% endif %}
+          <a href="{{ url_for('main.logout') }}" class="btn btn-sm btn-outline-secondary">{{ t('nav_logout') }}</a>
+        {% else %}
+          <a href="{{ url_for('main.login') }}" class="btn btn-sm btn-ag-secondary">{{ t('nav_login') }}</a>
+          <a href="{{ url_for('main.register') }}" class="btn btn-sm btn-ag-primary">{{ t('nav_register') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+{% if current_user and request.endpoint not in ['main.index', 'main.login', 'main.register'] %}
+<div class="ag-workspace">
+  <!-- Desktop Sidebar -->
+  <aside class="ag-sidebar">
+    <div class="px-2 pb-3 mb-2 border-bottom">
+      <div class="fw-bold text-truncate">{{ current_user.full_name }}</div>
+      <small class="text-muted text-capitalize">{{ current_user.role }} &bull; {{ current_user.district }}</small>
+    </div>
+
+    <div class="side-label">Farmer Workspace</div>
+    <a class="side-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2"></i>{{ t('nav_dashboard') }}</a>
+    <a class="side-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt"></i>{{ t('nav_farms') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.recommend' %}active{% endif %}" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic"></i>{{ t('nav_recommend') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.recommendation_results' %}active{% endif %}" href="{{ url_for('main.recommendations_index') }}"><i class="bi bi-award"></i>Results</a>
+    <a class="side-link {% if request.endpoint == 'main.compare' %}active{% endif %}" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap"></i>{{ t('nav_compare') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.history' %}active{% endif %}" href="{{ url_for('main.history') }}"><i class="bi bi-clock-history"></i>{{ t('nav_history') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.reports' %}active{% endif %}" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf"></i>{{ t('nav_reports') }}</a>
+
+    <div class="side-label mt-2">Smart Farm Tools</div>
+    <a class="side-link {% if request.endpoint == 'main.disease_detection' %}active{% endif %}" href="{{ url_for('main.disease_detection') }}"><i class="bi bi-camera"></i>Disease Screening</a>
+    <a class="side-link {% if request.endpoint == 'main.smart_irrigation' %}active{% endif %}" href="{{ url_for('main.smart_irrigation') }}"><i class="bi bi-droplet-half"></i>Smart Irrigation</a>
+    <a class="side-link {% if request.endpoint == 'main.profit_calculator' %}active{% endif %}" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator"></i>Profit Calculator</a>
+    <a class="side-link {% if request.endpoint == 'main.fertilizer_advisor' %}active{% endif %}" href="{{ url_for('main.fertilizer_advisor') }}"><i class="bi bi-moisture"></i>Nutrient Advisor</a>
+    <a class="side-link {% if request.endpoint == 'main.crop_calendar' %}active{% endif %}" href="{{ url_for('main.crop_calendar') }}"><i class="bi bi-calendar-check"></i>Crop Calendar</a>
+    <a class="side-link {% if request.endpoint == 'main.government_schemes' %}active{% endif %}" href="{{ url_for('main.government_schemes') }}"><i class="bi bi-bank"></i>Govt Schemes</a>
+    <a class="side-link {% if request.endpoint == 'main.community' %}active{% endif %}" href="{{ url_for('main.community') }}"><i class="bi bi-people"></i>Community</a>
+
+    <div class="side-label mt-2">Agricultural Data</div>
+    <a class="side-link {% if request.endpoint == 'main.soil_health' %}active{% endif %}" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers"></i>{{ t('nav_soil') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.districts_explorer' %}active{% endif %}" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map"></i>{{ t('nav_districts') }}</a>
+    <a class="side-link {% if request.endpoint in ['main.crops_catalog', 'main.crop_details'] %}active{% endif %}" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1"></i>{{ t('nav_crops') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.weather' %}active{% endif %}" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain"></i>{{ t('nav_weather') }}</a>
+    <a class="side-link {% if request.endpoint == 'main.market' %}active{% endif %}" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow"></i>{{ t('nav_market') }}</a>
+
+    {% if current_user.is_admin %}
+    <div class="side-label mt-2">Administration</div>
+    <a class="side-link {% if request.endpoint == 'main.admin_dashboard' %}active{% endif %}" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders"></i>{{ t('nav_admin') }} Dashboard</a>
+    <a class="side-link {% if request.endpoint == 'main.admin_crops' %}active{% endif %}" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear"></i>Crop Database</a>
+    <a class="side-link {% if request.endpoint == 'main.admin_data' %}active{% endif %}" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet"></i>Agri Data & CSV</a>
+    {% endif %}
+  </aside>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title text-success fw-bold">{{ t('app_name') }}</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-1">
+      <a class="side-link" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>{{ t('nav_dashboard') }}</a>
+      <a class="side-link" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt me-2"></i>{{ t('nav_farms') }}</a>
+      <a class="side-link" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic me-2"></i>{{ t('nav_recommend') }}</a>
+      <a class="side-link" href="{{ url_for('main.recommendations_index') }}"><i class="bi bi-award me-2"></i>Results</a>
+      <a class="side-link" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap me-2"></i>{{ t('nav_compare') }}</a>
+      <a class="side-link" href="{{ url_for('main.history') }}"><i class="bi bi-clock-history me-2"></i>{{ t('nav_history') }}</a>
+      <a class="side-link" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf me-2"></i>{{ t('nav_reports') }}</a>
+      <hr>
+      <a class="side-link" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers me-2"></i>{{ t('nav_soil') }}</a>
+      <a class="side-link" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map me-2"></i>{{ t('nav_districts') }}</a>
+      <a class="side-link" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1 me-2"></i>{{ t('nav_crops') }}</a>
+      <a class="side-link" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain me-2"></i>{{ t('nav_weather') }}</a>
+      <a class="side-link" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow me-2"></i>{{ t('nav_market') }}</a>
+      {% if current_user.is_admin %}
+      <hr>
+      <a class="side-link" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders me-2"></i>Admin Dashboard</a>
+      <a class="side-link" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear me-2"></i>Crop Database</a>
+      <a class="side-link" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Agri Data & CSV</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <main class="ag-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+{% block full_bleed_hero %}{% endblock %}
+<main class="container py-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<footer class="ag-footer">
+  <div class="container">
+    <div class="row gy-3 align-items-center">
+      <div class="col-md-6">
+        <div class="fw-bold text-success">{{ t('app_name') }}</div>
+        <small>{{ t('app_tagline') }} &bull; Karnataka &amp; Dakshina Kannada Demonstration Edition</small>
+      </div>
+      <div class="col-md-6 text-md-end small">
+        <a href="{{ url_for('main.about') }}" class="me-3">{{ t('nav_about') }}</a>
+        <a href="{{ url_for('main.crops_catalog') }}" class="me-3">{{ t('nav_crops') }}</a>
+        <a href="{{ url_for('main.weather') }}" class="me-3">{{ t('nav_weather') }}</a>
+        <a href="{{ url_for('main.market') }}" class="me-3">{{ t('nav_market') }}</a>
+        <a href="{{ url_for('main.contact') }}">{{ t('nav_contact') }}</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Floating Bilingual Voice & Text Assistant (Module 11) -->
+<button type="button" id="voiceAssistantFab" class="ag-voice-fab" aria-label="Open Kannada and English Voice Assistant">
+  <i class="bi bi-mic-fill"></i>
+  <span>{{ 'ಧ್ವನಿ ಸಹಾಯಕ' if lang == 'kn' else 'Voice Assistant' }}</span>
+</button>
+
+<div id="voiceAssistantPanel" class="ag-voice-panel" role="dialog" aria-label="Kannada and English Voice Assistant">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <strong class="text-success small"><i class="bi bi-translate me-1"></i>{{ 'ಕನ್ನಡ / English ಧ್ವನಿ ಸಹಾಯಕ' if lang == 'kn' else 'Smart Voice & Text Helper' }}</strong>
+    <button type="button" id="voicePanelCloseBtn" class="btn-close btn-sm" aria-label="Close"></button>
+  </div>
+  <div class="d-flex gap-2 mb-2">
+    <select id="voiceLangSelect" class="form-select form-select-sm" aria-label="Voice Language">
+      <option value="en" {% if lang == 'en' %}selected{% endif %}>English (en-IN)</option>
+      <option value="kn" {% if lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ (kn-IN)</option>
+    </select>
+    <button type="button" id="voiceMicBtn" class="btn btn-sm btn-ag-primary text-nowrap">
+      <i class="bi bi-mic me-1"></i>Speak
+    </button>
+  </div>
+  <small id="voiceStatusText" class="text-muted d-block mb-2" style="font-size: 0.74rem;">
+    Tap Speak or type e.g. "Open weather", "Market prices", "ಹವಾಮಾನ", "ಬೆಳೆ ರೋಗ".
+  </small>
+  <form id="voiceTextForm" class="input-group input-group-sm mb-2">
+    <input type="text" id="voiceTextInput" class="form-control" placeholder="Type command or question...">
+    <button type="submit" class="btn btn-ag-secondary">Ask</button>
+  </form>
+  <div id="voiceReplyBox" class="p-2 rounded bg-light small text-muted" style="min-height: 44px;">
+    Ready to help navigate Crop Choice Planner in English or Kannada.
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice_assistant.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,2161 @@
+import json
+import os
+from typing import Optional
+from datetime import date, datetime
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session,
+    g,
+    abort,
+    jsonify,
+    Response,
+    current_app,
+)
+from werkzeug.utils import secure_filename
+
+from backend.models import (
+    db,
+    User,
+    Farm,
+    Crop,
+    SoilData,
+    RainfallData,
+    MarketPrice,
+    Recommendation,
+    RecommendationDetail,
+    DataSource,
+    DatasetUpload,
+    ScoringWeight,
+    Notification,
+    FarmCultivationLog,
+    CropCalendarPlan,
+    CommunityPost,
+    CommunityComment,
+    CommunityReport,
+    FarmIrrigationLog,
+)
+from backend.auth import (
+    login_user_session,
+    logout_user_session,
+    login_required,
+    admin_required,
+)
+from backend.data_validation import (
+    parse_optional_float,
+    parse_optional_date,
+    validate_email,
+    validate_mobile,
+    validate_farm_payload,
+    validate_csv_dataframe,
+)
+from backend.seed import ingest_dataframe
+from backend.recommendation import (
+    run_crop_recommendation,
+    get_active_weights,
+    get_district_rainfall_summary,
+    get_crop_market_snapshot,
+    convert_to_acres,
+)
+from backend.uncertainty import compute_coefficient_of_variation, check_dataset_staleness
+from backend.report_generator import build_recommendation_pdf, build_soil_health_pdf
+from backend.i18n import get_translator
+from backend.live_weather import get_live_district_weather
+from backend.live_market import fetch_live_agmarknet_prices
+from backend.media_registry import (
+    load_media_credits,
+    resolve_crop_image,
+    get_soil_gallery,
+    build_district_photo_gallery,
+)
+from backend.disease_advisor import analyze_crop_photo
+from backend.agri_advisors import (
+    calculate_smart_irrigation,
+    calculate_farm_profit,
+    analyze_soil_nutrients,
+    generate_crop_calendar,
+    answer_voice_query,
+)
+from flask import send_from_directory
+
+main_bp = Blueprint("main", __name__)
+
+
+def _allow_live_network() -> bool:
+    return not bool(current_app.config.get("TESTING"))
+
+
+def _static_images_dir() -> str:
+    return os.path.join(current_app.static_folder, "images")
+
+
+def _crop_img_rel(crop_name: str, image_filename: Optional[str] = None) -> str:
+    rel = resolve_crop_image(crop_name, image_filename, _static_images_dir())
+    return f"images/{rel}"
+
+
+def load_app_config_json() -> dict:
+    path = os.path.join(current_app.config["DATASETS_FOLDER"], "app_config.json")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"districts": {"Dakshina Kannada": {"taluks": ["Mangaluru"]}}, "soil_types": [], "seasons": []}
+
+
+def load_karnataka_districts() -> list[dict]:
+    path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_districts.json")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return sorted(data, key=lambda d: d["name"])
+    return []
+
+
+def build_district_payload(district_obj: dict) -> dict:
+    """Attach live DB soil, rainfall, and market records to a Karnataka district profile."""
+    name = district_obj["name"]
+    rf_summary = get_district_rainfall_summary(name)
+    soil_rows = SoilData.query.filter_by(district=name).all()
+    market_rows = (
+        MarketPrice.query.filter_by(district=name)
+        .order_by(MarketPrice.recorded_date.desc())
+        .limit(8)
+        .all()
+    )
+    market_scope = "district"
+    if not market_rows and district_obj.get("major_crops"):
+        market_rows = (
+            MarketPrice.query.filter(MarketPrice.crop_name.in_(district_obj["major_crops"]))
+            .order_by(MarketPrice.recorded_date.desc())
+            .limit(8)
+            .all()
+        )
+        market_scope = "reference_apmc" if market_rows else "unavailable"
+
+    payload = dict(district_obj)
+    payload["db_rainfall_summary"] = {
+        "annual_avg_mm": rf_summary["annual_avg_mm"],
+        "rainfall_cv": rf_summary["rainfall_cv"],
+        "record_count": rf_summary["record_count"],
+        "last_updated": rf_summary["last_updated"].isoformat() if rf_summary["last_updated"] else None,
+    }
+    payload["db_soil_samples"] = [
+        {
+            "taluk": s.taluk,
+            "soil_type": s.dominant_soil_type,
+            "ph": s.soil_ph,
+            "n": s.nitrogen_kg_ha,
+            "p": s.phosphorus_kg_ha,
+            "k": s.potassium_kg_ha,
+            "fertility": s.fertility_level,
+        }
+        for s in soil_rows[:6]
+    ]
+    payload["db_market_scope"] = market_scope
+    payload["db_market_prices"] = [
+        {
+            "crop_name": m.crop_name,
+            "market_name": m.market_name,
+            "district": m.district,
+            "modal_price": m.modal_price_inr_qtl,
+            "min_price": m.min_price_inr_qtl,
+            "max_price": m.max_price_inr_qtl,
+            "unit": m.unit,
+            "recorded_date": m.recorded_date.isoformat(),
+        }
+        for m in market_rows
+    ]
+    payload["data_source"] = "Demonstration Reference (Karnataka LRI / IMD Normals / KAU Zone Profiles)"
+    payload["photo_gallery"] = build_district_photo_gallery(
+        district_obj,
+        current_app.config["DATASETS_FOLDER"],
+        _static_images_dir(),
+    )
+    return payload
+
+
+@main_bp.app_context_processor
+def inject_globals():
+    lang = session.get("lang", "en")
+    t = get_translator(lang)
+    cfg = load_app_config_json()
+    return {
+        "current_user": getattr(g, "user", None),
+        "lang": lang,
+        "t": t,
+        "app_cfg": cfg,
+        "crop_img_rel": _crop_img_rel,
+        "media_credits": load_media_credits(current_app.config["DATASETS_FOLDER"]),
+    }
+
+
+@main_bp.route("/set-language/<lang_code>")
+def set_language(lang_code: str):
+    if lang_code not in {"en", "kn"}:
+        lang_code = "en"
+    session["lang"] = lang_code
+    if getattr(g, "user", None):
+        g.user.preferred_language = lang_code
+        db.session.commit()
+    next_url = request.referrer or url_for("main.index")
+    return redirect(next_url)
+
+
+# =========================================================
+# 1. LANDING, ABOUT & CONTACT
+# =========================================================
+
+@main_bp.route("/")
+def index():
+    featured_codes = ["CRP001", "CRP002", "CRP003", "CRP007", "CRP008", "CRP012", "CRP016", "CRP019"]
+    crops = Crop.query.filter(Crop.crop_code.in_(featured_codes)).order_by(Crop.crop_name.asc()).all()
+    if len(crops) < 8:
+        crops = Crop.query.order_by(Crop.crop_name.asc()).limit(8).all()
+    total_crops = Crop.query.count()
+    total_sources = DataSource.query.count()
+    sources = DataSource.query.all()
+    cfg = load_app_config_json()
+    districts_list = load_karnataka_districts()
+    focus_dist_name = g.user.district if getattr(g, "user", None) else "Dakshina Kannada"
+    default_dist = next((d for d in districts_list if d["name"] == focus_dist_name), districts_list[0] if districts_list else None)
+    default_dist_payload = build_district_payload(default_dist) if default_dist else None
+
+    soil_baseline_count = SoilData.query.count()
+    farm_count = Farm.query.count()
+    soil_tested_count = (
+        SoilData.query.filter(SoilData.soil_ph.isnot(None)).count()
+        + Farm.query.filter(Farm.soil_ph.isnot(None)).count()
+    )
+    recs_generated = Recommendation.query.count()
+
+    rf_summary = get_district_rainfall_summary(focus_dist_name)
+    latest_rf_row = (
+        RainfallData.query.filter_by(district=focus_dist_name)
+        .order_by(RainfallData.year.desc(), RainfallData.month.desc())
+        .first()
+    )
+    live_weather = get_live_district_weather(
+        focus_dist_name,
+        current_app.config["DATASETS_FOLDER"],
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=_allow_live_network(),
+    )
+
+    soil_stats = {
+        "total_samples": soil_baseline_count + farm_count,
+        "samples_collected": soil_baseline_count,
+        "tests_completed": soil_tested_count,
+        "cards_generated": recs_generated,
+    }
+    crop_stats = {
+        "total_crops": total_crops,
+        "soil_types_count": len(cfg.get("soil_types", [])),
+        "water_tiers": "Low / Medium / High",
+        "seasons": ", ".join(cfg.get("seasons", ["Kharif", "Rabi", "Summer", "Perennial"])),
+    }
+    weather_stats = {
+        "district": focus_dist_name,
+        "temp_display": (
+            f"{live_weather['temperature_c']} °C (Live)"
+            if live_weather.get("available") and live_weather.get("temperature_c") is not None
+            else (
+                f"{latest_rf_row.avg_temp_c:.1f} °C (Ref)"
+                if (latest_rf_row and latest_rf_row.avg_temp_c is not None)
+                else (f"{default_dist['temperature_range_c']} °C" if default_dist else "Unavailable")
+            )
+        ),
+        "rainfall_display": f"{rf_summary['annual_avg_mm']} mm/yr" if rf_summary["annual_avg_mm"] is not None else "Unavailable",
+        "humidity_profile": (
+            f"{live_weather['humidity_pct']}% RH · {live_weather['condition']}"
+            if live_weather.get("available")
+            else (default_dist["region"] if default_dist else "Karnataka")
+        ),
+        "forecast_status": (
+            live_weather["provider"]
+            if live_weather.get("available")
+            else "Historical IMD Normals (Demo)"
+        ),
+    }
+
+    soil_rows_dist = SoilData.query.filter_by(district=focus_dist_name).all()
+    if not soil_rows_dist:
+        soil_rows_dist = SoilData.query.all()
+    n_vals = [float(s.nitrogen_kg_ha) for s in soil_rows_dist if s.nitrogen_kg_ha is not None]
+    p_vals = [float(s.phosphorus_kg_ha) for s in soil_rows_dist if s.phosphorus_kg_ha is not None]
+    k_vals = [float(s.potassium_kg_ha) for s in soil_rows_dist if s.potassium_kg_ha is not None]
+    nutrient_summary = {
+        "district": focus_dist_name,
+        "nitrogen": round(sum(n_vals) / len(n_vals), 1) if n_vals else None,
+        "phosphorus": round(sum(p_vals) / len(p_vals), 1) if p_vals else None,
+        "potassium": round(sum(k_vals) / len(k_vals), 1) if k_vals else None,
+    }
+    market_preview = MarketPrice.query.order_by(MarketPrice.recorded_date.desc()).limit(4).all()
+
+    return render_template(
+        "index.html",
+        preview_crops=crops,
+        total_crops=total_crops,
+        total_sources=total_sources,
+        total_districts=len(districts_list) or len(cfg.get("districts", {})),
+        sources=sources,
+        districts_list=districts_list,
+        selected_district_info=default_dist_payload,
+        soil_stats=soil_stats,
+        crop_stats=crop_stats,
+        weather_stats=weather_stats,
+        nutrient_summary=nutrient_summary,
+        market_preview=market_preview,
+    )
+
+
+@main_bp.route("/soil-health")
+def soil_health():
+    districts_list = load_karnataka_districts()
+    selected_name = (request.args.get("district") or (g.user.district if getattr(g, "user", None) else "Dakshina Kannada")).strip()
+    selected_obj = next((d for d in districts_list if d["name"].lower() == selected_name.lower()), None)
+    if not selected_obj and districts_list:
+        selected_obj = districts_list[0]
+    soil_rows = SoilData.query.filter_by(district=selected_obj["name"]).all() if selected_obj else []
+    user_farms = Farm.query.filter_by(user_id=g.user.id).all() if getattr(g, "user", None) else []
+    soil_gallery = get_soil_gallery(current_app.config["DATASETS_FOLDER"], _static_images_dir())
+    return render_template(
+        "soil_health.html",
+        districts_list=districts_list,
+        selected_district=selected_obj,
+        soil_rows=soil_rows,
+        user_farms=user_farms,
+        soil_gallery=soil_gallery,
+    )
+
+
+@main_bp.route("/districts")
+def districts_explorer():
+    districts_list = load_karnataka_districts()
+    selected_name = (request.args.get("district") or (g.user.district if getattr(g, "user", None) else "Dakshina Kannada")).strip()
+    if selected_name.lower() == "ramanagara":
+        selected_name = "Bengaluru South"
+    selected_obj = next((d for d in districts_list if d["name"].lower() == selected_name.lower()), None)
+    if not selected_obj and districts_list:
+        selected_obj = districts_list[0]
+    selected_payload = build_district_payload(selected_obj) if selected_obj else None
+    return render_template(
+        "districts.html",
+        districts_list=districts_list,
+        selected_district=selected_payload,
+    )
+
+
+@main_bp.route("/about")
+def about():
+    sources = DataSource.query.all()
+    weights = get_active_weights()
+    return render_template("about.html", sources=sources, weights=weights)
+
+
+@main_bp.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        name = (request.form.get("name") or "").strip()
+        contact_info = (request.form.get("contact_info") or "").strip()
+        topic = (request.form.get("topic") or "General").strip()
+        message = (request.form.get("message") or "").strip()
+        if not name or not contact_info or not message:
+            flash("Please fill in your name, contact details, and question.", "danger")
+        else:
+            if getattr(g, "user", None):
+                db.session.add(
+                    Notification(
+                        user_id=g.user.id,
+                        title=f"Support Inquiry Received: {topic}",
+                        title_kn="ಸಹಾಯ ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+                        message=f"Thank you {name}. Your query regarding '{topic}' has been logged for review.",
+                        message_kn=f"ಧನ್ಯವಾದಗಳು {name}. ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ದಾಖಲಿಸಲಾಗಿದೆ.",
+                        category="system",
+                    )
+                )
+                db.session.commit()
+            flash("Your help request has been recorded. Please also check your local KVK helpline.", "success")
+            return redirect(url_for("main.contact"))
+    return render_template("contact.html")
+
+
+# =========================================================
+# 2 & 3. FARMER REGISTRATION & LOGIN
+# =========================================================
+
+@main_bp.route("/register", methods=["GET", "POST"])
+def register():
+    if getattr(g, "user", None):
+        return redirect(url_for("main.dashboard"))
+
+    cfg = load_app_config_json()
+    if request.method == "POST":
+        full_name = (request.form.get("full_name") or "").strip()
+        mobile = (request.form.get("mobile_number") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        confirm_password = request.form.get("confirm_password") or ""
+        district = (request.form.get("district") or "Dakshina Kannada").strip()
+        village = (request.form.get("village") or "").strip()
+        preferred_language = request.form.get("preferred_language") or "en"
+        if preferred_language not in {"en", "kn"}:
+            preferred_language = "en"
+
+        errors = []
+        if len(full_name) < 2:
+            errors.append("Full name must be at least 2 characters.")
+        if not validate_mobile(mobile):
+            errors.append("Enter a valid 10-digit Indian mobile number.")
+        if not validate_email(email):
+            errors.append("Enter a valid email address.")
+        if len(password) < 6:
+            errors.append("Password must be at least 6 characters.")
+        if password != confirm_password:
+            errors.append("Passwords do not match.")
+
+        if User.query.filter_by(email=email).first():
+            errors.append("An account with this email already exists.")
+        if User.query.filter_by(mobile_number=mobile).first():
+            errors.append("An account with this mobile number already exists.")
+
+        if errors:
+            for err in errors:
+                flash(err, "danger")
+            return render_template("register.html", districts=list(cfg.get("districts", {}).keys())), 400
+
+        user = User(
+            full_name=full_name,
+            mobile_number=mobile,
+            email=email,
+            district=district,
+            village=village or None,
+            preferred_language=preferred_language,
+            role="farmer",
+        )
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+
+        flash("Registration successful! Please log in to start planning.", "success")
+        return redirect(url_for("main.login"))
+
+    return render_template("register.html", districts=list(cfg.get("districts", {}).keys()))
+
+
+@main_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if getattr(g, "user", None):
+        return redirect(url_for("main.dashboard"))
+
+    if request.method == "POST":
+        identifier = (request.form.get("identifier") or "").strip()
+        password = request.form.get("password") or ""
+        remember = bool(request.form.get("remember_me"))
+
+        user = User.query.filter(
+            (User.email == identifier.lower()) | (User.mobile_number == identifier)
+        ).first()
+
+        if not user or not user.check_password(password):
+            flash("Invalid email/mobile number or password.", "danger")
+            return render_template("login.html"), 401
+
+        if not user.is_active:
+            flash("This account has been deactivated. Contact an administrator.", "danger")
+            return render_template("login.html"), 403
+
+        login_user_session(user, remember=remember)
+        flash(f"Welcome back, {user.full_name}!", "success")
+        next_url = request.args.get("next") or request.form.get("next")
+        if next_url and next_url.startswith("/"):
+            return redirect(next_url)
+        return redirect(url_for("main.admin_dashboard" if user.is_admin else "main.dashboard"))
+
+    return render_template("login.html")
+
+
+@main_bp.route("/logout", methods=["POST", "GET"])
+def logout():
+    logout_user_session()
+    flash("You have been logged out securely.", "info")
+    return redirect(url_for("main.index"))
+
+
+# =========================================================
+# 4. FARMER DASHBOARD
+# =========================================================
+
+@main_bp.route("/dashboard")
+@login_required
+def dashboard():
+    farms = Farm.query.filter_by(user_id=g.user.id).order_by(Farm.updated_at.desc()).all()
+    total_area_acres = round(sum(f.area_in_acres for f in farms), 2)
+    total_crops = Crop.query.count()
+    recs = (
+        Recommendation.query.filter_by(user_id=g.user.id)
+        .order_by(Recommendation.created_at.desc())
+        .all()
+    )
+    latest_rec = recs[0] if recs else None
+
+    # Chart data from latest recommendation (real stored data)
+    suitability_chart = {"labels": [], "scores": []}
+    risk_chart = {"Low Risk": 0, "Moderate Risk": 0, "High Risk": 0}
+    if latest_rec and latest_rec.details:
+        for d in latest_rec.details[:6]:
+            suitability_chart["labels"].append(d.crop.crop_name)
+            suitability_chart["scores"].append(d.final_score)
+        for d in latest_rec.details:
+            risk_chart[d.risk_category] = risk_chart.get(d.risk_category, 0) + 1
+    else:
+        # Show recorded risk distribution across crop library if user has no recommendations yet
+        for c in Crop.query.all():
+            avg_r = (c.production_risk + c.market_risk) / 2.0
+            if avg_r < 0.30:
+                risk_chart["Low Risk"] += 1
+            elif avg_r < 0.45:
+                risk_chart["Moderate Risk"] += 1
+            else:
+                risk_chart["High Risk"] += 1
+
+    district = farms[0].district if farms else g.user.district
+    weather_summary = get_district_rainfall_summary(district)
+    latest_market = (
+        MarketPrice.query.filter_by(district=district)
+        .order_by(MarketPrice.recorded_date.desc())
+        .limit(5)
+        .all()
+    )
+    if not latest_market:
+        latest_market = MarketPrice.query.order_by(MarketPrice.recorded_date.desc()).limit(5).all()
+
+    notifications = (
+        Notification.query.filter((Notification.user_id == g.user.id) | (Notification.user_id.is_(None)))
+        .order_by(Notification.created_at.desc())
+        .limit(4)
+        .all()
+    )
+
+    return render_template(
+        "dashboard.html",
+        farms=farms,
+        total_area_acres=total_area_acres,
+        total_crops=total_crops,
+        recs_count=len(recs),
+        recent_recs=recs[:5],
+        latest_rec=latest_rec,
+        suitability_chart=suitability_chart,
+        risk_chart=risk_chart,
+        weather_summary=weather_summary,
+        weather_district=district,
+        latest_market=latest_market,
+        notifications=notifications,
+        live_weather_configured=bool(current_app.config.get("OPENWEATHER_API_KEY")),
+    )
+
+
+# =========================================================
+# 5. FARM PROFILE MANAGEMENT
+# =========================================================
+
+@main_bp.route("/farms", methods=["GET", "POST"])
+@login_required
+def farms():
+    cfg = load_app_config_json()
+    if request.method == "POST":
+        ok, errors, cleaned = validate_farm_payload(request.form)
+        if not ok:
+            for e in errors:
+                flash(e, "danger")
+        else:
+            farm = Farm(user_id=g.user.id, **cleaned)
+            db.session.add(farm)
+            db.session.commit()
+            flash(f"Farm '{farm.farm_name}' saved successfully.", "success")
+            return redirect(url_for("main.farms"))
+
+    user_farms = Farm.query.filter_by(user_id=g.user.id).order_by(Farm.updated_at.desc()).all()
+    crop_names = [c.crop_name for c in Crop.query.order_by(Crop.crop_name.asc()).all()]
+    return render_template(
+        "farm_profile.html",
+        farms=user_farms,
+        districts_map=cfg.get("districts", {}),
+        soil_types=cfg.get("soil_types", []),
+        water_levels=cfg.get("water_levels", []),
+        water_sources=cfg.get("water_sources", []),
+        land_units=cfg.get("land_units", []),
+        crop_names=crop_names,
+    )
+
+
+@main_bp.route("/farms/<int:farm_id>")
+@login_required
+def farm_detail(farm_id: int):
+    farm = Farm.query.get_or_404(farm_id)
+    if farm.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    farm_recs = (
+        Recommendation.query.filter_by(farm_id=farm.id)
+        .order_by(Recommendation.created_at.desc())
+        .all()
+    )
+    cultivation_logs = (
+        FarmCultivationLog.query.filter_by(farm_id=farm.id)
+        .order_by(FarmCultivationLog.created_at.desc())
+        .all()
+    )
+    irrigation_logs = (
+        FarmIrrigationLog.query.filter_by(farm_id=farm.id)
+        .order_by(FarmIrrigationLog.irrigation_date.desc(), FarmIrrigationLog.id.desc())
+        .all()
+    )
+    crop_names = [c.crop_name for c in Crop.query.order_by(Crop.crop_name.asc()).all()]
+    return render_template(
+        "farm_detail.html",
+        farm=farm,
+        recommendations=farm_recs,
+        cultivation_logs=cultivation_logs,
+        irrigation_logs=irrigation_logs,
+        crop_names=crop_names,
+    )
+
+
+@main_bp.route("/farms/<int:farm_id>/irrigation", methods=["POST"])
+@login_required
+def add_farm_irrigation_log(farm_id: int):
+    farm = Farm.query.get_or_404(farm_id)
+    if farm.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    crop_name = (request.form.get("crop_name") or "").strip()
+    if not crop_name:
+        flash("Crop name is required to log irrigation.", "danger")
+        return redirect(url_for("main.farm_detail", farm_id=farm.id))
+    il = FarmIrrigationLog(
+        farm_id=farm.id,
+        user_id=g.user.id,
+        crop_name=crop_name,
+        irrigation_date=parse_optional_date(request.form.get("irrigation_date"), default=date.today()),
+        method=(request.form.get("method") or "Drip").strip(),
+        duration_hours=parse_optional_float(request.form.get("duration_hours")),
+        water_mm=parse_optional_float(request.form.get("water_mm")),
+        notes=(request.form.get("notes") or "").strip() or None,
+    )
+    db.session.add(il)
+    db.session.commit()
+    flash(f"Irrigation record saved for {crop_name}.", "success")
+    return redirect(url_for("main.farm_detail", farm_id=farm.id))
+
+
+@main_bp.route("/farms/<int:farm_id>/logs", methods=["POST"])
+@login_required
+def add_farm_cultivation_log(farm_id: int):
+    farm = Farm.query.get_or_404(farm_id)
+    if farm.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    crop_name = (request.form.get("crop_name") or "").strip()
+    if not crop_name:
+        flash("Crop name is required to record cultivation history.", "danger")
+        return redirect(url_for("main.farm_detail", farm_id=farm.id))
+    log = FarmCultivationLog(
+        farm_id=farm.id,
+        user_id=g.user.id,
+        crop_name=crop_name,
+        season=(request.form.get("season") or "Kharif").strip(),
+        area_acres=parse_optional_float(request.form.get("area_acres")),
+        planting_date=parse_optional_date(request.form.get("planting_date")),
+        harvest_date=parse_optional_date(request.form.get("harvest_date")),
+        expenses_inr=parse_optional_float(request.form.get("expenses_inr")),
+        harvest_qty_qtl=parse_optional_float(request.form.get("harvest_qty_qtl")),
+        status=(request.form.get("status") or "Active").strip(),
+        notes=(request.form.get("notes") or "").strip() or None,
+    )
+    db.session.add(log)
+    db.session.commit()
+    flash(f"Cultivation log for {crop_name} recorded.", "success")
+    return redirect(url_for("main.farm_detail", farm_id=farm.id))
+
+
+@main_bp.route("/farms/<int:farm_id>/logs/<int:log_id>/delete", methods=["POST"])
+@login_required
+def delete_farm_cultivation_log(farm_id: int, log_id: int):
+    log = FarmCultivationLog.query.get_or_404(log_id)
+    if log.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    db.session.delete(log)
+    db.session.commit()
+    flash("Cultivation log deleted.", "info")
+    return redirect(url_for("main.farm_detail", farm_id=farm_id))
+
+
+@main_bp.route("/farms/<int:farm_id>/edit", methods=["POST"])
+@login_required
+def edit_farm(farm_id: int):
+    farm = Farm.query.get_or_404(farm_id)
+    if farm.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+
+    ok, errors, cleaned = validate_farm_payload(request.form)
+    if not ok:
+        for e in errors:
+            flash(e, "danger")
+        return redirect(url_for("main.farms")), 400
+
+    for k, v in cleaned.items():
+        setattr(farm, k, v)
+    db.session.commit()
+    flash(f"Farm '{farm.farm_name}' updated successfully.", "success")
+    return redirect(url_for("main.farms"))
+
+
+@main_bp.route("/farms/<int:farm_id>/delete", methods=["POST"])
+@login_required
+def delete_farm(farm_id: int):
+    farm = Farm.query.get_or_404(farm_id)
+    if farm.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    name = farm.farm_name
+    db.session.delete(farm)
+    db.session.commit()
+    flash(f"Farm '{name}' deleted.", "info")
+    return redirect(url_for("main.farms"))
+
+
+# =========================================================
+# 6 & 7. CROP RECOMMENDATION FORM & RESULTS
+# =========================================================
+
+@main_bp.route("/recommend", methods=["GET", "POST"])
+@login_required
+def recommend():
+    cfg = load_app_config_json()
+    user_farms = Farm.query.filter_by(user_id=g.user.id).order_by(Farm.farm_name.asc()).all()
+    selected_farm = None
+    farm_id_param = request.args.get("farm_id", type=int)
+    if farm_id_param:
+        f_obj = Farm.query.get(farm_id_param)
+        if f_obj and (f_obj.user_id == g.user.id or g.user.is_admin):
+            selected_farm = f_obj
+
+    if request.method == "POST":
+        farm_id = request.form.get("farm_id", type=int)
+        linked_farm = None
+        if farm_id:
+            linked_farm = Farm.query.get(farm_id)
+            if not linked_farm or (linked_farm.user_id != g.user.id and not g.user.is_admin):
+                abort(403)
+
+        district = (request.form.get("district") or (linked_farm.district if linked_farm else g.user.district)).strip()
+        taluk = (request.form.get("taluk") or (linked_farm.taluk if linked_farm else "")).strip() or None
+        season = (request.form.get("season") or "").strip() or None
+
+        if not season or season not in {"Kharif", "Rabi", "Summer", "Perennial"}:
+            flash("Please select a valid cropping season (Kharif, Rabi, Summer, or Perennial).", "danger")
+            return redirect(url_for("main.recommend"))
+
+        # Keep missing values strictly as None (NULL), never substitute 0
+        soil_type = (request.form.get("soil_type") or "").strip() or None
+        water_availability = (request.form.get("water_availability") or "").strip() or None
+        land_unit = (request.form.get("land_unit") or (linked_farm.land_area_unit if linked_farm else "Acre")).strip()
+        try:
+            land_size = parse_optional_float(request.form.get("land_size"))
+            if land_size is None and linked_farm:
+                land_size = linked_farm.land_area
+            soil_ph = parse_optional_float(request.form.get("soil_ph"))
+            nitrogen = parse_optional_float(request.form.get("nitrogen"))
+            phosphorus = parse_optional_float(request.form.get("phosphorus"))
+            potassium = parse_optional_float(request.form.get("potassium"))
+            expected_rain = parse_optional_float(request.form.get("expected_rainfall_mm"))
+        except ValueError:
+            flash("Numeric soil, land size, or rainfall fields must contain valid numbers.", "danger")
+            return redirect(url_for("main.recommend")), 400
+
+        use_district_rf = request.form.get("use_district_rainfall") != "off"
+
+        farm_inputs = {
+            "state": "Karnataka",
+            "district": district,
+            "taluk": taluk,
+            "season": season,
+            "soil_type": soil_type,
+            "soil_ph": soil_ph,
+            "nitrogen": nitrogen,
+            "phosphorus": phosphorus,
+            "potassium": potassium,
+            "water_availability": water_availability,
+            "land_size": land_size,
+            "land_unit": land_unit,
+            "expected_rainfall_mm": expected_rain,
+            "use_district_rainfall_baseline": use_district_rf,
+            "notes": (request.form.get("notes") or "").strip() or None,
+        }
+
+        out = run_crop_recommendation(
+            user_id=g.user.id,
+            farm_inputs=farm_inputs,
+            farm_id=linked_farm.id if linked_farm else None,
+            stale_days=current_app.config["DATA_STALE_DAYS"],
+            save_history=True,
+        )
+        rec = out["recommendation"]
+        return redirect(url_for("main.recommendation_results", rec_id=rec.id))
+
+    return render_template(
+        "recommend_form.html",
+        farms=user_farms,
+        selected_farm=selected_farm,
+        districts_map=cfg.get("districts", {}),
+        soil_types=cfg.get("soil_types", []),
+        seasons=cfg.get("seasons", []),
+        water_levels=cfg.get("water_levels", []),
+        land_units=cfg.get("land_units", []),
+        weights=get_active_weights(),
+    )
+
+
+@main_bp.route("/recommendations")
+@login_required
+def recommendations_index():
+    latest = (
+        Recommendation.query.filter_by(user_id=g.user.id)
+        .order_by(Recommendation.created_at.desc())
+        .first()
+    )
+    if latest:
+        return redirect(url_for("main.recommendation_results", rec_id=latest.id))
+    flash("Create your first crop plan to see recommendations.", "info")
+    return redirect(url_for("main.recommend"))
+
+
+@main_bp.route("/recommendations/<int:rec_id>")
+@login_required
+def recommendation_results(rec_id: int):
+    rec = Recommendation.query.get_or_404(rec_id)
+    if rec.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+
+    details = rec.details
+    top_five = details[:5]
+    missing_fields = json.loads(rec.missing_fields_json or "[]")
+    weights = json.loads(rec.weights_snapshot_json or "{}")
+    sources = DataSource.query.all()
+
+    stale_warnings = []
+    for d in top_five:
+        st = check_dataset_staleness(d.crop.last_updated, current_app.config["DATA_STALE_DAYS"])
+        if st["is_stale"] and st["warning"]:
+            stale_warnings.append(f"{d.crop.crop_name}: {st['warning']}")
+
+    acres = convert_to_acres(rec.land_size, rec.land_unit)
+    parsed_details = []
+    for d in top_five:
+        cost_per_acre = d.crop.estimated_cost_per_acre_inr
+        est_total_expense = round(cost_per_acre * acres, 0) if (cost_per_acre and acres) else None
+        market_snap = get_crop_market_snapshot(d.crop.crop_name, rec.district)
+        parsed_details.append(
+            {
+                "detail": d,
+                "reasons": json.loads(d.reasons_json or "[]"),
+                "limitations": json.loads(d.limitations_json or "[]"),
+                "cost_per_acre": cost_per_acre,
+                "est_total_expense": est_total_expense,
+                "market_snapshot": market_snap,
+            }
+        )
+
+    return render_template(
+        "recommendations.html",
+        rec=rec,
+        acres=acres,
+        top_five=parsed_details,
+        all_details=details,
+        missing_fields=missing_fields,
+        weights=weights,
+        sources=sources,
+        stale_warnings=stale_warnings,
+    )
+
+
+# =========================================================
+# 8 & 9. CROP COMPARISON & CROP DETAILS
+# =========================================================
+
+@main_bp.route("/compare")
+def compare():
+    all_crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+    raw_ids = request.args.get("crops", "")
+    rec_id = request.args.get("rec_id", type=int)
+
+    selected_ids = []
+    if raw_ids:
+        for part in raw_ids.split(","):
+            part = part.strip()
+            if part.isdigit():
+                selected_ids.append(int(part))
+    else:
+        for c_id in request.args.getlist("crop_id", type=int):
+            if c_id not in selected_ids:
+                selected_ids.append(c_id)
+
+    selected_ids = selected_ids[:3]
+    if not selected_ids and all_crops:
+        selected_ids = [c.id for c in all_crops[:3]]
+
+    selected_crops = Crop.query.filter(Crop.id.in_(selected_ids)).all() if selected_ids else []
+
+    # Attach latest user recommendation scores if available (or matching rec_id)
+    rec_scores = {}
+    rec_obj = None
+    if getattr(g, "user", None):
+        if rec_id:
+            candidate = Recommendation.query.get(rec_id)
+            if candidate and (candidate.user_id == g.user.id or g.user.is_admin):
+                rec_obj = candidate
+        if not rec_obj:
+            rec_obj = (
+                Recommendation.query.filter_by(user_id=g.user.id)
+                .order_by(Recommendation.created_at.desc())
+                .first()
+            )
+        if rec_obj:
+            for d in rec_obj.details:
+                rec_scores[d.crop_id] = d
+
+    return render_template(
+        "comparison.html",
+        all_crops=all_crops,
+        selected_crops=selected_crops,
+        selected_ids=selected_ids,
+        rec_scores=rec_scores,
+        rec_obj=rec_obj,
+    )
+
+
+@main_bp.route("/crops")
+def crops_catalog():
+    search = (request.args.get("q") or "").strip()
+    category = (request.args.get("category") or "").strip()
+    query = Crop.query
+    if search:
+        query = query.filter(
+            Crop.crop_name.ilike(f"%{search}%") | Crop.scientific_name.ilike(f"%{search}%")
+        )
+    if category:
+        query = query.filter_by(category=category)
+    crops = query.order_by(Crop.crop_name.asc()).all()
+    categories = [r[0] for r in db.session.query(Crop.category).distinct().all()]
+    return render_template(
+        "crops_catalog.html",
+        crops=crops,
+        categories=categories,
+        search=search,
+        selected_category=category,
+    )
+
+
+@main_bp.route("/crops/<int:crop_id>")
+def crop_details(crop_id: int):
+    crop = Crop.query.get_or_404(crop_id)
+    market_rows = (
+        MarketPrice.query.filter_by(crop_name=crop.crop_name)
+        .order_by(MarketPrice.recorded_date.desc())
+        .limit(6)
+        .all()
+    )
+    staleness = check_dataset_staleness(crop.last_updated, current_app.config["DATA_STALE_DAYS"])
+    return render_template(
+        "crop_details.html",
+        crop=crop,
+        market_rows=market_rows,
+        staleness=staleness,
+    )
+
+
+# =========================================================
+# 10. WEATHER & RAINFALL MODULE
+# =========================================================
+
+@main_bp.route("/weather")
+def weather():
+    cfg = load_app_config_json()
+    districts = sorted(
+        set(list(cfg.get("districts", {}).keys()) + [r[0] for r in db.session.query(RainfallData.district).distinct().all()])
+    )
+    selected_district = (request.args.get("district") or "Dakshina Kannada").strip()
+    rows = (
+        RainfallData.query.filter_by(district=selected_district)
+        .order_by(RainfallData.year.desc(), RainfallData.month.asc())
+        .all()
+    )
+
+    years = sorted({r.year for r in rows}, reverse=True)
+    selected_year = request.args.get("year", type=int) or (years[0] if years else None)
+    year_rows = [r for r in rows if r.year == selected_year] if selected_year else []
+
+    monthly_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    monthly_actual = [None] * 12
+    monthly_normal = [None] * 12
+    seasonal_totals = {"Kharif": 0.0, "Rabi": 0.0, "Summer": 0.0}
+    for r in year_rows:
+        if 1 <= r.month <= 12:
+            monthly_actual[r.month - 1] = r.rainfall_mm
+            monthly_normal[r.month - 1] = r.normal_rainfall_mm
+        if r.rainfall_mm is not None and r.season in seasonal_totals:
+            seasonal_totals[r.season] += float(r.rainfall_mm)
+
+    rf_summary = get_district_rainfall_summary(selected_district)
+    live_weather = get_live_district_weather(
+        selected_district,
+        current_app.config["DATASETS_FOLDER"],
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=_allow_live_network(),
+    )
+
+    weather_alerts: list[dict[str, str]] = []
+    farming_tips: list[str] = []
+    if live_weather.get("available"):
+        fc = live_weather.get("forecast_7d") or []
+        max_rain = max((float(d.get("rain_mm") or 0.0) for d in fc), default=0.0)
+        total_7d_rain = round(sum(float(d.get("rain_mm") or 0.0) for d in fc), 1)
+        max_temp = max((float(d.get("temp_max_c") or 0.0) for d in fc), default=0.0)
+        if max_rain >= 64.5:
+            weather_alerts.append({
+                "level": "danger",
+                "title": f"Heavy Rainfall Alert (Peak {max_rain} mm/day forecast)",
+                "message": "Clear field drainage trenches immediately, pause fertilizer top-dressing, and postpone harvest operations.",
+            })
+        elif max_rain >= 25.0 or total_7d_rain >= 50.0:
+            weather_alerts.append({
+                "level": "warning",
+                "title": f"Active Rain Window ({total_7d_rain} mm expected over 7 days)",
+                "message": "Skip scheduled irrigation and schedule pesticide/fungicide spraying only during dry windows.",
+            })
+        if max_temp >= 37.5:
+            weather_alerts.append({
+                "level": "warning",
+                "title": f"High Temperature Advisory (Up to {max_temp} °C forecast)",
+                "message": "Irrigate during early morning/evening, maintain basin mulch, and watch seedlings for moisture stress.",
+            })
+        if not weather_alerts:
+            weather_alerts.append({
+                "level": "success",
+                "title": "Favorable Field Weather Window",
+                "message": "No extreme 7-day heavy rain or heatwave threshold crossed; continue routine scouting and moisture checks.",
+            })
+
+        if total_7d_rain >= 15.0:
+            farming_tips.append("Check bunds & drains in low-lying Paddy/Arecanut plots ahead of forecasted showers.")
+        else:
+            farming_tips.append("Dry spell forecast ahead; schedule morning irrigation and mulching for shallow-rooted crops.")
+        if float(live_weather.get("humidity_pct") or 0) >= 82:
+            farming_tips.append("High relative humidity increases fungal blight/rust risk — inspect leaf undersides for early spots.")
+        if float(live_weather.get("wind_speed_kmh") or 0) >= 20:
+            farming_tips.append("Moderate-strong winds noted; avoid boom/foliar spraying during windy afternoon hours and check Banana propping.")
+    else:
+        farming_tips.append("Connect to live forecast or inspect seasonal IMD rainfall normals below before scheduling sowing.")
+
+    return render_template(
+        "weather.html",
+        districts=districts,
+        selected_district=selected_district,
+        years=years,
+        selected_year=selected_year,
+        rows=year_rows,
+        monthly_labels=monthly_labels,
+        monthly_actual=monthly_actual,
+        monthly_normal=monthly_normal,
+        seasonal_totals=seasonal_totals,
+        rf_summary=rf_summary,
+        live_weather=live_weather,
+        weather_alerts=weather_alerts,
+        farming_tips=farming_tips,
+        live_api_configured=bool(live_weather.get("available")),
+    )
+
+
+# =========================================================
+# 11. MARKET PRICE ANALYSIS MODULE
+# =========================================================
+
+@main_bp.route("/market")
+def market():
+    all_crops = [c.crop_name for c in Crop.query.order_by(Crop.crop_name.asc()).all()]
+    all_markets = sorted(
+        {r[0] for r in db.session.query(MarketPrice.market_name).distinct().all()}
+    )
+
+    selected_crop = (request.args.get("crop") or "").strip()
+    selected_market = (request.args.get("market") or "").strip()
+
+    live_market = fetch_live_agmarknet_prices(
+        current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        crop_filter=selected_crop,
+        market_filter=selected_market,
+        allow_network=_allow_live_network(),
+    )
+
+    query = MarketPrice.query
+    if selected_crop:
+        query = query.filter_by(crop_name=selected_crop)
+    if selected_market:
+        query = query.filter_by(market_name=selected_market)
+
+    records = query.order_by(MarketPrice.recorded_date.asc()).all()
+
+    # Cross-APMC comparison rows for selected crop (or overall top markets)
+    cmp_query = MarketPrice.query
+    if selected_crop:
+        cmp_query = cmp_query.filter_by(crop_name=selected_crop)
+    cmp_rows = cmp_query.order_by(MarketPrice.recorded_date.desc()).all()
+    apmc_map: dict[str, dict] = {}
+    for m in cmp_rows:
+        key = f"{m.market_name} ({m.district})|{m.crop_name}"
+        if key not in apmc_map:
+            apmc_map[key] = {
+                "crop_name": m.crop_name,
+                "market_name": m.market_name,
+                "district": m.district,
+                "latest_modal": m.modal_price_inr_qtl,
+                "min_price": m.min_price_inr_qtl,
+                "max_price": m.max_price_inr_qtl,
+                "unit": m.unit,
+                "latest_date": m.recorded_date,
+                "source": m.data_source,
+            }
+    apmc_comparison = list(apmc_map.values())[:10]
+
+    stats = None
+    if records:
+        modals = [float(r.modal_price_inr_qtl) for r in records if r.modal_price_inr_qtl is not None]
+        mins = [float(r.min_price_inr_qtl) for r in records if r.min_price_inr_qtl is not None]
+        maxs = [float(r.max_price_inr_qtl) for r in records if r.max_price_inr_qtl is not None]
+        cv = compute_coefficient_of_variation(modals)
+        trend = "Stable"
+        if len(modals) >= 2:
+            pct_change = ((modals[-1] - modals[0]) / max(modals[0], 1.0)) * 100.0
+            if pct_change > 3.0:
+                trend = f"Upward (+{pct_change:.1f}%)"
+            elif pct_change < -3.0:
+                trend = f"Downward ({pct_change:.1f}%)"
+            else:
+                trend = f"Stable ({pct_change:+.1f}%)"
+        stats = {
+            "min_price": min(mins) if mins else None,
+            "max_price": max(maxs) if maxs else None,
+            "latest_modal": modals[-1] if modals else None,
+            "avg_modal": round(sum(modals) / len(modals), 1) if modals else None,
+            "cv": cv,
+            "trend": trend,
+            "latest_date": records[-1].recorded_date,
+            "unit": records[-1].unit,
+            "source": records[-1].data_source,
+        }
+
+    return render_template(
+        "market.html",
+        crops=all_crops,
+        markets=all_markets,
+        selected_crop=selected_crop,
+        selected_market=selected_market,
+        records=records,
+        apmc_comparison=apmc_comparison,
+        live_market=live_market,
+        stats=stats,
+        live_api_configured=bool(current_app.config.get("DATA_GOV_IN_API_KEY")),
+    )
+
+
+# =========================================================
+# 12 & 13. RECOMMENDATION HISTORY & PDF REPORTS
+# =========================================================
+
+@main_bp.route("/history")
+@login_required
+def history():
+    page = request.args.get("page", 1, type=int)
+    pagination = (
+        Recommendation.query.filter_by(user_id=g.user.id)
+        .order_by(Recommendation.created_at.desc())
+        .paginate(page=page, per_page=current_app.config["ITEMS_PER_PAGE"], error_out=False)
+    )
+    return render_template("history.html", pagination=pagination)
+
+
+@main_bp.route("/reports")
+@login_required
+def reports():
+    recs = (
+        Recommendation.query.filter_by(user_id=g.user.id)
+        .order_by(Recommendation.created_at.desc())
+        .all()
+    )
+    return render_template("reports.html", recommendations=recs)
+
+
+@main_bp.route("/reports/<int:rec_id>/pdf")
+@login_required
+def download_report_pdf(rec_id: int):
+    rec = Recommendation.query.get_or_404(rec_id)
+    if rec.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+
+    farmer = User.query.get(rec.user_id)
+    farm = Farm.query.get(rec.farm_id) if rec.farm_id else None
+    sources = DataSource.query.all()
+    pdf_bytes = build_recommendation_pdf(rec, farmer, farm, sources)
+
+    filename = f"crop_recommendation_report_{rec.id}.pdf"
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+# =========================================================
+# 14, 15 & 16. ADMIN DASHBOARD, CROPS & DATA MANAGEMENT
+# =========================================================
+
+@main_bp.route("/admin")
+@admin_required
+def admin_dashboard():
+    total_farmers = User.query.filter_by(role="farmer").count()
+    total_farms = Farm.query.count()
+    total_crops = Crop.query.count()
+    total_recs = Recommendation.query.count()
+
+    # Missing data statistics across saved farms
+    farms = Farm.query.all()
+    missing_stats = {
+        "missing_soil_type": sum(1 for f in farms if not f.soil_type),
+        "missing_ph": sum(1 for f in farms if f.soil_ph is None),
+        "missing_npk": sum(
+            1 for f in farms if f.nitrogen is None or f.phosphorus is None or f.potassium is None
+        ),
+        "missing_irrigation": sum(1 for f in farms if not f.irrigation_availability),
+        "provisional_recs": Recommendation.query.filter_by(is_provisional=True).count(),
+    }
+
+    weights = get_active_weights()
+    sources = DataSource.query.all()
+    recent_uploads = DatasetUpload.query.order_by(DatasetUpload.uploaded_at.desc()).limit(6).all()
+    recent_recs = Recommendation.query.order_by(Recommendation.created_at.desc()).limit(6).all()
+
+    return render_template(
+        "admin.html",
+        total_farmers=total_farmers,
+        total_farms=total_farms,
+        total_crops=total_crops,
+        total_recs=total_recs,
+        missing_stats=missing_stats,
+        weights=weights,
+        sources=sources,
+        recent_uploads=recent_uploads,
+        recent_recs=recent_recs,
+    )
+
+
+@main_bp.route("/admin/weights", methods=["POST"])
+@admin_required
+def admin_update_weights():
+    try:
+        soil_w = float(request.form.get("soil_weight", 0.30))
+        season_w = float(request.form.get("season_weight", 0.25))
+        water_w = float(request.form.get("water_weight", 0.25))
+        risk_w = float(request.form.get("risk_weight", 0.20))
+    except (ValueError, TypeError):
+        flash("Weights must be valid numbers.", "danger")
+        return redirect(url_for("main.admin_dashboard")), 400
+
+    if any(w < 0 for w in (soil_w, season_w, water_w, risk_w)):
+        flash("Weights cannot be negative.", "danger")
+        return redirect(url_for("main.admin_dashboard")), 400
+
+    total = soil_w + season_w + water_w + risk_w
+    if abs(total - 1.0) > 0.01 and abs(total - 100.0) > 1.0:
+        flash("Scoring weights must sum to 1.0 (or 100%).", "danger")
+        return redirect(url_for("main.admin_dashboard")), 400
+
+    if total > 1.5:  # Entered as percentages (e.g. 30, 25, 25, 20)
+        soil_w /= 100.0
+        season_w /= 100.0
+        water_w /= 100.0
+        risk_w /= 100.0
+
+    db.session.add(
+        ScoringWeight(
+            soil_weight=round(soil_w, 4),
+            season_weight=round(season_w, 4),
+            water_weight=round(water_w, 4),
+            risk_weight=round(risk_w, 4),
+            updated_by_id=g.user.id,
+        )
+    )
+    db.session.commit()
+    flash("Crop scoring weights updated successfully.", "success")
+    return redirect(url_for("main.admin_dashboard"))
+
+
+@main_bp.route("/admin/crops", methods=["GET", "POST"])
+@admin_required
+def admin_crops():
+    if request.method == "POST":
+        crop_code = (request.form.get("crop_code") or "").strip()
+        crop_name = (request.form.get("crop_name") or "").strip()
+        scientific_name = (request.form.get("scientific_name") or "").strip()
+        category = (request.form.get("category") or "").strip()
+        suitable_soil_types = (request.form.get("suitable_soil_types") or "").strip()
+        suitable_seasons = (request.form.get("suitable_seasons") or "").strip()
+        suitable_districts = (request.form.get("suitable_districts") or "").strip()
+        water_requirement = (request.form.get("water_requirement") or "Medium").strip()
+        description = (request.form.get("description") or "").strip()
+        data_source = (request.form.get("data_source") or "Admin Entry").strip()
+
+        try:
+            min_ph = float(request.form.get("min_ph", 5.5))
+            max_ph = float(request.form.get("max_ph", 7.5))
+            min_rf = float(request.form.get("min_rainfall_mm", 500))
+            max_rf = float(request.form.get("max_rainfall_mm", 2000))
+            duration = int(request.form.get("growing_duration_days", 120))
+            prod_risk = float(request.form.get("production_risk", 0.3))
+            mkt_risk = float(request.form.get("market_risk", 0.3))
+        except (ValueError, TypeError):
+            flash("Invalid numeric value in crop form.", "danger")
+            return redirect(url_for("main.admin_crops")), 400
+
+        if not crop_code or not crop_name or min_ph > max_ph or min_rf > max_rf or duration <= 0:
+            flash("Check crop code, name, pH bounds, rainfall bounds, and duration.", "danger")
+            return redirect(url_for("main.admin_crops")), 400
+
+        if Crop.query.filter((Crop.crop_code == crop_code) | (Crop.crop_name == crop_name)).first():
+            flash("A crop with that code or name already exists.", "danger")
+            return redirect(url_for("main.admin_crops")), 400
+
+        crop = Crop(
+            crop_code=crop_code,
+            crop_name=crop_name,
+            crop_name_kn=(request.form.get("crop_name_kn") or "").strip() or None,
+            scientific_name=scientific_name,
+            category=category,
+            suitable_soil_types=suitable_soil_types,
+            min_ph=min_ph,
+            max_ph=max_ph,
+            suitable_seasons=suitable_seasons,
+            min_rainfall_mm=min_rf,
+            max_rainfall_mm=max_rf,
+            water_requirement=water_requirement,
+            growing_duration_days=duration,
+            n_req_kg_ha=parse_optional_float(request.form.get("n_req_kg_ha")),
+            p_req_kg_ha=parse_optional_float(request.form.get("p_req_kg_ha")),
+            k_req_kg_ha=parse_optional_float(request.form.get("k_req_kg_ha")),
+            suitable_districts=suitable_districts,
+            production_risk=prod_risk,
+            market_risk=mkt_risk,
+            description=description,
+            image_filename="default_crop.svg",
+            data_source=data_source,
+            last_updated=date.today(),
+        )
+        db.session.add(crop)
+        db.session.commit()
+        flash(f"Crop '{crop.crop_name}' added to database.", "success")
+        return redirect(url_for("main.admin_crops"))
+
+    page = request.args.get("page", 1, type=int)
+    q = (request.args.get("q") or "").strip()
+    cat = (request.args.get("category") or "").strip()
+    query = Crop.query
+    if q:
+        query = query.filter(Crop.crop_name.ilike(f"%{q}%") | Crop.crop_code.ilike(f"%{q}%"))
+    if cat:
+        query = query.filter_by(category=cat)
+
+    pagination = query.order_by(Crop.crop_name.asc()).paginate(
+        page=page, per_page=current_app.config["ITEMS_PER_PAGE"], error_out=False
+    )
+    categories = [r[0] for r in db.session.query(Crop.category).distinct().all()]
+    return render_template(
+        "admin_crops.html",
+        pagination=pagination,
+        categories=categories,
+        q=q,
+        selected_category=cat,
+    )
+
+
+@main_bp.route("/admin/crops/<int:crop_id>/edit", methods=["POST"])
+@admin_required
+def admin_edit_crop(crop_id: int):
+    crop = Crop.query.get_or_404(crop_id)
+    try:
+        crop.crop_name = (request.form.get("crop_name") or crop.crop_name).strip()
+        crop.category = (request.form.get("category") or crop.category).strip()
+        crop.water_requirement = (request.form.get("water_requirement") or crop.water_requirement).strip()
+        crop.min_ph = float(request.form.get("min_ph", crop.min_ph))
+        crop.max_ph = float(request.form.get("max_ph", crop.max_ph))
+        crop.min_rainfall_mm = float(request.form.get("min_rainfall_mm", crop.min_rainfall_mm))
+        crop.max_rainfall_mm = float(request.form.get("max_rainfall_mm", crop.max_rainfall_mm))
+        crop.production_risk = float(request.form.get("production_risk", crop.production_risk))
+        crop.market_risk = float(request.form.get("market_risk", crop.market_risk))
+        crop.suitable_districts = (request.form.get("suitable_districts") or crop.suitable_districts).strip()
+        crop.last_updated = date.today()
+    except (ValueError, TypeError):
+        flash("Invalid values provided while editing crop.", "danger")
+        return redirect(url_for("main.admin_crops")), 400
+
+    db.session.commit()
+    flash(f"Crop '{crop.crop_name}' updated.", "success")
+    return redirect(url_for("main.admin_crops"))
+
+
+@main_bp.route("/admin/crops/<int:crop_id>/delete", methods=["POST"])
+@admin_required
+def admin_delete_crop(crop_id: int):
+    crop = Crop.query.get_or_404(crop_id)
+    name = crop.crop_name
+    db.session.delete(crop)
+    db.session.commit()
+    flash(f"Crop '{name}' removed.", "info")
+    return redirect(url_for("main.admin_crops"))
+
+
+@main_bp.route("/admin/data", methods=["GET", "POST"])
+@admin_required
+def admin_data():
+    if request.method == "POST":
+        dataset_type = (request.form.get("dataset_type") or "").strip()
+        file_obj = request.files.get("csv_file")
+        if not file_obj or not file_obj.filename:
+            flash("Please select a CSV file to upload.", "danger")
+            return redirect(url_for("main.admin_data")), 400
+
+        filename = secure_filename(file_obj.filename)
+        if "." not in filename or filename.rsplit(".", 1)[1].lower() not in current_app.config["ALLOWED_UPLOAD_EXTENSIONS"]:
+            db.session.add(
+                DatasetUpload(
+                    dataset_type=dataset_type or "unknown",
+                    filename=filename,
+                    uploaded_by_id=g.user.id,
+                    rows_processed=0,
+                    validation_status="Rejected",
+                    validation_message="Only .csv files are permitted.",
+                )
+            )
+            db.session.commit()
+            flash("Invalid file type. Only .csv files are allowed.", "danger")
+            return redirect(url_for("main.admin_data")), 400
+
+        file_bytes = file_obj.read()
+        ok, msg, df = validate_csv_dataframe(dataset_type, file_bytes)
+        if not ok or df is None:
+            db.session.add(
+                DatasetUpload(
+                    dataset_type=dataset_type,
+                    filename=filename,
+                    uploaded_by_id=g.user.id,
+                    rows_processed=0,
+                    validation_status="Rejected",
+                    validation_message=msg,
+                )
+            )
+            db.session.commit()
+            flash(f"CSV validation failed: {msg}", "danger")
+            return redirect(url_for("main.admin_data")), 400
+
+        # Save validated copy to uploads/ with timestamp
+        save_name = f"{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{filename}"
+        os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
+        with open(os.path.join(current_app.config["UPLOAD_FOLDER"], save_name), "wb") as f:
+            f.write(file_bytes)
+
+        inserted = ingest_dataframe(dataset_type, df)
+        db.session.add(
+            DatasetUpload(
+                dataset_type=dataset_type,
+                filename=filename,
+                uploaded_by_id=g.user.id,
+                rows_processed=inserted,
+                validation_status="Valid",
+                validation_message=msg,
+            )
+        )
+        db.session.commit()
+        flash(f"Uploaded and ingested {inserted} rows into {dataset_type} dataset.", "success")
+        return redirect(url_for("main.admin_data"))
+
+    tab = request.args.get("tab", "soil")
+    page = request.args.get("page", 1, type=int)
+    district_filter = (request.args.get("district") or "").strip()
+
+    soil_q = SoilData.query
+    rain_q = RainfallData.query
+    mkt_q = MarketPrice.query
+    if district_filter:
+        soil_q = soil_q.filter_by(district=district_filter)
+        rain_q = rain_q.filter_by(district=district_filter)
+        mkt_q = mkt_q.filter_by(district=district_filter)
+
+    soil_page = soil_q.order_by(SoilData.district.asc()).paginate(page=page if tab == "soil" else 1, per_page=10, error_out=False)
+    rain_page = rain_q.order_by(RainfallData.year.desc(), RainfallData.month.asc()).paginate(page=page if tab == "rainfall" else 1, per_page=10, error_out=False)
+    mkt_page = mkt_q.order_by(MarketPrice.recorded_date.desc()).paginate(page=page if tab == "market" else 1, per_page=10, error_out=False)
+
+    uploads = DatasetUpload.query.order_by(DatasetUpload.uploaded_at.desc()).limit(15).all()
+    sources = DataSource.query.all()
+    return render_template(
+        "admin_data.html",
+        tab=tab,
+        district_filter=district_filter,
+        soil_page=soil_page,
+        rain_page=rain_page,
+        mkt_page=mkt_page,
+        uploads=uploads,
+        sources=sources,
+    )
+
+
+@main_bp.route("/admin/data/<dataset_type>/<int:row_id>/delete", methods=["POST"])
+@admin_required
+def admin_delete_data_row(dataset_type: str, row_id: int):
+    model_map = {"soil": SoilData, "rainfall": RainfallData, "market": MarketPrice}
+    model = model_map.get(dataset_type)
+    if not model:
+        abort(404)
+    obj = model.query.get_or_404(row_id)
+    db.session.delete(obj)
+    db.session.commit()
+    flash("Dataset record deleted.", "info")
+    return redirect(url_for("main.admin_data", tab=dataset_type))
+
+
+# =========================================================
+# REST API ENDPOINTS
+# =========================================================
+
+@main_bp.route("/api/geojson/karnataka-districts")
+def api_geojson_districts():
+    path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_districts.geojson")
+    if not os.path.exists(path):
+        abort(404)
+    with open(path, "r", encoding="utf-8") as f:
+        return Response(f.read(), mimetype="application/geo+json")
+
+
+@main_bp.route("/api/geojson/karnataka-state")
+def api_geojson_state():
+    path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_state.geojson")
+    if not os.path.exists(path):
+        abort(404)
+    with open(path, "r", encoding="utf-8") as f:
+        return Response(f.read(), mimetype="application/geo+json")
+
+
+@main_bp.route("/api/districts")
+def api_districts():
+    districts_list = load_karnataka_districts()
+    return jsonify({"count": len(districts_list), "districts": districts_list})
+
+
+@main_bp.route("/api/districts/<district_name>")
+def api_district_detail(district_name: str):
+    districts_list = load_karnataka_districts()
+    norm_name = district_name.strip().lower()
+    if norm_name == "ramanagara":
+        norm_name = "bengaluru south"
+    match = next((d for d in districts_list if d["name"].lower() == norm_name), None)
+    if not match:
+        return jsonify({"error": "District not found"}), 404
+    return jsonify(build_district_payload(match))
+
+
+@main_bp.route("/api/crops")
+def api_crops():
+    crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+    return jsonify(
+        [
+            {
+                "id": c.id,
+                "crop_code": c.crop_code,
+                "crop_name": c.crop_name,
+                "crop_name_kn": c.crop_name_kn,
+                "category": c.category,
+                "water_requirement": c.water_requirement,
+                "min_ph": c.min_ph,
+                "max_ph": c.max_ph,
+                "suitable_seasons": c.season_list(),
+                "suitable_districts": c.district_list(),
+            }
+            for c in crops
+        ]
+    )
+
+
+@main_bp.route("/api/weather")
+def api_weather():
+    district = request.args.get("district", "Dakshina Kannada")
+    rows = RainfallData.query.filter_by(district=district).order_by(RainfallData.year.desc(), RainfallData.month.asc()).all()
+    live_weather = get_live_district_weather(
+        district,
+        current_app.config["DATASETS_FOLDER"],
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=_allow_live_network(),
+    )
+    return jsonify(
+        {
+            "district": district,
+            "live_weather": live_weather,
+            "source_status": live_weather["provider"] if live_weather.get("available") else "Demonstration Dataset (IMD Normals Reference)",
+            "records": [
+                {
+                    "year": r.year,
+                    "month": r.month,
+                    "season": r.season,
+                    "rainfall_mm": r.rainfall_mm,
+                    "normal_rainfall_mm": r.normal_rainfall_mm,
+                    "avg_temp_c": r.avg_temp_c,
+                }
+                for r in rows
+            ],
+        }
+    )
+
+
+@main_bp.route("/api/market")
+def api_market():
+    crop = request.args.get("crop")
+    market_name = request.args.get("market")
+    live_market = fetch_live_agmarknet_prices(
+        current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        crop_filter=crop or "",
+        market_filter=market_name or "",
+        allow_network=_allow_live_network(),
+    )
+    q = MarketPrice.query
+    if crop:
+        q = q.filter_by(crop_name=crop)
+    if market_name:
+        q = q.filter_by(market_name=market_name)
+    rows = q.order_by(MarketPrice.recorded_date.asc()).all()
+    return jsonify(
+        {
+            "count": len(rows),
+            "live_market": {
+                "available": live_market["available"],
+                "is_live": live_market["is_live"],
+                "source": live_market["source"],
+                "reason": live_market["reason"],
+                "records": live_market["records"][:10],
+            },
+            "records": [
+                {
+                    "crop_name": r.crop_name,
+                    "market_name": r.market_name,
+                    "district": r.district,
+                    "date": r.recorded_date.isoformat(),
+                    "min": r.min_price_inr_qtl,
+                    "max": r.max_price_inr_qtl,
+                    "modal": r.modal_price_inr_qtl,
+                    "unit": r.unit,
+                }
+                for r in rows
+            ],
+        }
+    )
+
+
+@main_bp.route("/api/farms")
+@login_required
+def api_farms():
+    user_farms = Farm.query.filter_by(user_id=g.user.id).all()
+    return jsonify(
+        [
+            {
+                "id": f.id,
+                "farm_name": f.farm_name,
+                "district": f.district,
+                "taluk": f.taluk,
+                "soil_type": f.soil_type,
+                "soil_ph": f.soil_ph,
+                "nitrogen": f.nitrogen,
+                "phosphorus": f.phosphorus,
+                "potassium": f.potassium,
+                "irrigation_availability": f.irrigation_availability,
+            }
+            for f in user_farms
+        ]
+    )
+
+
+@main_bp.route("/api/recommendations", methods=["POST"])
+@login_required
+def api_create_recommendation():
+    payload = request.get_json(silent=True) or {}
+    if not payload.get("district") or not payload.get("season"):
+        return jsonify({"error": "district and season are required"}), 400
+
+    out = run_crop_recommendation(
+        user_id=g.user.id,
+        farm_inputs={
+            "state": payload.get("state", "Karnataka"),
+            "district": payload["district"],
+            "taluk": payload.get("taluk"),
+            "season": payload["season"],
+            "soil_type": payload.get("soil_type") or None,
+            "soil_ph": parse_optional_float(payload.get("soil_ph")),
+            "nitrogen": parse_optional_float(payload.get("nitrogen")),
+            "phosphorus": parse_optional_float(payload.get("phosphorus")),
+            "potassium": parse_optional_float(payload.get("potassium")),
+            "water_availability": payload.get("water_availability") or None,
+            "expected_rainfall_mm": parse_optional_float(payload.get("expected_rainfall_mm")),
+            "use_district_rainfall_baseline": payload.get("use_district_rainfall_baseline", True),
+        },
+        farm_id=payload.get("farm_id"),
+        stale_days=current_app.config["DATA_STALE_DAYS"],
+        save_history=True,
+    )
+    rec = out["recommendation"]
+    return jsonify(
+        {
+            "recommendation_id": rec.id,
+            "data_completeness_pct": out["completeness"]["completeness_pct"],
+            "is_provisional": out["completeness"]["is_provisional"],
+            "missing_fields": out["completeness"]["missing_fields"],
+            "top_five": [
+                {
+                    "crop_name": r["crop"].crop_name,
+                    "final_score": r["final_score"],
+                    "soil_score": r["soil_score"],
+                    "season_score": r["season_score"],
+                    "water_score": r["water_score"],
+                    "risk_score": r["risk_score"],
+                    "suitability_label": r["suitability_label"],
+                    "risk_category": r["risk_category"],
+                }
+                for r in out["top_five"]
+            ],
+        }
+    ), 201
+
+
+# =========================================================
+# 17. ADVANCED SMART AGRICULTURE MODULES (2, 3, 7, 8, 9, 11, 12, 13)
+# =========================================================
+
+def _save_safe_image_upload(file_storage, subdir: str) -> Optional[str]:
+    if not file_storage or not getattr(file_storage, "filename", ""):
+        return None
+    raw_name = secure_filename(file_storage.filename)
+    if "." not in raw_name:
+        return None
+    ext = raw_name.rsplit(".", 1)[1].lower()
+    if ext not in current_app.config.get("ALLOWED_IMAGE_EXTENSIONS", {"jpg", "jpeg", "png", "webp"}):
+        return None
+    stamp = datetime.utcnow().strftime("%Y%m%d%H%M%S%f")
+    final_name = f"{stamp}_{raw_name}"
+    target_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], subdir)
+    os.makedirs(target_dir, exist_ok=True)
+    save_path = os.path.join(target_dir, final_name)
+    file_storage.save(save_path)
+    return final_name
+
+
+@main_bp.route("/uploads/<subdir>/<path:filename>")
+def serve_user_upload(subdir: str, filename: str):
+    if subdir not in {"disease", "community"}:
+        abort(404)
+    target_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], subdir)
+    return send_from_directory(target_dir, secure_filename(filename))
+
+
+@main_bp.route("/disease-detection", methods=["GET", "POST"])
+def disease_detection():
+    crop_options = ["Paddy", "Ragi", "Coffee", "Arecanut", "Vegetables", "General"]
+    selected_crop = (request.form.get("crop_name") or "Paddy").strip()
+    analysis = None
+    uploaded_url = None
+    error_msg = None
+
+    if request.method == "POST":
+        img_file = request.files.get("crop_photo")
+        saved_name = _save_safe_image_upload(img_file, "disease")
+        if not saved_name:
+            error_msg = "Please upload a valid JPG, JPEG, PNG, or WEBP crop photograph (max 5 MB)."
+        else:
+            full_path = os.path.join(current_app.config["UPLOAD_FOLDER"], "disease", saved_name)
+            try:
+                analysis = analyze_crop_photo(
+                    full_path,
+                    crop_name=selected_crop,
+                    plant_id_api_key=current_app.config.get("PLANT_ID_API_KEY", ""),
+                    allow_network=_allow_live_network(),
+                )
+                uploaded_url = url_for("main.serve_user_upload", subdir="disease", filename=saved_name)
+            except Exception as exc:
+                error_msg = f"Could not read uploaded image ({type(exc).__name__}). Please upload a valid crop photo."
+
+    return render_template(
+        "disease_detection.html",
+        crop_options=crop_options,
+        selected_crop=selected_crop,
+        analysis=analysis,
+        uploaded_url=uploaded_url,
+        error_msg=error_msg,
+    )
+
+
+@main_bp.route("/smart-irrigation", methods=["GET", "POST"])
+def smart_irrigation():
+    districts_list = load_karnataka_districts()
+    cfg = load_app_config_json()
+    crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+    soil_types = cfg.get("soil_types", ["Red Loam", "Lateritic", "Black Cotton", "Alluvial", "Clay Loam", "Coastal Sandy"])
+    stages = ["Initial", "Vegetative", "Flowering", "Maturity"]
+
+    district_name = (request.values.get("district") or (g.user.district if getattr(g, "user", None) else "Dakshina Kannada")).strip()
+    crop_name = (request.values.get("crop_name") or "Paddy").strip()
+    crop_stage = (request.values.get("crop_stage") or "Vegetative").strip()
+    soil_type = (request.values.get("soil_type") or "Red Loam").strip()
+    area_acres = parse_optional_float(request.values.get("area_acres")) or 2.0
+
+    live_weather = get_live_district_weather(
+        district_name,
+        current_app.config["DATASETS_FOLDER"],
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=_allow_live_network(),
+    )
+    forecast = live_weather.get("forecast_7d") if live_weather.get("available") else []
+    plan = calculate_smart_irrigation(
+        crop_name=crop_name,
+        crop_stage=crop_stage,
+        soil_type=soil_type,
+        area_acres=area_acres,
+        forecast_7d=forecast,
+    )
+    return render_template(
+        "smart_irrigation.html",
+        districts_list=districts_list,
+        crops=crops,
+        soil_types=soil_types,
+        stages=stages,
+        selected={"district": district_name, "crop_name": crop_name, "crop_stage": crop_stage, "soil_type": soil_type, "area_acres": area_acres},
+        live_weather=live_weather,
+        plan=plan,
+    )
+
+
+@main_bp.route("/profit-calculator", methods=["GET", "POST"])
+def profit_calculator():
+    crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+    selected_crop = (request.values.get("crop_name") or "Paddy").strip()
+    area_acres = parse_optional_float(request.values.get("area_acres")) or 2.0
+
+    def _num(key, default):
+        v = parse_optional_float(request.values.get(key))
+        return v if v is not None else default
+
+    seed_cost = _num("seed_cost", 3500.0)
+    fertilizer_cost = _num("fertilizer_cost", 6500.0)
+    labour_cost = _num("labour_cost", 18000.0)
+    irrigation_cost = _num("irrigation_cost", 3000.0)
+    other_cost = _num("other_cost", 4000.0)
+    expected_yield = _num("expected_yield_qtl", 32.0)
+    selling_price = _num("selling_price", 2300.0)
+
+    result = calculate_farm_profit(
+        area_acres=area_acres,
+        seed_cost=seed_cost,
+        fertilizer_cost=fertilizer_cost,
+        labour_cost=labour_cost,
+        irrigation_cost=irrigation_cost,
+        other_cost=other_cost,
+        expected_yield_qtl=expected_yield,
+        selling_price_per_qtl=selling_price,
+    )
+    return render_template(
+        "profit_calculator.html",
+        crops=crops,
+        selected_crop=selected_crop,
+        form_vals={
+            "area_acres": area_acres,
+            "seed_cost": seed_cost,
+            "fertilizer_cost": fertilizer_cost,
+            "labour_cost": labour_cost,
+            "irrigation_cost": irrigation_cost,
+            "other_cost": other_cost,
+            "expected_yield_qtl": expected_yield,
+            "selling_price": selling_price,
+        },
+        result=result,
+    )
+
+
+@main_bp.route("/fertilizer-advisor", methods=["GET", "POST"])
+def fertilizer_advisor():
+    cfg = load_app_config_json()
+    soil_types = cfg.get("soil_types", ["Red Loam", "Lateritic", "Black Cotton", "Alluvial", "Clay Loam", "Coastal Sandy"])
+    user_farms = Farm.query.filter_by(user_id=g.user.id).all() if getattr(g, "user", None) else []
+
+    soil_type = (request.values.get("soil_type") or "Lateritic").strip()
+    soil_ph = parse_optional_float(request.values.get("soil_ph"))
+    nitrogen = parse_optional_float(request.values.get("nitrogen"))
+    phosphorus = parse_optional_float(request.values.get("phosphorus"))
+    potassium = parse_optional_float(request.values.get("potassium"))
+    organic_carbon = parse_optional_float(request.values.get("organic_carbon"))
+    sulphur_status = (request.values.get("sulphur_status") or "Missing").strip()
+    zinc_status = (request.values.get("zinc_status") or "Missing").strip()
+    iron_status = (request.values.get("iron_status") or "Missing").strip()
+    copper_status = (request.values.get("copper_status") or "Missing").strip()
+    manganese_status = (request.values.get("manganese_status") or "Missing").strip()
+    boron_status = (request.values.get("boron_status") or "Missing").strip()
+
+    # Load from saved farm if chosen on GET
+    farm_id = request.args.get("farm_id", type=int)
+    if farm_id and getattr(g, "user", None):
+        f_obj = Farm.query.filter_by(id=farm_id, user_id=g.user.id).first()
+        if f_obj:
+            soil_type = f_obj.soil_type or soil_type
+            soil_ph = f_obj.soil_ph
+            nitrogen = f_obj.nitrogen
+            phosphorus = f_obj.phosphorus
+            potassium = f_obj.potassium
+
+    analysis = None
+    if request.method == "POST" or any(v is not None for v in (soil_ph, nitrogen, phosphorus, potassium, organic_carbon)):
+        analysis = analyze_soil_nutrients(
+            soil_ph=soil_ph,
+            nitrogen=nitrogen,
+            phosphorus=phosphorus,
+            potassium=potassium,
+            organic_carbon_pct=organic_carbon,
+            sulphur_status=sulphur_status,
+            zinc_status=zinc_status,
+            iron_status=iron_status,
+            copper_status=copper_status,
+            manganese_status=manganese_status,
+            boron_status=boron_status,
+            soil_type=soil_type,
+        )
+
+    return render_template(
+        "fertilizer_advisor.html",
+        soil_types=soil_types,
+        user_farms=user_farms,
+        inputs={
+            "soil_type": soil_type,
+            "soil_ph": soil_ph,
+            "nitrogen": nitrogen,
+            "phosphorus": phosphorus,
+            "potassium": potassium,
+            "organic_carbon": organic_carbon,
+            "sulphur_status": sulphur_status,
+            "zinc_status": zinc_status,
+            "iron_status": iron_status,
+            "copper_status": copper_status,
+            "manganese_status": manganese_status,
+            "boron_status": boron_status,
+        },
+        analysis=analysis,
+    )
+
+
+@main_bp.route("/soil-health/report/pdf", methods=["POST"])
+def soil_health_report_pdf():
+    inputs = {
+        "soil_ph": parse_optional_float(request.form.get("soil_ph")),
+        "nitrogen": parse_optional_float(request.form.get("nitrogen")),
+        "phosphorus": parse_optional_float(request.form.get("phosphorus")),
+        "potassium": parse_optional_float(request.form.get("potassium")),
+        "organic_carbon": parse_optional_float(request.form.get("organic_carbon")),
+    }
+    analysis = analyze_soil_nutrients(
+        soil_ph=inputs["soil_ph"],
+        nitrogen=inputs["nitrogen"],
+        phosphorus=inputs["phosphorus"],
+        potassium=inputs["potassium"],
+        organic_carbon_pct=inputs["organic_carbon"],
+        sulphur_status=(request.form.get("sulphur_status") or "Missing").strip(),
+        zinc_status=(request.form.get("zinc_status") or "Missing").strip(),
+        iron_status=(request.form.get("iron_status") or "Missing").strip(),
+        copper_status=(request.form.get("copper_status") or "Missing").strip(),
+        manganese_status=(request.form.get("manganese_status") or "Missing").strip(),
+        boron_status=(request.form.get("boron_status") or "Missing").strip(),
+        soil_type=(request.form.get("soil_type") or "Not Specified").strip(),
+    )
+    pdf_bytes = build_soil_health_pdf(inputs, analysis)
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=soil_health_11param_report.pdf"},
+    )
+
+
+@main_bp.route("/crop-calendar", methods=["GET", "POST"])
+def crop_calendar():
+    crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+    districts_list = load_karnataka_districts()
+
+    crop_name = (request.values.get("crop_name") or "Paddy").strip()
+    district = (request.values.get("district") or (g.user.district if getattr(g, "user", None) else "Dakshina Kannada")).strip()
+    start_date_obj = parse_optional_date(request.values.get("start_date"), default=date.today())
+
+    crop_obj = Crop.query.filter_by(crop_name=crop_name).first()
+    duration = crop_obj.growing_duration_days if crop_obj else 120
+    stages = generate_crop_calendar(crop_name, duration, start_date_obj, district)
+
+    if request.method == "POST" and request.form.get("action") == "save":
+        if not getattr(g, "user", None):
+            flash("Please log in to save custom crop schedules.", "warning")
+            return redirect(url_for("main.login"))
+        plan = CropCalendarPlan(
+            user_id=g.user.id,
+            crop_name=crop_name,
+            district=district,
+            start_date=start_date_obj,
+            duration_days=duration,
+            stages_json=json.dumps(stages),
+            notes=(request.form.get("notes") or "").strip() or None,
+        )
+        db.session.add(plan)
+        db.session.commit()
+        flash(f"Saved crop calendar schedule for {crop_name} ({district}).", "success")
+        return redirect(url_for("main.crop_calendar", crop_name=crop_name, district=district, start_date=start_date_obj.isoformat()))
+
+    saved_plans = (
+        CropCalendarPlan.query.filter_by(user_id=g.user.id).order_by(CropCalendarPlan.created_at.desc()).all()
+        if getattr(g, "user", None)
+        else []
+    )
+    return render_template(
+        "crop_calendar.html",
+        crops=crops,
+        districts_list=districts_list,
+        selected={"crop_name": crop_name, "district": district, "start_date": start_date_obj.isoformat(), "duration": duration},
+        stages=stages,
+        saved_plans=saved_plans,
+    )
+
+
+@main_bp.route("/crop-calendar/<int:plan_id>/delete", methods=["POST"])
+@login_required
+def delete_crop_calendar(plan_id: int):
+    plan = CropCalendarPlan.query.get_or_404(plan_id)
+    if plan.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    db.session.delete(plan)
+    db.session.commit()
+    flash("Saved calendar schedule removed.", "info")
+    return redirect(url_for("main.crop_calendar"))
+
+
+@main_bp.route("/schemes")
+def government_schemes():
+    path = os.path.join(current_app.config["DATASETS_FOLDER"], "schemes.json")
+    schemes = []
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            schemes = json.load(f)
+    category_filter = (request.args.get("category") or "").strip()
+    categories = sorted({s["category"] for s in schemes})
+    if category_filter:
+        schemes = [s for s in schemes if s["category"] == category_filter]
+    return render_template("schemes.html", schemes=schemes, categories=categories, selected_category=category_filter)
+
+
+@main_bp.route("/community", methods=["GET", "POST"])
+def community():
+    if request.method == "POST":
+        if not getattr(g, "user", None):
+            flash("Please login to publish questions or farming experiences.", "warning")
+            return redirect(url_for("main.login"))
+        title = (request.form.get("title") or "").strip()
+        body = (request.form.get("body") or "").strip()
+        category = (request.form.get("category") or "Question").strip()
+        district = (request.form.get("district") or g.user.district).strip()
+        if len(title) < 4 or len(body) < 8:
+            flash("Please provide a descriptive title and post body.", "danger")
+        else:
+            photo_name = _save_safe_image_upload(request.files.get("photo"), "community")
+            post = CommunityPost(
+                user_id=g.user.id,
+                title=title,
+                category=category,
+                district=district,
+                body=body,
+                photo_filename=photo_name,
+            )
+            db.session.add(post)
+            db.session.commit()
+            flash("Your community post has been published.", "success")
+            return redirect(url_for("main.community"))
+
+    search = (request.args.get("q") or "").strip()
+    category = (request.args.get("category") or "").strip()
+    q = CommunityPost.query
+    if not (getattr(g, "user", None) and g.user.is_admin):
+        q = q.filter_by(is_hidden=False)
+    if search:
+        q = q.filter(CommunityPost.title.ilike(f"%{search}%") | CommunityPost.body.ilike(f"%{search}%"))
+    if category:
+        q = q.filter_by(category=category)
+    posts = q.order_by(CommunityPost.created_at.desc()).limit(30).all()
+    districts_list = load_karnataka_districts()
+    return render_template(
+        "community.html",
+        posts=posts,
+        districts_list=districts_list,
+        search=search,
+        selected_category=category,
+    )
+
+
+@main_bp.route("/community/<int:post_id>/comment", methods=["POST"])
+@login_required
+def community_comment(post_id: int):
+    post = CommunityPost.query.get_or_404(post_id)
+    body = (request.form.get("body") or "").strip()
+    if len(body) < 2:
+        flash("Comment cannot be empty.", "danger")
+    else:
+        c = CommunityComment(post_id=post.id, user_id=g.user.id, body=body)
+        db.session.add(c)
+        db.session.commit()
+        flash("Comment added.", "success")
+    return redirect(url_for("main.community"))
+
+
+@main_bp.route("/community/<int:post_id>/report", methods=["POST"])
+@login_required
+def community_report(post_id: int):
+    post = CommunityPost.query.get_or_404(post_id)
+    reason = (request.form.get("reason") or "Off-topic or misleading advice").strip()
+    rep = CommunityReport(post_id=post.id, reporter_id=g.user.id, reason=reason)
+    post.report_count = (post.report_count or 0) + 1
+    db.session.add(rep)
+    db.session.commit()
+    flash("Post reported for moderator review. Thank you for keeping the community safe.", "info")
+    return redirect(url_for("main.community"))
+
+
+@main_bp.route("/admin/community/<int:post_id>/toggle", methods=["POST"])
+@admin_required
+def admin_toggle_community_post(post_id: int):
+    post = CommunityPost.query.get_or_404(post_id)
+    post.is_hidden = not post.is_hidden
+    db.session.commit()
+    flash(f"Post #{post.id} moderation updated (hidden={post.is_hidden}).", "success")
+    return redirect(url_for("main.community"))
+
+
+@main_bp.route("/api/voice-query", methods=["POST"])
+def api_voice_query():
+    payload = request.get_json(silent=True) or {}
+    text = (payload.get("query") or "").strip()
+    lang = payload.get("lang") or session.get("lang", "en")
+    if not text:
+        return jsonify({"error": "Empty voice query"}), 400
+    districts_list = load_karnataka_districts()
+    crops_list = Crop.query.all()
+    res = answer_voice_query(text, lang=lang, districts_list=districts_list, crops_list=crops_list)
+    return jsonify(res)

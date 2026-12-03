@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180" role="img" aria-label="Soil Testing Progress">
+  <defs>
+    <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14532D"/><stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+  </defs>
+  <rect width="420" height="180" fill="url(#sg)"/>
+  <path d="M0 135 Q120 105 230 132 T420 120 L420 180 L0 180 Z" fill="#5C3A21" opacity="0.9"/>
+  <path d="M0 150 Q140 128 280 152 T420 142 L420 180 L0 180 Z" fill="#3F2716"/>
+  <!-- Soil sample tube & sprout -->
+  <rect x="44" y="42" width="110" height="82" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <circle cx="76" cy="82" r="20" fill="#DCFCE7"/>
+  <path d="M76 92 L76 70 M76 78 Q66 72 66 64 Q74 64 76 74 M76 74 Q86 68 86 60 Q78 60 76 70" stroke="#14532D" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <text x="104" y="76" font-family="sans-serif" font-size="11" font-weight="bold" fill="#FEF08A">pH &amp; NPK</text>
+  <text x="104" y="94" font-family="sans-serif" font-size="11" fill="#FFFFFF">Lab Tested</text>
+  <!-- Mini soil profile bars -->
+  <rect x="200" y="48" width="180" height="12" rx="6" fill="rgba(255,255,255,0.2)"/>
+  <rect x="200" y="48" width="138" height="12" rx="6" fill="#EAB308"/>
+  <rect x="200" y="72" width="180" height="12" rx="6" fill="rgba(255,255,255,0.2)"/>
+  <rect x="200" y="72" width="154" height="12" rx="6" fill="#86EFAC"/>
+  <rect x="200" y="96" width="180" height="12" rx="6" fill="rgba(255,255,255,0.2)"/>
+  <rect x="200" y="96" width="118" height="12" rx="6" fill="#DCFCE7"/>
+</svg>

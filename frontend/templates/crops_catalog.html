@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_crops') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('nav_crops') }} Gallery</h2>
+    <small class="text-muted">Verified real agricultural photographs paired with Karnataka agronomic profiles &amp; Wikimedia Commons credits</small>
+  </div>
+  <span class="badge badge-suitable-high px-3 py-2">{{ crops|length }} Crops Shown</span>
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.crops_catalog') }}" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Search Crop Name or Scientific Name</label>
+      <input type="text" name="q" class="form-control" value="{{ search }}" placeholder="e.g. Paddy, Ragi, Cardamom, Turmeric, Mango">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-ag-primary flex-grow-1">Filter Crops</button>
+      {% if search or selected_category %}
+      <a href="{{ url_for('main.crops_catalog') }}" class="btn btn-outline-secondary">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="row g-4">
+  {% for crop in crops %}
+  {% set rel_img = crop_img_rel(crop.crop_name, crop.image_filename) %}
+  {% set credit_key = rel_img.replace('images/', '', 1) %}
+  {% set credit = media_credits.get(credit_key, {}) %}
+  <div class="col-md-6 col-xl-4">
+    <div class="ag-card ag-card-hover h-100 d-flex flex-column p-3">
+      <div class="ag-photo-box crop-gallery-img-wrap mb-3">
+        <img src="{{ url_for('static', filename=rel_img) }}" alt="{{ crop.crop_name }} agricultural photograph" loading="lazy" onerror="this.src='{{ url_for('static', filename='images/default_crop.svg') }}'">
+        <span class="ag-photo-badge">{{ crop.category }}</span>
+      </div>
+
+      <div class="mb-2">
+        <h5 class="fw-bold mb-0">{{ crop.crop_name_kn if lang == 'kn' and crop.crop_name_kn else crop.crop_name }}</h5>
+        <small class="text-muted fst-italic">{{ crop.scientific_name }}</small>
+      </div>
+
+      <div class="small mb-2 d-flex flex-column gap-1">
+        <div><strong>Suitable Soil:</strong> {{ crop.suitable_soil_types.replace('|', ', ') }} (pH {{ crop.min_ph }}–{{ crop.max_ph }})</div>
+        <div><strong>Growing Season:</strong> {{ crop.suitable_seasons.replace('|', ', ') }}</div>
+        <div><strong>Water &amp; Duration:</strong> {{ crop.water_requirement }} water &bull; {{ crop.growing_duration_days }} days &bull; {{ crop.min_rainfall_mm|int }}–{{ crop.max_rainfall_mm|int }} mm</div>
+        <div><strong>Suitable Districts:</strong> <span class="text-muted">{{ crop.suitable_districts.replace('|', ', ') }}</span></div>
+      </div>
+
+      <p class="small text-muted flex-grow-1 mb-2">{{ crop.description_kn if lang == 'kn' and crop.description_kn else crop.description }}</p>
+
+      {% if credit %}
+      <div class="text-muted mb-2" style="font-size: 0.7rem;">
+        <i class="bi bi-camera me-1"></i>Photo: {{ credit.author[:45] }} ({{ credit.license }})
+      </div>
+      {% endif %}
+
+      <div class="d-flex gap-2 mt-auto">
+        <a href="{{ url_for('main.crop_details', crop_id=crop.id) }}" class="btn btn-sm btn-ag-primary flex-grow-1">{{ t('btn_view_details') }}</a>
+        <a href="{{ url_for('main.compare', crops=crop.id) }}" class="btn btn-sm btn-ag-secondary">Compare</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="ag-card text-center text-muted">No matching crops found.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

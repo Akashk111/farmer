@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_farms') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('nav_farms') }}</h2>
+    <small class="text-muted">Manage multiple farm plots. Leave unknown soil test values blank rather than entering zero.</small>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Add Farm Form -->
+  <div class="col-lg-5">
+    <div class="ag-card">
+      <h5 class="fw-bold text-success mb-3">Add New Farm Profile</h5>
+      <form method="POST" action="{{ url_for('main.farms') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Farm Name *</label>
+            <input type="text" name="farm_name" class="form-control" required placeholder="e.g. Bantwal Riverside Plot">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">District *</label>
+            <input type="text" id="addFarmDistrictSearch" class="form-control form-control-sm mb-1" placeholder="Search 31 districts...">
+            <select name="district" id="addFarmDistrict" class="form-select" required>
+              {% for d in districts_map.keys() %}
+              <option value="{{ d }}" {% if d == current_user.district %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Taluk</label>
+            <select name="taluk" id="addFarmTaluk" class="form-select"></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Village</label>
+            <input type="text" name="village" id="addFarmVillageInput" list="addFarmVillageList" class="form-control" placeholder="Select or type village">
+            <datalist id="addFarmVillageList"></datalist>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Land Area *</label>
+            <input type="number" step="0.01" min="0.01" name="land_area" class="form-control" required placeholder="2.5">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Unit *</label>
+            <select name="land_area_unit" class="form-select">
+              {% for u in land_units %}
+              <option value="{{ u }}">{{ u }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 mt-2"><small class="text-success fw-bold">Soil &amp; Water Details (Leave blank if untested)</small></div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Soil Type</label>
+            <select name="soil_type" class="form-select">
+              <option value="">-- Unknown / Not Tested --</option>
+              {% for st in soil_types %}
+              <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Soil pH</label>
+            <input type="number" step="0.1" min="3.0" max="10.5" name="soil_ph" class="form-control" placeholder="e.g. 5.5">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Fertility</label>
+            <select name="soil_fertility" class="form-select">
+              <option value="">-- Unknown --</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Nitrogen (kg/ha)</label>
+            <input type="number" step="0.1" min="0" name="nitrogen" class="form-control" placeholder="NULL">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Phosphorus (kg/ha)</label>
+            <input type="number" step="0.1" min="0" name="phosphorus" class="form-control" placeholder="NULL">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Potassium (kg/ha)</label>
+            <input type="number" step="0.1" min="0" name="potassium" class="form-control" placeholder="NULL">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Irrigation Availability</label>
+            <select name="irrigation_availability" class="form-select">
+              <option value="">-- Unknown --</option>
+              {% for wl in water_levels %}
+              <option value="{{ wl }}">{{ wl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Water Source</label>
+            <select name="water_source" class="form-select">
+              <option value="">-- Select --</option>
+              {% for ws in water_sources %}
+              <option value="{{ ws }}">{{ ws }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Previous Crop</label>
+            <input type="text" name="previous_crop" class="form-control" placeholder="e.g. Paddy">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ag-primary w-100 mt-3">{{ t('btn_save') }} Farm Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Saved Farms List -->
+  <div class="col-lg-7">
+    <div class="ag-card">
+      <h5 class="fw-bold text-success mb-3">Saved Farm Profiles ({{ farms|length }})</h5>
+      {% if farms %}
+      <div class="d-flex flex-column gap-3">
+        {% for f in farms %}
+        <div class="border rounded-3 p-3 bg-light">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">{{ f.farm_name }}</h6>
+              <small class="text-muted">{{ f.district }}{% if f.taluk %}, {{ f.taluk }}{% endif %}{% if f.village %} ({{ f.village }}){% endif %} &bull; {{ f.land_area }} {{ f.land_area_unit }}</small>
+            </div>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('main.recommend', farm_id=f.id) }}" class="btn btn-sm btn-ag-primary">Plan Crop</a>
+              <a href="{{ url_for('main.farm_detail', farm_id=f.id) }}" class="btn btn-sm btn-ag-secondary">View</a>
+              <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editFarmModal{{ f.id }}">{{ t('btn_edit') }}</button>
+              <form method="POST" action="{{ url_for('main.delete_farm', farm_id=f.id) }}" data-confirm="Delete farm '{{ f.farm_name }}'?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">{{ t('btn_delete') }}</button>
+              </form>
+            </div>
+          </div>
+          <div class="row g-2 mt-2 small">
+            <div class="col-sm-4"><strong>Soil:</strong> {{ f.soil_type or 'Missing (NULL)' }}</div>
+            <div class="col-sm-4"><strong>pH:</strong> {{ f.soil_ph if f.soil_ph is not none else 'Missing (NULL)' }}</div>
+            <div class="col-sm-4"><strong>Water:</strong> {{ f.irrigation_availability or 'Missing (NULL)' }}</div>
+            <div class="col-sm-12 text-muted">
+              <strong>NPK:</strong>
+              N: {{ f.nitrogen if f.nitrogen is not none else 'NULL' }} |
+              P: {{ f.phosphorus if f.phosphorus is not none else 'NULL' }} |
+              K: {{ f.potassium if f.potassium is not none else 'NULL' }}
+              {% if f.previous_crop %} &bull; <strong>Prev Crop:</strong> {{ f.previous_crop }}{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit Modal -->
+        <div class="modal fade" id="editFarmModal{{ f.id }}" tabindex="-1">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <form method="POST" action="{{ url_for('main.edit_farm', farm_id=f.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                  <h5 class="modal-title fw-bold">Edit Farm: {{ f.farm_name }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row g-2">
+                    <div class="col-md-6">
+                      <label class="form-label small fw-semibold">Farm Name *</label>
+                      <input type="text" name="farm_name" class="form-control" value="{{ f.farm_name }}" required>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-semibold">District *</label>
+                      <select name="district" class="form-select" required>
+                        {% for d in districts_map.keys() %}
+                        <option value="{{ d }}" {% if d == f.district %}selected{% endif %}>{{ d }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-semibold">Taluk</label>
+                      <input type="text" name="taluk" class="form-control" value="{{ f.taluk or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Village</label>
+                      <input type="text" name="village" class="form-control" value="{{ f.village or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Land Area *</label>
+                      <input type="number" step="0.01" name="land_area" class="form-control" value="{{ f.land_area }}" required>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Unit *</label>
+                      <select name="land_area_unit" class="form-select">
+                        {% for u in land_units %}
+                        <option value="{{ u }}" {% if u == f.land_area_unit %}selected{% endif %}>{{ u }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Soil Type</label>
+                      <select name="soil_type" class="form-select">
+                        <option value="">-- Unknown --</option>
+                        {% for st in soil_types %}
+                        <option value="{{ st }}" {% if st == f.soil_type %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Soil pH</label>
+                      <input type="number" step="0.1" name="soil_ph" class="form-control" value="{{ f.soil_ph if f.soil_ph is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Soil Fertility</label>
+                      <select name="soil_fertility" class="form-select">
+                        <option value="">-- Unknown --</option>
+                        {% for fl in ['Low', 'Medium', 'High'] %}
+                        <option value="{{ fl }}" {% if fl == f.soil_fertility %}selected{% endif %}>{{ fl }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Nitrogen (kg/ha)</label>
+                      <input type="number" step="0.1" name="nitrogen" class="form-control" value="{{ f.nitrogen if f.nitrogen is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Phosphorus (kg/ha)</label>
+                      <input type="number" step="0.1" name="phosphorus" class="form-control" value="{{ f.phosphorus if f.phosphorus is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Potassium (kg/ha)</label>
+                      <input type="number" step="0.1" name="potassium" class="form-control" value="{{ f.potassium if f.potassium is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Irrigation Availability</label>
+                      <select name="irrigation_availability" class="form-select">
+                        <option value="">-- Unknown --</option>
+                        {% for wl in water_levels %}
+                        <option value="{{ wl }}" {% if wl == f.irrigation_availability %}selected{% endif %}>{{ wl }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Water Source</label>
+                      <select name="water_source" class="form-select">
+                        <option value="">-- Select --</option>
+                        {% for ws in water_sources %}
+                        <option value="{{ ws }}" {% if ws == f.water_source %}selected{% endif %}>{{ ws }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold">Previous Crop</label>
+                      <input type="text" name="previous_crop" class="form-control" value="{{ f.previous_crop or '' }}">
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('btn_cancel') }}</button>
+                  <button type="submit" class="btn btn-ag-primary">Save Changes</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No farm profiles added yet. Create your first farm on the left.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const distMap = {{ districts_map | tojson }};
+initSearchableDistrictSelect('addFarmDistrictSearch', 'addFarmDistrict');
+populateTalukSelect('addFarmDistrict', 'addFarmTaluk', distMap, '');
+document.getElementById('addFarmTaluk').addEventListener('change', function () {
+  const dist = document.getElementById('addFarmDistrict').value;
+  const taluk = this.value;
+  const dl = document.getElementById('addFarmVillageList');
+  if (!dl) return;
+  const list = (distMap[dist] && distMap[dist].villages && distMap[dist].villages[taluk]) ? distMap[dist].villages[taluk] : [];
+  dl.innerHTML = '';
+  list.forEach((v) => {
+    const o = document.createElement('option');
+    o.value = v;
+    dl.appendChild(o);
+  });
+});
+</script>
+{% endblock %}

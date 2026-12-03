@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ farm.farm_name }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ farm.farm_name }}</h2>
+    <small class="text-muted">{{ farm.state }} &bull; {{ farm.district }}{% if farm.taluk %} / {{ farm.taluk }}{% endif %}</small>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('main.recommend', farm_id=farm.id) }}" class="btn btn-ag-primary">Run Crop Recommendation</a>
+    <a href="{{ url_for('main.fertilizer_advisor', farm_id=farm.id) }}" class="btn btn-ag-secondary">Nutrient Advisor</a>
+    <a href="{{ url_for('main.farms') }}" class="btn btn-outline-secondary">Back to Farms</a>
+  </div>
+</div>
+
+<div class="ag-card mb-4">
+  <h5 class="fw-bold mb-3">Recorded Farm Parameters</h5>
+  <div class="row g-3">
+    <div class="col-md-4"><strong>Land Area:</strong> {{ farm.land_area }} {{ farm.land_area_unit }} ({{ farm.area_in_acres }} acres)</div>
+    <div class="col-md-4"><strong>Village:</strong> {{ farm.village or 'Not Provided (NULL)' }}</div>
+    <div class="col-md-4"><strong>Previous Crop:</strong> {{ farm.previous_crop or 'Not Provided (NULL)' }}</div>
+    <div class="col-md-4"><strong>Soil Type:</strong> {{ farm.soil_type or 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Soil pH:</strong> {{ farm.soil_ph if farm.soil_ph is not none else 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Soil Fertility:</strong> {{ farm.soil_fertility or 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Nitrogen (N):</strong> {{ farm.nitrogen ~ ' kg/ha' if farm.nitrogen is not none else 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Phosphorus (P):</strong> {{ farm.phosphorus ~ ' kg/ha' if farm.phosphorus is not none else 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Potassium (K):</strong> {{ farm.potassium ~ ' kg/ha' if farm.potassium is not none else 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Irrigation:</strong> {{ farm.irrigation_availability or 'Missing (NULL)' }}</div>
+    <div class="col-md-4"><strong>Water Source:</strong> {{ farm.water_source or 'Not Provided (NULL)' }}</div>
+  </div>
+</div>
+
+<!-- Module 6: Cultivation, Expense & Harvest Tracker -->
+<div class="ag-card mb-4">
+  <h5 class="fw-bold text-success mb-3"><i class="bi bi-journal-check me-2"></i>Cultivation, Expenses &amp; Harvest Log</h5>
+  <form method="POST" action="{{ url_for('main.add_farm_cultivation_log', farm_id=farm.id) }}" class="row g-2 align-items-end mb-4 p-3 rounded bg-light border">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Crop Cultivated *</label>
+      <select name="crop_name" class="form-select form-select-sm" required>
+        {% for c in crop_names %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Season</label>
+      <select name="season" class="form-select form-select-sm">
+        <option>Kharif</option><option>Rabi</option><option>Summer</option><option>Perennial</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Area (Acres)</label>
+      <input type="number" step="0.1" name="area_acres" class="form-control form-control-sm" value="{{ farm.area_in_acres }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Planting Date</label>
+      <input type="date" name="planting_date" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Harvest Date</label>
+      <input type="date" name="harvest_date" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Expenses (&#8377;)</label>
+      <input type="number" step="100" name="expenses_inr" class="form-control form-control-sm" placeholder="e.g. 24000">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Harvest Qty (Qtl)</label>
+      <input type="number" step="0.1" name="harvest_qty_qtl" class="form-control form-control-sm" placeholder="e.g. 18.5">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option>Active</option><option>Harvested</option><option>Planned</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Field Notes</label>
+      <input type="text" name="notes" class="form-control form-control-sm" placeholder="Variety, fertilizer, pest notes...">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-ag-primary w-100">Add Log</button>
+    </div>
+  </form>
+
+  {% if cultivation_logs %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle mb-0">
+      <thead><tr><th>Crop</th><th>Season</th><th>Area</th><th>Planting / Harvest</th><th>Expenses</th><th>Harvest</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for log in cultivation_logs %}
+        <tr>
+          <td class="fw-semibold">{{ log.crop_name }}{% if log.notes %}<br><small class="text-muted fw-normal">{{ log.notes }}</small>{% endif %}</td>
+          <td>{{ log.season }}</td>
+          <td>{{ log.area_acres or '-' }} ac</td>
+          <td><small>{{ log.planting_date or 'N/A' }} &rarr; {{ log.harvest_date or 'Pending' }}</small></td>
+          <td>{{ ('₹' ~ log.expenses_inr|int) if log.expenses_inr is not none else '-' }}</td>
+          <td>{{ (log.harvest_qty_qtl ~ ' Qtl') if log.harvest_qty_qtl is not none else '-' }}</td>
+          <td><span class="badge {% if log.status == 'Harvested' %}badge-suitable-high{% else %}badge-demo{% endif %}">{{ log.status }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('main.delete_farm_cultivation_log', farm_id=farm.id, log_id=log.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No cultivation history recorded for this farm yet. Add your first sowing/harvest record above.</p>
+  {% endif %}
+</div>
+
+<!-- Module 11: Farm Irrigation Logs -->
+<div class="ag-card mb-4">
+  <h5 class="fw-bold text-success mb-3"><i class="bi bi-droplet-half me-2"></i>Farm Irrigation Records</h5>
+  <form method="POST" action="{{ url_for('main.add_farm_irrigation_log', farm_id=farm.id) }}" class="row g-2 align-items-end mb-3 p-3 rounded bg-light border">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Crop *</label>
+      <select name="crop_name" class="form-select form-select-sm" required>
+        {% for c in crop_names %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Date</label>
+      <input type="date" name="irrigation_date" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Method</label>
+      <select name="method" class="form-select form-select-sm">
+        <option>Drip</option><option>Sprinkler</option><option>Furrow / Canal</option><option>Rainfed Check</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Hours / Water (mm)</label>
+      <div class="input-group input-group-sm">
+        <input type="number" step="0.5" name="duration_hours" class="form-control" placeholder="Hrs">
+        <input type="number" step="1" name="water_mm" class="form-control" placeholder="mm">
+      </div>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Notes</label>
+      <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional...">
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-sm btn-ag-primary w-100">Log</button>
+    </div>
+  </form>
+  {% if irrigation_logs %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle mb-0">
+      <thead><tr><th>Date</th><th>Crop</th><th>Method</th><th>Duration</th><th>Approx mm</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for il in irrigation_logs %}
+        <tr>
+          <td>{{ il.irrigation_date }}</td>
+          <td class="fw-semibold">{{ il.crop_name }}</td>
+          <td>{{ il.method }}</td>
+          <td>{{ (il.duration_hours ~ ' hrs') if il.duration_hours else '-' }}</td>
+          <td>{{ (il.water_mm ~ ' mm') if il.water_mm else '-' }}</td>
+          <td><small class="text-muted">{{ il.notes or '-' }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No irrigation records saved yet for this farm.</p>
+  {% endif %}
+</div>
+
+<div class="ag-card">
+  <h5 class="fw-bold mb-3">Recommendations Generated for This Farm</h5>
+  {% if recommendations %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag">
+      <thead><tr><th>Date</th><th>Season</th><th>Top Crop</th><th>Score</th><th>Completeness</th><th></th></tr></thead>
+      <tbody>
+        {% for r in recommendations %}
+        <tr>
+          <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ r.season }}</td>
+          <td>{{ r.top_crop_name }}</td>
+          <td>{{ r.top_score }}</td>
+          <td>{{ r.data_completeness_pct }}%</td>
+          <td><a href="{{ url_for('main.recommendation_results', rec_id=r.id) }}" class="btn btn-sm btn-ag-secondary">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No recommendations run for this farm yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

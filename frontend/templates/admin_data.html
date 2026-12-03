@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Agricultural Data Management — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h2 class="fw-bold text-success mb-0">Agricultural Data &amp; CSV Management</h2>
+  <small class="text-muted">Upload validated CSV files for crops, soil baselines, IMD rainfall records, or AGMARKNET market prices</small>
+</div>
+
+<!-- CSV Upload Card -->
+<div class="ag-card mb-4">
+  <h5 class="fw-bold text-success mb-3">Upload &amp; Validate CSV Dataset</h5>
+  <form method="POST" action="{{ url_for('main.admin_data') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Dataset Type *</label>
+      <select name="dataset_type" class="form-select" required>
+        <option value="soil">Soil Data (soil_data.csv)</option>
+        <option value="rainfall">Rainfall Data (rainfall_data.csv)</option>
+        <option value="market">Market Prices (market_data.csv)</option>
+        <option value="crops">Crop Requirements (crop_data.csv)</option>
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Select CSV File (UTF-8, max 5 MB) *</label>
+      <input type="file" name="csv_file" accept=".csv" class="form-control" required>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-ag-primary w-100">Validate &amp; Upload CSV</button>
+    </div>
+  </form>
+</div>
+
+<!-- Upload Audit Log -->
+<div class="ag-card mb-4">
+  <h5 class="fw-bold text-success mb-3">CSV Upload Validation Log</h5>
+  {% if uploads %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag mb-0">
+      <thead><tr><th>Date</th><th>Type</th><th>File</th><th>Rows</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for u in uploads %}
+        <tr>
+          <td><small>{{ u.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+          <td>{{ u.dataset_type }}</td>
+          <td>{{ u.filename }}</td>
+          <td>{{ u.rows_processed }}</td>
+          <td><span class="badge {% if u.validation_status == 'Valid' %}badge-suitable-high{% else %}badge-suitable-low{% endif %}">{{ u.validation_status }}</span></td>
+          <td><small>{{ u.validation_message }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No manual CSV uploads recorded yet (initial reference datasets were seeded at startup).</p>
+  {% endif %}
+</div>
+
+<!-- Tabbed Dataset Browser -->
+<div class="ag-card">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <ul class="nav nav-pills">
+      <li class="nav-item"><a class="nav-link {% if tab == 'soil' %}active{% endif %}" href="{{ url_for('main.admin_data', tab='soil', district=district_filter) }}">Soil Data ({{ soil_page.total }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if tab == 'rainfall' %}active{% endif %}" href="{{ url_for('main.admin_data', tab='rainfall', district=district_filter) }}">Rainfall Data ({{ rain_page.total }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if tab == 'market' %}active{% endif %}" href="{{ url_for('main.admin_data', tab='market', district=district_filter) }}">Market Prices ({{ mkt_page.total }})</a></li>
+    </ul>
+    <form method="GET" action="{{ url_for('main.admin_data') }}" class="d-flex gap-2">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input type="text" name="district" class="form-control form-control-sm" value="{{ district_filter }}" placeholder="Filter district...">
+      <button type="submit" class="btn btn-sm btn-ag-secondary">Filter</button>
+    </form>
+  </div>
+
+  {% if tab == 'soil' %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle">
+      <thead><tr><th>District</th><th>Taluk</th><th>Soil Type</th><th>pH</th><th>N / P / K</th><th>Source</th><th></th></tr></thead>
+      <tbody>
+        {% for s in soil_page.items %}
+        <tr>
+          <td>{{ s.district }}</td>
+          <td>{{ s.taluk or '-' }}</td>
+          <td>{{ s.dominant_soil_type }}</td>
+          <td>{{ s.soil_ph if s.soil_ph is not none else 'NULL' }}</td>
+          <td>{{ s.nitrogen_kg_ha or 'NULL' }} / {{ s.phosphorus_kg_ha or 'NULL' }} / {{ s.potassium_kg_ha or 'NULL' }}</td>
+          <td><small>{{ s.data_source }}</small></td>
+          <td>
+            <form method="POST" action="{{ url_for('main.admin_delete_data_row', dataset_type='soil', row_id=s.id) }}" data-confirm="Delete this soil record?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif tab == 'rainfall' %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle">
+      <thead><tr><th>District</th><th>Year-Mo</th><th>Season</th><th>Rain (mm)</th><th>Normal (mm)</th><th>Source</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rain_page.items %}
+        <tr>
+          <td>{{ r.district }}</td>
+          <td>{{ r.year }}-{{ '%02d'|format(r.month) }}</td>
+          <td>{{ r.season }}</td>
+          <td>{{ r.rainfall_mm if r.rainfall_mm is not none else 'NULL' }}</td>
+          <td>{{ r.normal_rainfall_mm if r.normal_rainfall_mm is not none else 'NULL' }}</td>
+          <td><small>{{ r.data_source }}</small></td>
+          <td>
+            <form method="POST" action="{{ url_for('main.admin_delete_data_row', dataset_type='rainfall', row_id=r.id) }}" data-confirm="Delete this rainfall record?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle">
+      <thead><tr><th>Date</th><th>Crop</th><th>Market (District)</th><th>Modal Price</th><th>Unit</th><th></th></tr></thead>
+      <tbody>
+        {% for m in mkt_page.items %}
+        <tr>
+          <td>{{ m.recorded_date }}</td>
+          <td>{{ m.crop_name }}</td>
+          <td>{{ m.market_name }} ({{ m.district }})</td>
+          <td>&#8377;{{ m.modal_price_inr_qtl|int if m.modal_price_inr_qtl else 'NULL' }}</td>
+          <td>{{ m.unit }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('main.admin_delete_data_row', dataset_type='market', row_id=m.id) }}" data-confirm="Delete this market record?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

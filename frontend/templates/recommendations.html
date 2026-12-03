@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}{{ t('res_top_crops') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('res_top_crops') }}</h2>
+    <small class="text-muted">
+      Plan #{{ rec.id }} &bull; {{ rec.district }}{% if rec.taluk %} / {{ rec.taluk }}{% endif %} &bull; {{ rec.season }} Season &bull; {{ rec.created_at.strftime('%Y-%m-%d %H:%M') }}
+    </small>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('main.download_report_pdf', rec_id=rec.id) }}" class="btn btn-ag-primary">
+      <i class="bi bi-file-earmark-pdf me-1"></i>{{ t('btn_download_pdf') }}
+    </a>
+    <a href="{{ url_for('main.compare', rec_id=rec.id, crops=top_five[:3]|map(attribute='detail.crop_id')|join(',')) }}" class="btn btn-ag-secondary">
+      <i class="bi bi-columns-gap me-1"></i>{{ t('btn_compare') }} (Top 3)
+    </a>
+    <a href="{{ url_for('main.recommend', farm_id=rec.farm_id) if rec.farm_id else url_for('main.recommend') }}" class="btn btn-outline-success">
+      New Evaluation
+    </a>
+  </div>
+</div>
+
+<!-- Completeness & Provisional Warning -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="fw-semibold small text-muted">{{ t('res_data_completeness') }}</span>
+        <span class="badge {% if rec.is_provisional %}badge-suitable-mod{% else %}badge-suitable-high{% endif %}">
+          {{ 'Provisional' if rec.is_provisional else 'Complete Inputs' }}
+        </span>
+      </div>
+      <div class="ag-stat-value">{{ rec.data_completeness_pct|round(1) }}%</div>
+      <div class="score-bar-track my-2">
+        <div class="score-bar-fill {% if rec.data_completeness_pct < 70 %}warn{% endif %}" style="width: {{ rec.data_completeness_pct }}%;"></div>
+      </div>
+      <small class="text-muted">Coverage of required inputs (not statistical confidence).</small>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="ag-card h-100">
+      <h6 class="fw-bold mb-2">Recorded Farm Snapshot</h6>
+      <div class="row g-2 small">
+        <div class="col-sm-4"><strong>Soil Type:</strong> {{ rec.soil_type or 'NULL (Missing)' }}</div>
+        <div class="col-sm-4"><strong>Soil pH:</strong> {{ rec.soil_ph if rec.soil_ph is not none else 'NULL (Missing)' }}</div>
+        <div class="col-sm-4"><strong>Water:</strong> {{ rec.water_availability or 'NULL (Missing)' }}</div>
+        <div class="col-sm-4"><strong>NPK (kg/ha):</strong> {{ rec.nitrogen if rec.nitrogen is not none else 'NULL' }} / {{ rec.phosphorus if rec.phosphorus is not none else 'NULL' }} / {{ rec.potassium if rec.potassium is not none else 'NULL' }}</div>
+        <div class="col-sm-4"><strong>Expected Rain:</strong> {{ rec.expected_rainfall_mm ~ ' mm' if rec.expected_rainfall_mm is not none else 'NULL' }}</div>
+        <div class="col-sm-4"><strong>Historical Rain:</strong> {{ rec.historical_rainfall_mm ~ ' mm' if rec.historical_rainfall_mm is not none else 'NULL' }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if rec.is_provisional %}
+<div class="ag-callout-warn mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <div class="fw-bold text-dark"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>{{ t('res_provisional_warn') }}</div>
+    <small class="text-dark"><strong>{{ t('missing_fields_label') }}:</strong> {{ missing_fields|join(', ') }}</small>
+  </div>
+  <a href="{{ url_for('main.farms') if rec.farm_id else url_for('main.recommend') }}" class="btn btn-sm btn-ag-accent">
+    {{ t('btn_update_missing') }}
+  </a>
+</div>
+{% endif %}
+
+{% if stale_warnings %}
+<div class="alert alert-warning rounded-3 small mb-4">
+  <strong>Dataset Freshness Notice:</strong>
+  <ul class="mb-0 mt-1">
+    {% for sw in stale_warnings %}<li>{{ sw }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- Top 5 Crop Cards -->
+<div class="d-flex flex-column gap-3 mb-4">
+  {% for item in top_five %}
+  {% set d = item.detail %}
+  {% set crop = d.crop %}
+  <div class="ag-card ag-card-hover">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-4">
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge bg-success rounded-circle fs-6 px-3 py-2">#{{ d.rank_position }}</span>
+          <img src="{{ url_for('static', filename=crop_img_rel(crop.crop_name, crop.image_filename)) }}" alt="{{ crop.crop_name }}" class="crop-thumb" loading="lazy" onerror="this.src='{{ url_for('static', filename='images/default_crop.svg') }}'">
+          <div>
+            <h4 class="fw-bold mb-0">{{ crop.crop_name_kn if lang == 'kn' and crop.crop_name_kn else crop.crop_name }}</h4>
+            <small class="text-muted fst-italic">{{ crop.scientific_name }} &bull; {{ crop.category }}</small>
+            <div class="mt-1 d-flex flex-wrap gap-1">
+              <span class="badge {% if d.suitability_label == 'Highly suitable' %}badge-suitable-high{% elif d.suitability_label == 'Moderately suitable' %}badge-suitable-mod{% else %}badge-suitable-low{% endif %}">
+                {{ t(d.suitability_label) }}
+              </span>
+              <span class="badge bg-light text-dark border">{{ t(d.risk_category) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="d-flex justify-content-between small fw-semibold mb-1">
+          <span>{{ t('res_suitability_score') }}</span>
+          <span class="text-success fs-6">{{ d.final_score|round(1) }} / 100</span>
+        </div>
+        <div class="score-bar-track mb-2">
+          <div class="score-bar-fill {% if d.final_score < 50 %}low{% elif d.final_score < 75 %}warn{% endif %}" style="width: {{ d.final_score }}%;"></div>
+        </div>
+        <div class="row g-1 text-center small">
+          <div class="col-3"><div class="p-1 bg-light rounded">Soil<br><strong>{{ d.soil_score|round(0)|int if d.soil_score is not none else 'NULL' }}</strong></div></div>
+          <div class="col-3"><div class="p-1 bg-light rounded">Season<br><strong>{{ d.season_score|round(0)|int if d.season_score is not none else 'NULL' }}</strong></div></div>
+          <div class="col-3"><div class="p-1 bg-light rounded">Water<br><strong>{{ d.water_score|round(0)|int if d.water_score is not none else 'NULL' }}</strong></div></div>
+          <div class="col-3"><div class="p-1 bg-light rounded">Risk<br><strong>{{ d.risk_score|round(0)|int if d.risk_score is not none else 'NULL' }}</strong></div></div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 small">
+        <div><strong>{{ t('res_water_req') }}:</strong> {{ crop.water_requirement }} ({{ crop.min_rainfall_mm|int }}-{{ crop.max_rainfall_mm|int }} mm)</div>
+        <div><strong>{{ t('res_duration') }}:</strong> {{ crop.growing_duration_days }} days</div>
+        <div><strong>Soil Compatibility:</strong> {{ crop.suitable_soil_types.replace('|', ', ') }} (pH {{ crop.min_ph }}–{{ crop.max_ph }})</div>
+        <div><strong>{{ t('res_est_expense') }}:</strong>
+          {% if item.est_total_expense %}
+            &#8377;{{ item.est_total_expense|int }} <span class="text-muted">(for {{ acres }} ac @ &#8377;{{ item.cost_per_acre|int }}/ac demo)</span>
+          {% elif item.cost_per_acre %}
+            ~&#8377;{{ item.cost_per_acre|int }} / acre <span class="text-muted">(demo estimate)</span>
+          {% else %}
+            Not recorded
+          {% endif %}
+        </div>
+        <div><strong>{{ t('res_market_info') }}:</strong>
+          {% if item.market_snapshot %}
+            &#8377;{{ item.market_snapshot.modal_price|int }}/Qtl <span class="text-muted">({{ item.market_snapshot.market_name }}, {{ item.market_snapshot.recorded_date }})</span>
+          {% else %}
+            <span class="text-muted">APMC record unavailable</span>
+          {% endif %}
+        </div>
+        <div class="mt-2 d-flex gap-2">
+          <a href="{{ url_for('main.crop_details', crop_id=crop.id) }}" class="btn btn-sm btn-ag-secondary">{{ t('btn_view_details') }}</a>
+          <a href="{{ url_for('main.compare', crops=crop.id, rec_id=rec.id) }}" class="btn btn-sm btn-outline-success">Compare</a>
+        </div>
+      </div>
+    </div>
+
+    <hr class="my-3">
+    <p class="mb-2"><strong>Why Recommended:</strong> {{ d.explanation_kn if lang == 'kn' else d.explanation_en }}</p>
+    <div class="row g-2 small">
+      <div class="col-md-6">
+        <span class="text-success fw-semibold">Supporting Reasons:</span>
+        <ul class="mb-0 ps-3">
+          {% for r in item.reasons %}<li>{{ r }}</li>{% else %}<li>Evaluated against baseline crop profile.</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="col-md-6">
+        <span class="text-danger fw-semibold">Possible Limitations:</span>
+        <ul class="mb-0 ps-3">
+          {% for l in item.limitations %}<li>{{ l }}</li>{% else %}<li>No major limitations flagged in available inputs.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Chart & Full Ranking Table -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Factor Score Breakdown (Top 5)</h5>
+      <canvas id="recScoreChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Complete Crop Ranking ({{ all_details|length }} Crops)</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-ag align-middle mb-0">
+          <thead>
+            <tr><th>#</th><th>Crop</th><th>Final</th><th>Label</th><th>Risk</th></tr>
+          </thead>
+          <tbody>
+            {% for d in all_details %}
+            <tr>
+              <td>{{ d.rank_position }}</td>
+              <td><a href="{{ url_for('main.crop_details', crop_id=d.crop.id) }}" class="fw-semibold">{{ d.crop.crop_name }}</a></td>
+              <td><strong>{{ d.final_score|round(1) }}</strong></td>
+              <td>{{ t(d.suitability_label) }}</td>
+              <td>{{ t(d.risk_category) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sources & Disclaimer -->
+<div class="ag-card small text-muted">
+  <p class="mb-2"><strong>Disclaimer:</strong> {{ t('res_disclaimer') }}</p>
+  <div><strong>Data Sources Used:</strong>
+    {% for s in sources %}
+      <span class="badge bg-light text-dark border me-1">{{ s.dataset_name }} (Updated {{ s.last_updated }})</span>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = {{ top_five | map(attribute='detail.crop.crop_name') | list | tojson }};
+const finalScores = {{ top_five | map(attribute='detail.final_score') | list | tojson }};
+if (document.getElementById('recScoreChart') && labels.length > 0) {
+  new Chart(document.getElementById('recScoreChart'), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Final Suitability Score',
+        data: finalScores,
+        backgroundColor: ['#1B5E20', '#2E7D32', '#43A047', '#66BB6A', '#F9A825'],
+        borderRadius: 8
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: { beginAtZero: true, max: 100 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+</script>
+{% endblock %}

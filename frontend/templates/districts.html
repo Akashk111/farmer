@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_districts') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold mb-0" style="color: var(--primary);">Karnataka 31-District Agricultural Explorer</h2>
+    <small class="text-muted">Click any district on the interactive map or search below to inspect soil, seasonal rainfall, irrigation, challenges, and market data.</small>
+  </div>
+  <span class="badge badge-demo px-3 py-2">All 31 Districts Covered</span>
+</div>
+
+{% include "_karnataka_explorer.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/karnataka_map.js') }}"></script>
+{% endblock %}

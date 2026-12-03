@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_compare') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h2 class="fw-bold text-success mb-0">{{ t('nav_compare') }}</h2>
+  <small class="text-muted">Select up to 3 crops to compare suitability, water &amp; rainfall demands, duration, and risk profile.</small>
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.compare') }}" class="row g-2 align-items-end">
+    {% if rec_obj %}<input type="hidden" name="rec_id" value="{{ rec_obj.id }}">{% endif %}
+    {% for idx in [0, 1, 2] %}
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Crop {{ idx + 1 }}</label>
+      <select name="crop_id" class="form-select">
+        <option value="">-- Optional --</option>
+        {% for c in all_crops %}
+        <option value="{{ c.id }}" {% if selected_ids|length > idx and selected_ids[idx] == c.id %}selected{% endif %}>
+          {{ c.crop_name }} ({{ c.category }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-ag-primary w-100">Compare Selected Crops</button>
+    </div>
+  </form>
+</div>
+
+{% if selected_crops %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Suitability &amp; Factor Comparison</h5>
+      <canvas id="compareChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Advantages &amp; Limitations</h5>
+      {% for c in selected_crops %}
+      <div class="border-bottom pb-2 mb-2">
+        <div class="fw-bold text-success">{{ c.crop_name }} <small class="text-muted">({{ c.category }})</small></div>
+        <small class="d-block"><strong>Advantage:</strong> {{ c.description }}</small>
+        <small class="text-muted">
+          <strong>Key Risk:</strong> Production risk {{ (c.production_risk*100)|round(0)|int }}%, Market risk {{ (c.market_risk*100)|round(0)|int }}%.
+          Suited districts: {{ c.suitable_districts.replace('|', ', ') }}.
+        </small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="ag-card">
+  <div class="table-responsive">
+    <table class="table table-ag align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          {% for c in selected_crops %}
+          <th>{{ c.crop_name }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-semibold">Overall Suitability {% if rec_obj %}(Plan #{{ rec_obj.id }}){% endif %}</td>
+          {% for c in selected_crops %}
+          <td>
+            {% if c.id in rec_scores %}
+              <strong class="text-success">{{ rec_scores[c.id].final_score|round(1) }} / 100</strong> ({{ rec_scores[c.id].suitability_label }})
+            {% else %}
+              <span class="text-muted">Run Crop Planner to score for your farm</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Soil Suitability (Types &amp; pH)</td>
+          {% for c in selected_crops %}
+          <td>
+            {% if c.id in rec_scores and rec_scores[c.id].soil_score is not none %}<strong>{{ rec_scores[c.id].soil_score|round(1) }}/100</strong><br>{% endif %}
+            <small>{{ c.suitable_soil_types.replace('|', ', ') }} (pH {{ c.min_ph }}–{{ c.max_ph }})</small>
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Season Suitability</td>
+          {% for c in selected_crops %}
+          <td>
+            {% if c.id in rec_scores and rec_scores[c.id].season_score is not none %}<strong>{{ rec_scores[c.id].season_score|round(1) }}/100</strong><br>{% endif %}
+            <small>{{ c.suitable_seasons.replace('|', ', ') }}</small>
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Water Requirement</td>
+          {% for c in selected_crops %}<td>{{ c.water_requirement }}</td>{% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Rainfall Requirement</td>
+          {% for c in selected_crops %}<td>{{ c.min_rainfall_mm|int }} – {{ c.max_rainfall_mm|int }} mm</td>{% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Growing Duration</td>
+          {% for c in selected_crops %}<td>{{ c.growing_duration_days }} days</td>{% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Production Risk (Recorded)</td>
+          {% for c in selected_crops %}<td>{{ (c.production_risk * 100)|round(0)|int }}%</td>{% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Market Risk (Recorded)</td>
+          {% for c in selected_crops %}<td>{{ (c.market_risk * 100)|round(0)|int }}%</td>{% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const compData = [
+  {% for c in selected_crops %}
+  {
+    name: {{ c.crop_name | tojson }},
+    soil: {{ (rec_scores[c.id].soil_score if (c.id in rec_scores and rec_scores[c.id].soil_score is not none) else 75) | tojson }},
+    season: {{ (rec_scores[c.id].season_score if (c.id in rec_scores and rec_scores[c.id].season_score is not none) else 75) | tojson }},
+    water: {{ (rec_scores[c.id].water_score if (c.id in rec_scores and rec_scores[c.id].water_score is not none) else 75) | tojson }},
+    riskSafety: {{ ((1 - (c.production_risk + c.market_risk)/2) * 100) | round(1) | tojson }},
+    overall: {{ (rec_scores[c.id].final_score if c.id in rec_scores else ((1 - (c.production_risk + c.market_risk)/2) * 100)) | round(1) | tojson }}
+  }{{ ',' if not loop.last else '' }}
+  {% endfor %}
+];
+const palette = ['#1B5E20', '#F9A825', '#0288D1'];
+if (compData.length > 0 && document.getElementById('compareChart')) {
+  new Chart(document.getElementById('compareChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Soil', 'Season', 'Water', 'Risk Safety', 'Overall'],
+      datasets: compData.map((d, i) => ({
+        label: d.name,
+        data: [d.soil, d.season, d.water, d.riskSafety, d.overall],
+        backgroundColor: palette[i % palette.length],
+        borderRadius: 6
+      }))
+    },
+    options: { scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+}
+</script>
+{% endblock %}

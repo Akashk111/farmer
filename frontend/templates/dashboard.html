@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_dashboard') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold text-success mb-0">{{ t('dash_welcome') }}, {{ current_user.full_name }}</h2>
+    <small class="text-muted">{{ current_user.district }}{% if current_user.village %}, {{ current_user.village }}{% endif %} &bull; Smart Crop Decision Workspace</small>
+  </div>
+  <a href="{{ url_for('main.recommend') }}" class="btn btn-ag-primary">
+    <i class="bi bi-magic me-1"></i>{{ t('dash_new_plan') }}
+  </a>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">{{ t('dash_total_area') }}</small>
+      <div class="ag-stat-value mt-1">{{ total_area_acres }} <span class="fs-6 fw-normal text-muted">Acres</span></div>
+      <small class="text-muted">Across saved farm plots</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">{{ t('dash_saved_farms') }}</small>
+      <div class="ag-stat-value mt-1">{{ farms|length }}</div>
+      <a href="{{ url_for('main.farms') }}" class="small">Manage farm profiles &rarr;</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">{{ t('dash_crop_varieties') }}</small>
+      <div class="ag-stat-value mt-1">{{ total_crops }}</div>
+      <a href="{{ url_for('main.crops_catalog') }}" class="small">Explore crop library &rarr;</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">{{ t('dash_prev_recs') }}</small>
+      <div class="ag-stat-value mt-1">{{ recs_count }}</div>
+      <a href="{{ url_for('main.history') }}" class="small">View recommendation history &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Crop Suitability Overview</h5>
+        <span class="badge bg-light text-dark border">
+          {% if latest_rec %}Plan #{{ latest_rec.id }} ({{ latest_rec.district }}){% else %}No plan run yet{% endif %}
+        </span>
+      </div>
+      {% if suitability_chart.labels %}
+      <canvas id="dashSuitabilityChart" height="140"></canvas>
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <p class="mb-2">Run your first crop suitability analysis to visualize top crop scores here.</p>
+        <a href="{{ url_for('main.recommend') }}" class="btn btn-sm btn-ag-primary">{{ t('btn_start_planning') }}</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Risk Distribution</h5>
+        <span class="badge badge-demo">{{ 'Latest Plan' if latest_rec else 'Crop Library Baseline' }}</span>
+      </div>
+      <canvas id="dashRiskChart" height="175"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Weather, Market & Recent Recommendations -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">{{ t('dash_recent_recs') }}</h5>
+        <a href="{{ url_for('main.history') }}" class="small">All history</a>
+      </div>
+      {% if recent_recs %}
+      <div class="table-responsive">
+        <table class="table table-sm table-ag align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>District / Season</th>
+              <th>Top Crop</th>
+              <th>Completeness</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_recs %}
+            <tr>
+              <td><small>{{ r.created_at.strftime('%Y-%m-%d') }}</small></td>
+              <td>{{ r.district }}<br><small class="text-muted">{{ r.season }}</small></td>
+              <td><strong>{{ r.top_crop_name or '-' }}</strong> ({{ r.top_score or '-' }})</td>
+              <td>
+                <span class="badge {% if r.is_provisional %}badge-suitable-mod{% else %}badge-suitable-high{% endif %}">
+                  {{ r.data_completeness_pct|round(0)|int }}%
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('main.recommendation_results', rec_id=r.id) }}" class="btn btn-sm btn-ag-secondary">Open</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No saved recommendations yet. Click <strong>Start New Crop Planning</strong> to evaluate your farm.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ag-card mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Weather &amp; Rainfall ({{ weather_district }})</h5>
+        <span class="badge badge-demo">{{ 'Live API' if live_weather_configured else t('demo_badge') }}</span>
+      </div>
+      {% if not live_weather_configured %}
+      <small class="text-muted d-block mb-2"><i class="bi bi-info-circle me-1"></i>{{ t('official_unavailable') }}</small>
+      {% endif %}
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="p-2 rounded bg-light">
+            <small class="text-muted d-block">Recorded Annual Avg</small>
+            <strong>{{ weather_summary.annual_avg_mm ~ ' mm' if weather_summary.annual_avg_mm is not none else 'Unavailable' }}</strong>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-2 rounded bg-light">
+            <small class="text-muted d-block">Rainfall Variability (CV)</small>
+            <strong>{{ weather_summary.rainfall_cv if weather_summary.rainfall_cv is not none else 'Insufficient data' }}</strong>
+          </div>
+        </div>
+      </div>
+      <a href="{{ url_for('main.weather', district=weather_district) }}" class="btn btn-sm btn-ag-secondary mt-2">Open Rainfall Analytics</a>
+    </div>
+
+    <div class="ag-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Recent Market Trends</h5>
+        <span class="badge badge-demo">{{ t('demo_badge') }}</span>
+      </div>
+      {% if latest_market %}
+      <ul class="list-group list-group-flush small">
+        {% for m in latest_market[:3] %}
+        <li class="list-group-item px-0 d-flex justify-content-between">
+          <span><strong>{{ m.crop_name }}</strong> &bull; {{ m.market_name }} ({{ m.recorded_date }})</span>
+          <span class="fw-bold text-success">&#8377;{{ m.modal_price_inr_qtl|int }} / Qtl</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small text-muted mb-0">Market records currently unavailable for this district.</p>
+      {% endif %}
+      <a href="{{ url_for('main.market') }}" class="btn btn-sm btn-ag-secondary mt-2">Analyze Market Prices</a>
+    </div>
+  </div>
+</div>
+
+<!-- Agricultural Updates -->
+<div class="ag-card mt-3">
+  <h5 class="fw-bold mb-2">Agricultural Updates &amp; Advisories</h5>
+  {% for n in notifications %}
+  <div class="ag-callout-info mb-2">
+    <div class="fw-bold">{{ n.title_kn if lang == 'kn' and n.title_kn else n.title }}</div>
+    <small>{{ n.message_kn if lang == 'kn' and n.message_kn else n.message }}</small>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const suitLabels = {{ suitability_chart.labels | tojson }};
+const suitScores = {{ suitability_chart.scores | tojson }};
+if (suitLabels.length > 0 && document.getElementById('dashSuitabilityChart')) {
+  new Chart(document.getElementById('dashSuitabilityChart'), {
+    type: 'bar',
+    data: {
+      labels: suitLabels,
+      datasets: [{
+        label: 'Suitability Score (/100)',
+        data: suitScores,
+        backgroundColor: '#2E7D32',
+        borderRadius: 8
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true, max: 100 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+const riskObj = {{ risk_chart | tojson }};
+if (document.getElementById('dashRiskChart')) {
+  new Chart(document.getElementById('dashRiskChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(riskObj),
+      datasets: [{
+        data: Object.values(riskObj),
+        backgroundColor: ['#2E7D32', '#F9A825', '#D32F2F']
+      }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

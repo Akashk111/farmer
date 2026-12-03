@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_about') }} — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="ag-card mb-4">
+  <h2 class="fw-bold text-success mb-2">About Crop Choice Planner</h2>
+  <p class="lead text-muted">Smart Agricultural Decision Support System for Small Farmers in Karnataka, India.</p>
+  <p>
+    Small farmers often face uncertainty across soil fertility, erratic monsoon patterns, irrigation limits, and market price swings.
+    Crop Choice Planner evaluates candidate crops transparently against recorded agronomic ranges rather than black-box guesses.
+  </p>
+  <div class="row g-3 mt-2">
+    <div class="col-md-6">
+      <div class="p-3 bg-light rounded-3 h-100">
+        <h6 class="fw-bold text-success">Scoring Model Weights</h6>
+        <ul class="small mb-0">
+          <li>Soil Suitability: <strong>{{ (weights.soil * 100)|round(0)|int }}%</strong> (Soil Type, pH, N-P-K)</li>
+          <li>Season Suitability: <strong>{{ (weights.season * 100)|round(0)|int }}%</strong> (Kharif, Rabi, Summer, Perennial + District fit)</li>
+          <li>Water &amp; Rainfall Suitability: <strong>{{ (weights.water * 100)|round(0)|int }}%</strong> (Irrigation level &amp; rainfall range)</li>
+          <li>Production &amp; Market Risk: <strong>{{ (weights.risk * 100)|round(0)|int }}%</strong> (Higher score = lower risk)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="p-3 bg-light rounded-3 h-100">
+        <h6 class="fw-bold text-success">Honest Uncertainty Principles</h6>
+        <ul class="small mb-0">
+          <li>Missing inputs stay <code>NULL</code> and are never silently converted to zero.</li>
+          <li>Data completeness is computed separately from suitability scores.</li>
+          <li>Incomplete recommendations are clearly marked provisional with update links.</li>
+          <li>Demonstration datasets are explicitly labelled and never misrepresented as live official feeds.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ag-card">
+  <h4 class="fw-bold text-success mb-3">Registered Agricultural Data Sources</h4>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag mb-0">
+      <thead><tr><th>Dataset</th><th>Organization</th><th>Units</th><th>Updated</th><th>Quality Status</th></tr></thead>
+      <tbody>
+        {% for s in sources %}
+        <tr>
+          <td class="fw-semibold">{{ s.dataset_name }}</td>
+          <td>{{ s.source_organization }}<br><small class="text-muted">{{ s.source_url }}</small></td>
+          <td>{{ s.measurement_unit }}</td>
+          <td>{{ s.last_updated }}</td>
+          <td><span class="badge badge-demo">{{ s.quality_status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

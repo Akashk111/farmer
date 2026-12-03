@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Cashew">
+  <rect width="100" height="100" rx="18" fill="#E8F5E9"/>
+  <circle cx="50" cy="50" r="36" fill="#FFFFFF" stroke="#C8E6C9" stroke-width="2"/>
+  <path d="M38 30 Q50 22 62 30 Q64 46 50 50 Q36 46 38 30 M46 50 Q56 54 54 66 Q48 72 44 64" fill="none" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="28" r="6" fill="#F57F17" opacity="0.9"/>
+</svg>
