@@ -3,6 +3,7 @@ from typing import Optional
 import click
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config_by_name
 from backend.models import db, User
@@ -22,6 +23,7 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         template_folder=os.path.join("frontend", "templates"),
         static_folder=os.path.join("frontend", "static"),
     )
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     app.config.from_object(cfg_cls)
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
