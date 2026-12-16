@@ -19,7 +19,7 @@ def test_vercel_config_and_entrypoint_read_only_safe(monkeypatch):
     assert config.Config.UPLOAD_FOLDER == "/tmp/uploads"
     assert len(config.Config.SECRET_KEY) >= 32
 
-    import api.index as vercel_entry
+    import app as vercel_entry
     importlib.reload(vercel_entry)
     assert vercel_entry.app is not None
 
