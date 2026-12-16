@@ -123,11 +123,21 @@
   <div class="col-lg-6">
     <div class="ag-card mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="fw-bold mb-0">Weather &amp; Rainfall ({{ weather_district }})</h5>
-        <span class="badge badge-demo">{{ 'Live API' if live_weather_configured else t('demo_badge') }}</span>
+        <h5 class="fw-bold mb-0">Live Weather &amp; Rainfall ({{ weather_district }})</h5>
+        <span class="badge {{ 'badge-suitable-high' if live_weather_configured else 'badge-demo' }}">
+          {{ live_weather.provider if live_weather_configured else t('demo_badge') }}
+        </span>
       </div>
-      {% if not live_weather_configured %}
-      <small class="text-muted d-block mb-2"><i class="bi bi-info-circle me-1"></i>{{ t('official_unavailable') }}</small>
+      {% if live_weather_configured %}
+      <div class="d-flex align-items-center justify-content-between p-2 rounded bg-success-subtle mb-2">
+        <div>
+          <span class="fs-4 fw-bold text-success">{{ live_weather.temperature_c }} &deg;C</span>
+          <small class="text-muted ms-2"><i class="{{ live_weather.condition_icon }} me-1"></i>{{ live_weather.condition }}</small>
+        </div>
+        <small class="text-muted">Humidity {{ live_weather.humidity_pct }}% &bull; Wind {{ live_weather.wind_speed_kmh }} km/h</small>
+      </div>
+      {% else %}
+      <small class="text-muted d-block mb-2"><i class="bi bi-info-circle me-1"></i>{{ live_weather.error or t('official_unavailable') }}</small>
       {% endif %}
       <div class="row g-2">
         <div class="col-6">
@@ -143,7 +153,13 @@
           </div>
         </div>
       </div>
-      <a href="{{ url_for('main.weather', district=weather_district) }}" class="btn btn-sm btn-ag-secondary mt-2">Open Rainfall Analytics</a>
+      {% if district_profile %}
+      <div class="mt-2 pt-2 border-top small text-muted">
+        <strong>Zone:</strong> {{ district_profile.agro_climatic_zone }} &bull;
+        <strong>Major Crops:</strong> {{ district_profile.major_crops[:3] | join(', ') }}
+      </div>
+      {% endif %}
+      <a href="{{ url_for('main.weather', district=weather_district) }}" class="btn btn-sm btn-ag-secondary mt-2">Open Weather &amp; 2021–2026 Analytics</a>
     </div>
 
     <div class="ag-card">
@@ -168,15 +184,37 @@
   </div>
 </div>
 
-<!-- Agricultural Updates -->
-<div class="ag-card mt-3">
-  <h5 class="fw-bold mb-2">Agricultural Updates &amp; Advisories</h5>
-  {% for n in notifications %}
-  <div class="ag-callout-info mb-2">
-    <div class="fw-bold">{{ n.title_kn if lang == 'kn' and n.title_kn else n.title }}</div>
-    <small>{{ n.message_kn if lang == 'kn' and n.message_kn else n.message }}</small>
+<!-- Recent Activities & Agricultural Updates -->
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-2">Recent Farm Activities</h5>
+      {% if recent_logs %}
+      <ul class="list-group list-group-flush small">
+        {% for log in recent_logs %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <span><strong>{{ log.crop_name }}</strong> ({{ log.season }}) &bull; {{ log.status }}</span>
+          <small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d') }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small text-muted mb-2">No farm cultivation logs recorded yet. Open any farm profile to log planting or harvest activities.</p>
+      <a href="{{ url_for('main.farms') }}" class="btn btn-sm btn-ag-secondary">Go to My Farms</a>
+      {% endif %}
+    </div>
   </div>
-  {% endfor %}
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-2">Agricultural Updates &amp; Advisories</h5>
+      {% for n in notifications %}
+      <div class="ag-callout-info mb-2">
+        <div class="fw-bold">{{ n.title_kn if lang == 'kn' and n.title_kn else n.title }}</div>
+        <small>{{ n.message_kn if lang == 'kn' and n.message_kn else n.message }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
 </div>
 {% endblock %}
 

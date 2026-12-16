@@ -524,6 +524,23 @@ def dashboard():
 
     district = farms[0].district if farms else g.user.district
     weather_summary = get_district_rainfall_summary(district)
+    live_weather = get_live_district_weather(
+        district,
+        current_app.config["DATASETS_FOLDER"],
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=_allow_live_network(),
+    )
+    k_districts = load_karnataka_districts()
+    district_profile = next(
+        (d for d in k_districts if d["name"].lower() == (district or "").strip().lower()),
+        None,
+    )
+    recent_logs = (
+        FarmCultivationLog.query.filter_by(user_id=g.user.id)
+        .order_by(FarmCultivationLog.created_at.desc())
+        .limit(4)
+        .all()
+    )
     latest_market = (
         MarketPrice.query.filter_by(district=district)
         .order_by(MarketPrice.recorded_date.desc())
@@ -547,14 +564,17 @@ def dashboard():
         total_crops=total_crops,
         recs_count=len(recs),
         recent_recs=recs[:5],
+        recent_logs=recent_logs,
         latest_rec=latest_rec,
         suitability_chart=suitability_chart,
         risk_chart=risk_chart,
         weather_summary=weather_summary,
+        live_weather=live_weather,
+        district_profile=district_profile,
         weather_district=district,
         latest_market=latest_market,
         notifications=notifications,
-        live_weather_configured=bool(current_app.config.get("OPENWEATHER_API_KEY")),
+        live_weather_configured=bool(live_weather.get("available")),
     )
 
 
@@ -2534,7 +2554,18 @@ def api_voice_query():
             return jsonify({"error": "Empty voice query"}), 400
         districts_list = load_karnataka_districts()
         crops_list = Crop.query.all()
-        res = answer_voice_query(text, lang=lang, districts_list=districts_list, crops_list=crops_list)
+        res = answer_voice_query(
+            text,
+            lang=lang,
+            districts_list=districts_list,
+            crops_list=crops_list,
+            live_weather_fn=lambda d_name: get_live_district_weather(
+                d_name,
+                current_app.config["DATASETS_FOLDER"],
+                openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+                allow_network=_allow_live_network(),
+            ),
+        )
         return jsonify(res)
     except Exception as exc:
         current_app.logger.exception("Voice query failed")

@@ -72,6 +72,12 @@
           const msg = data.reply || 'Command processed.';
           if (replyEl) {
             replyEl.innerHTML = '';
+            if (data.source_type) {
+              const badge = document.createElement('span');
+              badge.className = 'badge bg-success-subtle text-success border border-success-subtle mb-2 d-inline-block';
+              badge.textContent = data.source_type;
+              replyEl.appendChild(badge);
+            }
             const p = document.createElement('div');
             p.textContent = msg;
             replyEl.appendChild(p);

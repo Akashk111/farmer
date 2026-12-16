@@ -388,15 +388,41 @@ def answer_voice_query(
     lang: str = "en",
     districts_list: Optional[list[dict[str, Any]]] = None,
     crops_list: Optional[list[Any]] = None,
+    live_weather_fn: Any = None,
 ) -> dict[str, Any]:
-    """Interpret farmer voice/text chatbot query for district/crop Q&A and voice navigation."""
+    """Interpret farmer voice/text chatbot query for district/crop/weather Q&A with clear source attribution."""
     q = (query_text or "").strip().lower()
+    if not q:
+        return {
+            "reply": "ದಯವಿಟ್ಟು ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ." if lang == "kn" else "Please ask a crop, soil, weather, or market question.",
+            "navigate_url": None,
+            "matched": False,
+            "source_type": "System Help",
+        }
 
-    # 1. Check if farmer asked about a specific Karnataka district
+    weather_words = ("weather", "rain", "forecast", "temperature", "humidity", "ಹವಾಮಾನ", "ಮಳೆ", "ತಾಪಮಾನ")
+    is_weather_q = any(w in q for w in weather_words)
+
+    # 1. Check if farmer asked about a specific Karnataka district (weather or general)
     for d in (districts_list or []):
         d_name = d.get("name", "")
         d_kn = d.get("name_kn", "")
         if (d_name and d_name.lower() in q) or (d_kn and d_kn in query_text):
+            if is_weather_q and callable(live_weather_fn):
+                lw = live_weather_fn(d_name)
+                if lw and lw.get("available"):
+                    reply = (
+                        f"{d_kn} ({d_name}) ಲೈವ್ ಹವಾಮಾನ: {lw.get('temperature_c')}°C, {lw.get('condition')}, ತೇವಾಂಶ {lw.get('humidity_pct')}%, ಮಳೆ {lw.get('precipitation_mm')} mm."
+                        if lang == "kn"
+                        else f"Live weather for {d_name}: {lw.get('temperature_c')}°C, {lw.get('condition')}, Humidity {lw.get('humidity_pct')}%, Precipitation {lw.get('precipitation_mm')} mm (Updated {lw.get('fetched_at_utc')})."
+                    )
+                    return {
+                        "reply": reply,
+                        "navigate_url": f"/weather?district={d_name}",
+                        "matched": True,
+                        "kind": "live_weather_qa",
+                        "source_type": "Verified Live Weather (Open-Meteo)",
+                    }
             crops_txt = ", ".join(d.get("major_crops", [])[:5])
             soils_txt = ", ".join(d.get("soil_types", []))
             rain = d.get("avg_annual_rainfall_mm", "-")
@@ -404,13 +430,14 @@ def answer_voice_query(
             reply = (
                 f"{d_kn} ({d_name}): ಪ್ರಮುಖ ಬೆಳೆಗಳು - {crops_txt}. ಸರಾಸರಿ ಮಳೆ {rain} mm. {rec_txt}"
                 if lang == "kn"
-                else f"{d_name}: Major crops are {crops_txt}. Soils: {soils_txt}. Avg rainfall: {rain} mm/yr. Tip: {rec_txt}"
+                else f"{d_name}: Major crops are {crops_txt}. Soils: {soils_txt}. Avg rainfall: {rain} mm/yr. Advisory: {rec_txt}"
             )
             return {
                 "reply": reply,
                 "navigate_url": f"/districts?district={d_name}",
                 "matched": True,
                 "kind": "district_qa",
+                "source_type": "Verified District Dataset + AI Advisory",
             }
 
     # 2. Check if farmer asked about a specific crop in the library
