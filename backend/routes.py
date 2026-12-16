@@ -1534,158 +1534,221 @@ def admin_delete_data_row(dataset_type: str, row_id: int):
 # REST API ENDPOINTS
 # =========================================================
 
+@main_bp.route("/api/health")
+def api_health():
+    """Health check endpoint verifying database connectivity and dataset readiness."""
+    try:
+        from sqlalchemy import text
+        db.session.execute(text("SELECT 1"))
+        crop_count = Crop.query.count()
+        return jsonify({
+            "status": "ok",
+            "database": "connected",
+            "crops_count": crop_count,
+            "environment": "vercel" if current_app.config.get("IS_VERCEL") else "standard",
+        })
+    except Exception as exc:
+        current_app.logger.exception("Health check failed")
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return jsonify({
+            "status": "degraded",
+            "database": "error",
+            "error": str(exc),
+        }), 500
+
+
 @main_bp.route("/api/geojson/karnataka-districts")
 def api_geojson_districts():
-    path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_districts.geojson")
-    if not os.path.exists(path):
-        abort(404)
-    with open(path, "r", encoding="utf-8") as f:
-        return Response(f.read(), mimetype="application/geo+json")
+    try:
+        path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_districts.geojson")
+        if not os.path.exists(path):
+            return jsonify({"error": "Districts GeoJSON not found"}), 404
+        with open(path, "r", encoding="utf-8") as f:
+            return Response(f.read(), mimetype="application/geo+json")
+    except OSError as exc:
+        current_app.logger.exception("Failed to read districts GeoJSON")
+        return jsonify({"error": f"Failed to load districts GeoJSON: {exc}"}), 500
 
 
 @main_bp.route("/api/geojson/karnataka-state")
 def api_geojson_state():
-    path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_state.geojson")
-    if not os.path.exists(path):
-        abort(404)
-    with open(path, "r", encoding="utf-8") as f:
-        return Response(f.read(), mimetype="application/geo+json")
+    try:
+        path = os.path.join(current_app.config["DATASETS_FOLDER"], "karnataka_state.geojson")
+        if not os.path.exists(path):
+            return jsonify({"error": "State GeoJSON not found"}), 404
+        with open(path, "r", encoding="utf-8") as f:
+            return Response(f.read(), mimetype="application/geo+json")
+    except OSError as exc:
+        current_app.logger.exception("Failed to read state GeoJSON")
+        return jsonify({"error": f"Failed to load state GeoJSON: {exc}"}), 500
 
 
 @main_bp.route("/api/districts")
 def api_districts():
-    districts_list = load_karnataka_districts()
-    return jsonify({"count": len(districts_list), "districts": districts_list})
+    try:
+        districts_list = load_karnataka_districts()
+        return jsonify({"count": len(districts_list), "districts": districts_list})
+    except Exception as exc:
+        current_app.logger.exception("Failed to load districts")
+        return jsonify({"error": f"Failed to load districts: {exc}"}), 500
 
 
 @main_bp.route("/api/districts/<district_name>")
 def api_district_detail(district_name: str):
-    districts_list = load_karnataka_districts()
-    norm_name = district_name.strip().lower()
-    if norm_name == "ramanagara":
-        norm_name = "bengaluru south"
-    match = next((d for d in districts_list if d["name"].lower() == norm_name), None)
-    if not match:
-        return jsonify({"error": "District not found"}), 404
-    return jsonify(build_district_payload(match))
+    try:
+        districts_list = load_karnataka_districts()
+        norm_name = district_name.strip().lower()
+        if norm_name == "ramanagara":
+            norm_name = "bengaluru south"
+        match = next((d for d in districts_list if d["name"].lower() == norm_name), None)
+        if not match:
+            return jsonify({"error": "District not found"}), 404
+        return jsonify(build_district_payload(match))
+    except Exception as exc:
+        current_app.logger.exception("Failed to load district detail for %s", district_name)
+        db.session.rollback()
+        return jsonify({"error": f"Failed to load district details: {exc}"}), 500
 
 
 @main_bp.route("/api/crops")
 def api_crops():
-    crops = Crop.query.order_by(Crop.crop_name.asc()).all()
-    return jsonify(
-        [
-            {
-                "id": c.id,
-                "crop_code": c.crop_code,
-                "crop_name": c.crop_name,
-                "crop_name_kn": c.crop_name_kn,
-                "category": c.category,
-                "water_requirement": c.water_requirement,
-                "min_ph": c.min_ph,
-                "max_ph": c.max_ph,
-                "suitable_seasons": c.season_list(),
-                "suitable_districts": c.district_list(),
-            }
-            for c in crops
-        ]
-    )
+    try:
+        crops = Crop.query.order_by(Crop.crop_name.asc()).all()
+        return jsonify(
+            [
+                {
+                    "id": c.id,
+                    "crop_code": c.crop_code,
+                    "crop_name": c.crop_name,
+                    "crop_name_kn": c.crop_name_kn,
+                    "category": c.category,
+                    "water_requirement": c.water_requirement,
+                    "min_ph": c.min_ph,
+                    "max_ph": c.max_ph,
+                    "suitable_seasons": c.season_list(),
+                    "suitable_districts": c.district_list(),
+                }
+                for c in crops
+            ]
+        )
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch crops")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to fetch crops: {exc}"}), 500
 
 
 @main_bp.route("/api/weather")
 def api_weather():
-    district = request.args.get("district", "Dakshina Kannada")
-    rows = RainfallData.query.filter_by(district=district).order_by(RainfallData.year.desc(), RainfallData.month.asc()).all()
-    live_weather = get_live_district_weather(
-        district,
-        current_app.config["DATASETS_FOLDER"],
-        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
-        allow_network=_allow_live_network(),
-    )
-    return jsonify(
-        {
-            "district": district,
-            "live_weather": live_weather,
-            "source_status": live_weather["provider"] if live_weather.get("available") else "Demonstration Dataset (IMD Normals Reference)",
-            "records": [
-                {
-                    "year": r.year,
-                    "month": r.month,
-                    "season": r.season,
-                    "rainfall_mm": r.rainfall_mm,
-                    "normal_rainfall_mm": r.normal_rainfall_mm,
-                    "avg_temp_c": r.avg_temp_c,
-                }
-                for r in rows
-            ],
-        }
-    )
+    try:
+        district = request.args.get("district", "Dakshina Kannada")
+        rows = RainfallData.query.filter_by(district=district).order_by(RainfallData.year.desc(), RainfallData.month.asc()).all()
+        live_weather = get_live_district_weather(
+            district,
+            current_app.config["DATASETS_FOLDER"],
+            openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+            allow_network=_allow_live_network(),
+        )
+        return jsonify(
+            {
+                "district": district,
+                "live_weather": live_weather,
+                "source_status": live_weather["provider"] if live_weather.get("available") else "Demonstration Dataset (IMD Normals Reference)",
+                "records": [
+                    {
+                        "year": r.year,
+                        "month": r.month,
+                        "season": r.season,
+                        "rainfall_mm": r.rainfall_mm,
+                        "normal_rainfall_mm": r.normal_rainfall_mm,
+                        "avg_temp_c": r.avg_temp_c,
+                    }
+                    for r in rows
+                ],
+            }
+        )
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch weather data")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to fetch weather data: {exc}"}), 500
 
 
 @main_bp.route("/api/market")
 def api_market():
-    crop = request.args.get("crop")
-    market_name = request.args.get("market")
-    live_market = fetch_live_agmarknet_prices(
-        current_app.config.get("DATA_GOV_IN_API_KEY", ""),
-        crop_filter=crop or "",
-        market_filter=market_name or "",
-        allow_network=_allow_live_network(),
-    )
-    q = MarketPrice.query
-    if crop:
-        q = q.filter_by(crop_name=crop)
-    if market_name:
-        q = q.filter_by(market_name=market_name)
-    rows = q.order_by(MarketPrice.recorded_date.asc()).all()
-    return jsonify(
-        {
-            "count": len(rows),
-            "live_market": {
-                "available": live_market["available"],
-                "is_live": live_market["is_live"],
-                "source": live_market["source"],
-                "reason": live_market["reason"],
-                "records": live_market["records"][:10],
-            },
-            "records": [
-                {
-                    "crop_name": r.crop_name,
-                    "market_name": r.market_name,
-                    "district": r.district,
-                    "date": r.recorded_date.isoformat(),
-                    "min": r.min_price_inr_qtl,
-                    "max": r.max_price_inr_qtl,
-                    "modal": r.modal_price_inr_qtl,
-                    "unit": r.unit,
-                }
-                for r in rows
-            ],
-        }
-    )
+    try:
+        crop = request.args.get("crop")
+        market_name = request.args.get("market")
+        live_market = fetch_live_agmarknet_prices(
+            current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+            crop_filter=crop or "",
+            market_filter=market_name or "",
+            allow_network=_allow_live_network(),
+        )
+        q = MarketPrice.query
+        if crop:
+            q = q.filter_by(crop_name=crop)
+        if market_name:
+            q = q.filter_by(market_name=market_name)
+        rows = q.order_by(MarketPrice.recorded_date.asc()).all()
+        return jsonify(
+            {
+                "count": len(rows),
+                "live_market": {
+                    "available": live_market["available"],
+                    "is_live": live_market["is_live"],
+                    "source": live_market["source"],
+                    "reason": live_market["reason"],
+                    "records": live_market["records"][:10],
+                },
+                "records": [
+                    {
+                        "crop_name": r.crop_name,
+                        "market_name": r.market_name,
+                        "district": r.district,
+                        "date": r.recorded_date.isoformat(),
+                        "min": r.min_price_inr_qtl,
+                        "max": r.max_price_inr_qtl,
+                        "modal": r.modal_price_inr_qtl,
+                        "unit": r.unit,
+                    }
+                    for r in rows
+                ],
+            }
+        )
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch market prices")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to fetch market prices: {exc}"}), 500
 
 
 @main_bp.route("/api/farms")
 @login_required
 def api_farms():
-    user_farms = Farm.query.filter_by(user_id=g.user.id).all()
-    return jsonify(
-        [
-            {
-                "id": f.id,
-                "farm_name": f.farm_name,
-                "district": f.district,
-                "taluk": f.taluk,
-                "soil_type": f.soil_type,
-                "soil_ph": f.soil_ph,
-                "nitrogen": f.nitrogen,
-                "phosphorus": f.phosphorus,
-                "potassium": f.potassium,
-                "irrigation_availability": f.irrigation_availability,
-            }
-            for f in user_farms
-        ]
-    )
+    try:
+        user_farms = Farm.query.filter_by(user_id=g.user.id).all()
+        return jsonify(
+            [
+                {
+                    "id": f.id,
+                    "farm_name": f.farm_name,
+                    "district": f.district,
+                    "taluk": f.taluk,
+                    "soil_type": f.soil_type,
+                    "soil_ph": f.soil_ph,
+                    "nitrogen": f.nitrogen,
+                    "phosphorus": f.phosphorus,
+                    "potassium": f.potassium,
+                    "irrigation_availability": f.irrigation_availability,
+                }
+                for f in user_farms
+            ]
+        )
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch user farms")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to fetch farms: {exc}"}), 500
 
 
 @main_bp.route("/api/recommendations", methods=["POST"])
@@ -1695,48 +1758,65 @@ def api_create_recommendation():
     if not payload.get("district") or not payload.get("season"):
         return jsonify({"error": "district and season are required"}), 400
 
-    out = run_crop_recommendation(
-        user_id=g.user.id,
-        farm_inputs={
-            "state": payload.get("state", "Karnataka"),
-            "district": payload["district"],
-            "taluk": payload.get("taluk"),
-            "season": payload["season"],
-            "soil_type": payload.get("soil_type") or None,
-            "soil_ph": parse_optional_float(payload.get("soil_ph")),
-            "nitrogen": parse_optional_float(payload.get("nitrogen")),
-            "phosphorus": parse_optional_float(payload.get("phosphorus")),
-            "potassium": parse_optional_float(payload.get("potassium")),
-            "water_availability": payload.get("water_availability") or None,
-            "expected_rainfall_mm": parse_optional_float(payload.get("expected_rainfall_mm")),
-            "use_district_rainfall_baseline": payload.get("use_district_rainfall_baseline", True),
-        },
-        farm_id=payload.get("farm_id"),
-        stale_days=current_app.config["DATA_STALE_DAYS"],
-        save_history=True,
-    )
-    rec = out["recommendation"]
-    return jsonify(
-        {
-            "recommendation_id": rec.id,
-            "data_completeness_pct": out["completeness"]["completeness_pct"],
-            "is_provisional": out["completeness"]["is_provisional"],
-            "missing_fields": out["completeness"]["missing_fields"],
-            "top_five": [
-                {
-                    "crop_name": r["crop"].crop_name,
-                    "final_score": r["final_score"],
-                    "soil_score": r["soil_score"],
-                    "season_score": r["season_score"],
-                    "water_score": r["water_score"],
-                    "risk_score": r["risk_score"],
-                    "suitability_label": r["suitability_label"],
-                    "risk_category": r["risk_category"],
-                }
-                for r in out["top_five"]
-            ],
-        }
-    ), 201
+    farm_id = payload.get("farm_id")
+    if farm_id is not None and farm_id != "":
+        try:
+            farm_id = int(farm_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid farm_id"}), 400
+        farm = Farm.query.filter_by(id=farm_id, user_id=g.user.id).first()
+        if not farm:
+            return jsonify({"error": "Farm not found"}), 404
+    else:
+        farm_id = None
+
+    try:
+        out = run_crop_recommendation(
+            user_id=g.user.id,
+            farm_inputs={
+                "state": payload.get("state", "Karnataka"),
+                "district": payload["district"],
+                "taluk": payload.get("taluk"),
+                "season": payload["season"],
+                "soil_type": payload.get("soil_type") or None,
+                "soil_ph": parse_optional_float(payload.get("soil_ph")),
+                "nitrogen": parse_optional_float(payload.get("nitrogen")),
+                "phosphorus": parse_optional_float(payload.get("phosphorus")),
+                "potassium": parse_optional_float(payload.get("potassium")),
+                "water_availability": payload.get("water_availability") or None,
+                "expected_rainfall_mm": parse_optional_float(payload.get("expected_rainfall_mm")),
+                "use_district_rainfall_baseline": payload.get("use_district_rainfall_baseline", True),
+            },
+            farm_id=farm_id,
+            stale_days=current_app.config["DATA_STALE_DAYS"],
+            save_history=True,
+        )
+        rec = out["recommendation"]
+        return jsonify(
+            {
+                "recommendation_id": rec.id,
+                "data_completeness_pct": out["completeness"]["completeness_pct"],
+                "is_provisional": out["completeness"]["is_provisional"],
+                "missing_fields": out["completeness"]["missing_fields"],
+                "top_five": [
+                    {
+                        "crop_name": r["crop"].crop_name,
+                        "final_score": r["final_score"],
+                        "soil_score": r["soil_score"],
+                        "season_score": r["season_score"],
+                        "water_score": r["water_score"],
+                        "risk_score": r["risk_score"],
+                        "suitability_label": r["suitability_label"],
+                        "risk_category": r["risk_category"],
+                    }
+                    for r in out["top_five"]
+                ],
+            }
+        ), 201
+    except Exception as exc:
+        current_app.logger.exception("Failed to create recommendation")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to generate recommendation: {exc}"}), 500
 
 
 # =========================================================
@@ -2150,12 +2230,17 @@ def admin_toggle_community_post(post_id: int):
 
 @main_bp.route("/api/voice-query", methods=["POST"])
 def api_voice_query():
-    payload = request.get_json(silent=True) or {}
-    text = (payload.get("query") or "").strip()
-    lang = payload.get("lang") or session.get("lang", "en")
-    if not text:
-        return jsonify({"error": "Empty voice query"}), 400
-    districts_list = load_karnataka_districts()
-    crops_list = Crop.query.all()
-    res = answer_voice_query(text, lang=lang, districts_list=districts_list, crops_list=crops_list)
-    return jsonify(res)
+    try:
+        payload = request.get_json(silent=True) or {}
+        text = (payload.get("query") or "").strip()
+        lang = payload.get("lang") or session.get("lang", "en")
+        if not text:
+            return jsonify({"error": "Empty voice query"}), 400
+        districts_list = load_karnataka_districts()
+        crops_list = Crop.query.all()
+        res = answer_voice_query(text, lang=lang, districts_list=districts_list, crops_list=crops_list)
+        return jsonify(res)
+    except Exception as exc:
+        current_app.logger.exception("Voice query failed")
+        db.session.rollback()
+        return jsonify({"error": f"Voice query failed: {exc}"}), 500

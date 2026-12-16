@@ -2,6 +2,7 @@ import os
 from datetime import date
 from typing import Optional
 import pandas as pd
+from sqlalchemy.exc import IntegrityError
 
 from backend.models import (
     db,
@@ -289,4 +290,7 @@ def seed_initial_data(datasets_folder: str, app_config: Optional[dict] = None) -
             )
             admin_user.set_password(admin_pw)
             db.session.add(admin_user)
-            db.session.commit()
+            try:
+                db.session.commit()
+            except IntegrityError:
+                db.session.rollback()

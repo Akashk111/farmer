@@ -1,8 +1,9 @@
 import os
 from typing import Optional
 import click
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import inspect, text
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config_by_name
@@ -12,62 +13,127 @@ from backend.routes import main_bp
 from backend.seed import seed_initial_data
 
 csrf = CSRFProtect()
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+
+def _ensure_writable_dirs(app: Flask) -> None:
+    """Create upload and local SQLite directories without crashing on read-only serverless filesystems."""
+    upload_dir = app.config["UPLOAD_FOLDER"]
+    try:
+        os.makedirs(upload_dir, exist_ok=True)
+        os.makedirs(os.path.join(upload_dir, "disease"), exist_ok=True)
+        os.makedirs(os.path.join(upload_dir, "community"), exist_ok=True)
+    except OSError:
+        fallback_upload = "/tmp/uploads"
+        app.config["UPLOAD_FOLDER"] = fallback_upload
+        os.makedirs(fallback_upload, exist_ok=True)
+        os.makedirs(os.path.join(fallback_upload, "disease"), exist_ok=True)
+        os.makedirs(os.path.join(fallback_upload, "community"), exist_ok=True)
+
+    db_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+    if "instance" in db_uri and not app.config.get("IS_VERCEL"):
+        try:
+            os.makedirs(os.path.join(BASE_DIR, "instance"), exist_ok=True)
+        except OSError:
+            app.logger.warning("Could not create local instance directory; continuing with configured DB URI.")
+
+
+def ensure_db_initialized(app: Flask) -> None:
+    """Idempotently create tables, apply lightweight migrations, and seed reference datasets."""
+    if app.extensions.get("db_initialized"):
+        return
+    with app.app_context():
+        db.create_all()
+        # Safe lightweight column migration for existing SQLite/Postgres databases
+        insp = inspect(db.engine)
+        if insp.has_table("crops"):
+            crop_cols = {c["name"] for c in insp.get_columns("crops")}
+            if "estimated_cost_per_acre_inr" not in crop_cols:
+                db.session.execute(text("ALTER TABLE crops ADD COLUMN estimated_cost_per_acre_inr FLOAT"))
+                db.session.commit()
+        if insp.has_table("recommendations"):
+            rec_cols = {c["name"] for c in insp.get_columns("recommendations")}
+            if "land_size" not in rec_cols:
+                db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_size FLOAT"))
+                db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_unit VARCHAR(20)"))
+                db.session.commit()
+        seed_initial_data(app.config["DATASETS_FOLDER"], app.config)
+        app.extensions["db_initialized"] = True
+
+
+def _render_error_response(app: Flask, code: int, title: str, message: str):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": message, "code": code}), code
+    try:
+        return render_template("error.html", code=code, title=title, message=message), code
+    except Exception:
+        app.logger.exception("Error while rendering error.html for status %s", code)
+        return (
+            f"<html><body><h1>{code} - {title}</h1><p>{message}</p></body></html>",
+            code,
+            {"Content-Type": "text/html; charset=utf-8"},
+        )
 
 
 def create_app(config_name: Optional[str] = None) -> Flask:
-    env_name = config_name or os.environ.get("FLASK_ENV", "development")
+    env_name = (
+        config_name
+        or os.environ.get("FLASK_ENV")
+        or ("production" if os.environ.get("VERCEL_ENV") == "production" else "development")
+    )
     cfg_cls = config_by_name.get(env_name, config_by_name["development"])
 
     app = Flask(
         __name__,
-        template_folder=os.path.join("frontend", "templates"),
-        static_folder=os.path.join("frontend", "static"),
+        template_folder=os.path.join(BASE_DIR, "frontend", "templates"),
+        static_folder=os.path.join(BASE_DIR, "frontend", "static"),
     )
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     app.config.from_object(cfg_cls)
 
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], "disease"), exist_ok=True)
-    os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], "community"), exist_ok=True)
-    os.makedirs(os.path.join(os.path.dirname(__file__), "instance"), exist_ok=True)
+    _ensure_writable_dirs(app)
 
     db.init_app(app)
     csrf.init_app(app)
+
+    @app.before_request
+    def _ensure_ready():
+        if not app.extensions.get("db_initialized"):
+            ensure_db_initialized(app)
 
     app.before_request(load_logged_in_user)
     app.register_blueprint(main_bp)
 
     @app.errorhandler(403)
     def forbidden(err):
-        return render_template("error.html", code=403, title="Access Denied", message="You do not have permission to access this resource."), 403
+        return _render_error_response(app, 403, "Access Denied", "You do not have permission to access this resource.")
 
     @app.errorhandler(404)
     def not_found(err):
-        return render_template("error.html", code=404, title="Page Not Found", message="The requested page or record could not be found."), 404
+        return _render_error_response(app, 404, "Page Not Found", "The requested page or record could not be found.")
 
     @app.errorhandler(413)
     def too_large(err):
-        return render_template("error.html", code=413, title="File Too Large", message="Uploaded file exceeds the 5 MB limit."), 413
+        return _render_error_response(app, 413, "File Too Large", "Uploaded file exceeds the 5 MB limit.")
 
     @app.errorhandler(500)
     def server_error(err):
-        return render_template("error.html", code=500, title="Server Error", message="An unexpected server error occurred."), 500
+        app.logger.exception("Unhandled server error on %s", request.path)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return _render_error_response(app, 500, "Server Error", "An unexpected server error occurred.")
 
-    with app.app_context():
-        db.create_all()
-        # Safe lightweight column migration for existing SQLite databases
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        crop_cols = {c["name"] for c in insp.get_columns("crops")}
-        if "estimated_cost_per_acre_inr" not in crop_cols:
-            db.session.execute(text("ALTER TABLE crops ADD COLUMN estimated_cost_per_acre_inr FLOAT"))
-            db.session.commit()
-        rec_cols = {c["name"] for c in insp.get_columns("recommendations")}
-        if "land_size" not in rec_cols:
-            db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_size FLOAT"))
-            db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_unit VARCHAR(20)"))
-            db.session.commit()
-        seed_initial_data(app.config["DATASETS_FOLDER"], app.config)
+    try:
+        ensure_db_initialized(app)
+    except Exception:
+        app.logger.exception("Deferred DB initialization failed during app startup; will retry on first request.")
+        try:
+            with app.app_context():
+                db.session.rollback()
+        except Exception:
+            pass
 
     @app.cli.command("init-db")
     def init_db_cmd():

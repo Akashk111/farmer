@@ -1,13 +1,18 @@
 from functools import wraps
 from flask import session, redirect, url_for, flash, request, jsonify, g, abort
-from backend.models import User
+from sqlalchemy.exc import SQLAlchemyError
+from backend.models import db, User
 
 
 def get_current_user():
     uid = session.get("user_id")
     if not uid:
         return None
-    return User.query.get(uid)
+    try:
+        return db.session.get(User, uid)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return None
 
 
 def load_logged_in_user():

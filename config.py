@@ -1,3 +1,4 @@
+import hashlib
 import os
 import secrets
 from datetime import timedelta
@@ -6,17 +7,48 @@ from dotenv import load_dotenv
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
 _raw_db_url = os.environ.get("DATABASE_URL", "").strip()
 if _raw_db_url.startswith("postgres://"):
     _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+
+if IS_VERCEL and (
+    not _raw_db_url
+    or (_raw_db_url.startswith("sqlite:///") and not _raw_db_url.startswith("sqlite:////tmp"))
+):
+    _default_db_uri = "sqlite:////tmp/crop_planner.db"
+else:
+    _default_db_uri = _raw_db_url or f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'crop_planner.db')}"
+
+
+def _resolve_secret_key() -> str:
+    env_key = os.environ.get("SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+    if IS_VERCEL:
+        # Stable fallback across serverless cold starts when SECRET_KEY is not yet configured in Vercel
+        seed_material = "|".join([
+            os.environ.get("VERCEL_PROJECT_ID", ""),
+            os.environ.get("VERCEL_URL", ""),
+            os.environ.get("VERCEL_GIT_COMMIT_SHA", "crop-choice-planner"),
+        ])
+        return hashlib.sha256(seed_material.encode("utf-8")).hexdigest()
+    return secrets.token_hex(32)
 
 
 class Config:
     """Base application configuration."""
 
-    SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-    SQLALCHEMY_DATABASE_URI = _raw_db_url or f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'crop_planner.db')}"
+    IS_VERCEL = IS_VERCEL
+    SECRET_KEY = _resolve_secret_key()
+    SQLALCHEMY_DATABASE_URI = _default_db_uri
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"pool_pre_ping": True, "pool_recycle": 300}
+        if _default_db_uri.startswith("postgresql")
+        else {}
+    )
 
     # Session & Cookie Security
     SESSION_COOKIE_HTTPONLY = True
@@ -28,8 +60,8 @@ class Config:
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600
 
-    # File Upload Constraints
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+    # File Upload Constraints (Vercel only allows writes in /tmp)
+    UPLOAD_FOLDER = "/tmp/uploads" if IS_VERCEL else os.path.join(BASE_DIR, "uploads")
     DATASETS_FOLDER = os.path.join(BASE_DIR, "datasets")
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB max upload
     ALLOWED_UPLOAD_EXTENSIONS = {"csv"}
@@ -64,7 +96,7 @@ class TestingConfig(Config):
 
 class ProductionConfig(Config):
     DEBUG = False
-    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true"
 
 
 config_by_name = {
