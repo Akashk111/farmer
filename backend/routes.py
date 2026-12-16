@@ -64,7 +64,7 @@ from backend.recommendation import (
 from backend.uncertainty import compute_coefficient_of_variation, check_dataset_staleness
 from backend.report_generator import build_recommendation_pdf, build_soil_health_pdf
 from backend.i18n import get_translator
-from backend.live_weather import get_live_district_weather
+from backend.live_weather import get_live_district_weather, fetch_historical_year_rainfall
 from backend.live_market import fetch_live_agmarknet_prices, sync_live_market_prices_to_db
 from backend.media_registry import (
     load_media_credits,
@@ -978,33 +978,164 @@ def crop_details(crop_id: int):
 # 10. WEATHER & RAINFALL MODULE
 # =========================================================
 
-@main_bp.route("/weather")
-def weather():
-    cfg = load_app_config_json()
-    districts = sorted(
-        set(list(cfg.get("districts", {}).keys()) + [r[0] for r in db.session.query(RainfallData.district).distinct().all()])
-    )
-    selected_district = (request.args.get("district") or "Dakshina Kannada").strip()
-    rows = (
+def _build_weather_payload(selected_district: str, selected_year: Optional[int] = None) -> dict:
+    """Build complete historical (2021-2025) & current live year (2026+) weather & rainfall context."""
+    current_year = date.today().year
+    available_years = list(range(current_year, 2020, -1))
+    if selected_year not in available_years:
+        selected_year = current_year
+
+    is_current_year = selected_year == current_year
+
+    all_district_rows = (
         RainfallData.query.filter_by(district=selected_district)
         .order_by(RainfallData.year.desc(), RainfallData.month.asc())
         .all()
     )
+    # Build IMD normal lookup per month from existing DB records for this district
+    normal_by_month: dict[int, float] = {}
+    for r in all_district_rows:
+        if 1 <= r.month <= 12 and r.normal_rainfall_mm is not None and r.month not in normal_by_month:
+            normal_by_month[r.month] = float(r.normal_rainfall_mm)
 
-    years = sorted({r.year for r in rows}, reverse=True)
-    selected_year = request.args.get("year", type=int) or (years[0] if years else None)
-    year_rows = [r for r in rows if r.year == selected_year] if selected_year else []
+    year_rows_db = [r for r in all_district_rows if r.year == selected_year]
+    archive_data = None
+
+    # For current live year -> always try live YTD observations from Open-Meteo Archive
+    # For historical years (e.g. 2021-2025) -> use DB first, otherwise fetch & cache from Open-Meteo Archive
+    if is_current_year or not year_rows_db:
+        archive_data = fetch_historical_year_rainfall(
+            selected_district,
+            selected_year,
+            current_app.config["DATASETS_FOLDER"],
+            allow_network=_allow_live_network(),
+        )
+        if not is_current_year and archive_data.get("available") and archive_data.get("months"):
+            try:
+                for m_item in archive_data["months"]:
+                    m_num = int(m_item["month"])
+                    exists = RainfallData.query.filter_by(
+                        district=selected_district,
+                        year=selected_year,
+                        month=m_num,
+                    ).first()
+                    if not exists:
+                        db.session.add(
+                            RainfallData(
+                                district=selected_district,
+                                year=selected_year,
+                                month=m_num,
+                                season=m_item["season"],
+                                rainfall_mm=m_item.get("rainfall_mm"),
+                                normal_rainfall_mm=normal_by_month.get(m_num),
+                                rainy_days=m_item.get("rainy_days"),
+                                avg_temp_c=m_item.get("avg_temp_c"),
+                                data_source=archive_data["source"],
+                                last_updated=date.today(),
+                            )
+                        )
+                db.session.commit()
+                year_rows_db = (
+                    RainfallData.query.filter_by(district=selected_district, year=selected_year)
+                    .order_by(RainfallData.month.asc())
+                    .all()
+                )
+            except Exception:
+                current_app.logger.exception("Failed to cache historical rainfall archive to DB")
+                db.session.rollback()
 
     monthly_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    monthly_actual = [None] * 12
-    monthly_normal = [None] * 12
+    monthly_actual: list[Optional[float]] = [None] * 12
+    monthly_normal: list[Optional[float]] = [normal_by_month.get(m) for m in range(1, 13)]
     seasonal_totals = {"Kharif": 0.0, "Rabi": 0.0, "Summer": 0.0}
-    for r in year_rows:
-        if 1 <= r.month <= 12:
-            monthly_actual[r.month - 1] = r.rainfall_mm
-            monthly_normal[r.month - 1] = r.normal_rainfall_mm
-        if r.rainfall_mm is not None and r.season in seasonal_totals:
-            seasonal_totals[r.season] += float(r.rainfall_mm)
+    observation_rows: list[dict] = []
+
+    if is_current_year and archive_data and archive_data.get("available"):
+        for m_item in archive_data["months"]:
+            m_num = int(m_item["month"])
+            norm_val = normal_by_month.get(m_num)
+            if 1 <= m_num <= 12:
+                monthly_actual[m_num - 1] = m_item.get("rainfall_mm")
+                if norm_val is not None:
+                    monthly_normal[m_num - 1] = norm_val
+            if m_item.get("rainfall_mm") is not None and m_item["season"] in seasonal_totals:
+                seasonal_totals[m_item["season"]] += float(m_item["rainfall_mm"])
+            observation_rows.append({
+                "month": m_num,
+                "season": m_item["season"],
+                "rainfall_mm": m_item.get("rainfall_mm"),
+                "normal_rainfall_mm": norm_val,
+                "rainy_days": m_item.get("rainy_days"),
+                "avg_temp_c": m_item.get("avg_temp_c"),
+                "data_source": archive_data["source"],
+                "last_updated": archive_data.get("latest_observation_date") or date.today().isoformat(),
+            })
+    elif year_rows_db:
+        for r in year_rows_db:
+            if 1 <= r.month <= 12:
+                monthly_actual[r.month - 1] = r.rainfall_mm
+                if r.normal_rainfall_mm is not None:
+                    monthly_normal[r.month - 1] = r.normal_rainfall_mm
+            if r.rainfall_mm is not None and r.season in seasonal_totals:
+                seasonal_totals[r.season] += float(r.rainfall_mm)
+            observation_rows.append({
+                "month": r.month,
+                "season": r.season,
+                "rainfall_mm": r.rainfall_mm,
+                "normal_rainfall_mm": r.normal_rainfall_mm,
+                "rainy_days": r.rainy_days,
+                "avg_temp_c": r.avg_temp_c,
+                "data_source": r.data_source,
+                "last_updated": r.last_updated.isoformat() if r.last_updated else None,
+            })
+    elif archive_data and archive_data.get("available"):
+        for m_item in archive_data["months"]:
+            m_num = int(m_item["month"])
+            norm_val = normal_by_month.get(m_num)
+            if 1 <= m_num <= 12:
+                monthly_actual[m_num - 1] = m_item.get("rainfall_mm")
+            if m_item.get("rainfall_mm") is not None and m_item["season"] in seasonal_totals:
+                seasonal_totals[m_item["season"]] += float(m_item["rainfall_mm"])
+            observation_rows.append({
+                "month": m_num,
+                "season": m_item["season"],
+                "rainfall_mm": m_item.get("rainfall_mm"),
+                "normal_rainfall_mm": norm_val,
+                "rainy_days": m_item.get("rainy_days"),
+                "avg_temp_c": m_item.get("avg_temp_c"),
+                "data_source": archive_data["source"],
+                "last_updated": archive_data.get("latest_observation_date") or date.today().isoformat(),
+            })
+
+    year_stats = None
+    if observation_rows:
+        rain_vals = [float(r["rainfall_mm"]) for r in observation_rows if r.get("rainfall_mm") is not None]
+        norm_vals = [float(r["normal_rainfall_mm"]) for r in observation_rows if r.get("normal_rainfall_mm") is not None]
+        rd_vals = [int(r["rainy_days"]) for r in observation_rows if r.get("rainy_days") is not None]
+        temp_vals = [float(r["avg_temp_c"]) for r in observation_rows if r.get("avg_temp_c") is not None]
+        total_rain = round(sum(rain_vals), 1) if rain_vals else None
+        total_norm = round(sum(norm_vals), 1) if norm_vals else None
+        departure_pct = (
+            round(((total_rain - total_norm) / total_norm) * 100.0, 1)
+            if total_rain is not None and total_norm and total_norm > 0
+            else None
+        )
+        year_stats = {
+            "year": selected_year,
+            "is_ytd": is_current_year,
+            "total_rainfall_mm": total_rain,
+            "total_normal_mm": total_norm,
+            "departure_pct": departure_pct,
+            "total_rainy_days": sum(rd_vals) if rd_vals else None,
+            "avg_temp_c": round(sum(temp_vals) / len(temp_vals), 1) if temp_vals else None,
+            "months_recorded": len(observation_rows),
+            "latest_observation_date": (
+                archive_data.get("latest_observation_date")
+                if archive_data and archive_data.get("available")
+                else observation_rows[-1].get("last_updated")
+            ),
+            "data_source": observation_rows[0]["data_source"],
+        }
 
     rf_summary = get_district_rainfall_summary(selected_district)
     live_weather = get_live_district_weather(
@@ -1057,22 +1188,59 @@ def weather():
     else:
         farming_tips.append("Connect to live forecast or inspect seasonal IMD rainfall normals below before scheduling sowing.")
 
+    return {
+        "current_year": current_year,
+        "years": available_years,
+        "selected_year": selected_year,
+        "is_current_year": is_current_year,
+        "rows": observation_rows,
+        "monthly_labels": monthly_labels,
+        "monthly_actual": monthly_actual,
+        "monthly_normal": monthly_normal,
+        "seasonal_totals": seasonal_totals,
+        "year_stats": year_stats,
+        "archive_error": archive_data.get("error") if (archive_data and not archive_data.get("available")) else None,
+        "rf_summary": rf_summary,
+        "live_weather": live_weather,
+        "weather_alerts": weather_alerts,
+        "farming_tips": farming_tips,
+    }
+
+
+@main_bp.route("/weather")
+def weather():
+    cfg = load_app_config_json()
+    k_districts = [d["name"] for d in load_karnataka_districts()]
+    districts = sorted(
+        set(list(cfg.get("districts", {}).keys()) + k_districts + [r[0] for r in db.session.query(RainfallData.district).distinct().all()])
+    )
+    selected_district = (request.args.get("district") or "Dakshina Kannada").strip()
+    if selected_district not in districts and districts:
+        selected_district = "Dakshina Kannada" if "Dakshina Kannada" in districts else districts[0]
+
+    selected_year = request.args.get("year", type=int)
+    ctx = _build_weather_payload(selected_district, selected_year)
+
     return render_template(
         "weather.html",
         districts=districts,
         selected_district=selected_district,
-        years=years,
-        selected_year=selected_year,
-        rows=year_rows,
-        monthly_labels=monthly_labels,
-        monthly_actual=monthly_actual,
-        monthly_normal=monthly_normal,
-        seasonal_totals=seasonal_totals,
-        rf_summary=rf_summary,
-        live_weather=live_weather,
-        weather_alerts=weather_alerts,
-        farming_tips=farming_tips,
-        live_api_configured=bool(live_weather.get("available")),
+        current_year=ctx["current_year"],
+        years=ctx["years"],
+        selected_year=ctx["selected_year"],
+        is_current_year=ctx["is_current_year"],
+        rows=ctx["rows"],
+        monthly_labels=ctx["monthly_labels"],
+        monthly_actual=ctx["monthly_actual"],
+        monthly_normal=ctx["monthly_normal"],
+        seasonal_totals=ctx["seasonal_totals"],
+        year_stats=ctx["year_stats"],
+        archive_error=ctx["archive_error"],
+        rf_summary=ctx["rf_summary"],
+        live_weather=ctx["live_weather"],
+        weather_alerts=ctx["weather_alerts"],
+        farming_tips=ctx["farming_tips"],
+        live_api_configured=bool(ctx["live_weather"].get("available")),
     )
 
 
@@ -1735,30 +1903,22 @@ def api_crops():
 @main_bp.route("/api/weather")
 def api_weather():
     try:
-        district = request.args.get("district", "Dakshina Kannada")
-        rows = RainfallData.query.filter_by(district=district).order_by(RainfallData.year.desc(), RainfallData.month.asc()).all()
-        live_weather = get_live_district_weather(
-            district,
-            current_app.config["DATASETS_FOLDER"],
-            openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
-            allow_network=_allow_live_network(),
-        )
+        district = (request.args.get("district") or "Dakshina Kannada").strip()
+        year = request.args.get("year", type=int)
+        ctx = _build_weather_payload(district, year)
+        live_weather = ctx["live_weather"]
         return jsonify(
             {
                 "district": district,
+                "current_year": ctx["current_year"],
+                "selected_year": ctx["selected_year"],
+                "is_current_year": ctx["is_current_year"],
+                "available_years": ctx["years"],
                 "live_weather": live_weather,
+                "year_stats": ctx["year_stats"],
+                "archive_error": ctx["archive_error"],
                 "source_status": live_weather["provider"] if live_weather.get("available") else "Demonstration Dataset (IMD Normals Reference)",
-                "records": [
-                    {
-                        "year": r.year,
-                        "month": r.month,
-                        "season": r.season,
-                        "rainfall_mm": r.rainfall_mm,
-                        "normal_rainfall_mm": r.normal_rainfall_mm,
-                        "avg_temp_c": r.avg_temp_c,
-                    }
-                    for r in rows
-                ],
+                "records": ctx["rows"],
             }
         )
     except Exception as exc:

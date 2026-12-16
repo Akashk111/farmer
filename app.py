@@ -86,7 +86,7 @@ def _render_error_response(app: Flask, code: int, title: str, message: str):
         )
 
 
-def create_app(config_name: Optional[str] = None) -> Flask:
+def create_app(config_name: Optional[str] = None, app: Optional[Flask] = None) -> Flask:
     env_name = (
         config_name
         or os.environ.get("FLASK_ENV")
@@ -94,11 +94,12 @@ def create_app(config_name: Optional[str] = None) -> Flask:
     )
     cfg_cls = config_by_name.get(env_name, config_by_name["development"])
 
-    app = Flask(
-        __name__,
-        template_folder=os.path.join(BASE_DIR, "frontend", "templates"),
-        static_folder=os.path.join(BASE_DIR, "frontend", "static"),
-    )
+    if app is None:
+        app = Flask(
+            __name__,
+            template_folder=os.path.join(BASE_DIR, "frontend", "templates"),
+            static_folder=os.path.join(BASE_DIR, "frontend", "static"),
+        )
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     app.config.from_object(cfg_cls)
 
@@ -179,7 +180,12 @@ def create_app(config_name: Optional[str] = None) -> Flask:
     return app
 
 
-app = create_app()
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "frontend", "templates"),
+    static_folder=os.path.join(BASE_DIR, "frontend", "static"),
+)
+create_app(app=app)
 
 
 if __name__ == "__main__":

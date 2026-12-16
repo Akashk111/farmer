@@ -13,13 +13,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 
 _WEATHER_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_ARCHIVE_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CENTROID_CACHE: dict[str, tuple[float, float]] = {}
-_CACHE_TTL_SECONDS = 900  # 15 minutes
+_CACHE_TTL_SECONDS = 300  # 5 minutes for live weather
+_ARCHIVE_TTL_SECONDS = 3600  # 1 hour for historical/YTD archive
 
 WMO_WEATHER_MAP: dict[int, tuple[str, str]] = {
     0: ("Clear Sky", "bi-sun-fill text-warning"),
@@ -225,4 +227,189 @@ def get_live_district_weather(
             "longitude": lng,
             "forecast_7d": [],
             "error": f"Live weather API temporarily unavailable ({type(exc).__name__}). Showing verified historical IMD normals below.",
+        }
+
+
+def _season_for_month(month: int) -> str:
+    if 6 <= month <= 9:
+        return "Kharif"
+    if month in (10, 11, 12, 1):
+        return "Rabi"
+    return "Summer"
+
+
+def fetch_historical_year_rainfall(
+    district_name: str,
+    year: int,
+    datasets_folder: str,
+    allow_network: bool = True,
+) -> dict[str, Any]:
+    """Fetch actual observed daily rainfall & temperature for a full historical year or current-year YTD.
+
+    Uses Open-Meteo Historical Weather Archive API (ERA5 observations, no API key needed).
+    Never fabricates observations when offline or when the upstream API is unreachable.
+    """
+    clean_name = (district_name or "Dakshina Kannada").strip()
+    if clean_name.lower() == "ramanagara":
+        clean_name = "Bengaluru South"
+
+    today = date.today()
+    current_year = today.year
+    if year > current_year or year < 1940:
+        return {
+            "available": False,
+            "district": clean_name,
+            "year": year,
+            "is_ytd": False,
+            "source": "Open-Meteo Historical Archive (ERA5)",
+            "months": [],
+            "ytd_total_mm": None,
+            "ytd_rainy_days": None,
+            "latest_observation_date": None,
+            "error": f"No observations exist for future or out-of-range year {year}.",
+        }
+
+    is_ytd = year == current_year
+    start_date = f"{year}-01-01"
+    # Archive API lags ~1-2 days behind today; use today as end_date (Open-Meteo clamps to latest available)
+    end_date = today.isoformat() if is_ytd else f"{year}-12-31"
+
+    cache_key = f"{clean_name.lower()}|{year}|{end_date}"
+    now = time.time()
+    cached = _ARCHIVE_CACHE.get(cache_key)
+    if cached and (now - cached[0]) < _ARCHIVE_TTL_SECONDS:
+        return cached[1]
+
+    centroids = load_district_centroids(datasets_folder)
+    coords = centroids.get(clean_name) or centroids.get("Dakshina Kannada") or (12.9141, 74.8560)
+    lat, lng = coords
+
+    if not allow_network:
+        return {
+            "available": False,
+            "district": clean_name,
+            "year": year,
+            "is_ytd": is_ytd,
+            "source": "Open-Meteo Historical Archive (ERA5)",
+            "months": [],
+            "ytd_total_mm": None,
+            "ytd_rainy_days": None,
+            "latest_observation_date": None,
+            "error": "Live/archive external weather requests are disabled in test mode.",
+        }
+
+    params = urllib.parse.urlencode(
+        {
+            "latitude": f"{lat:.4f}",
+            "longitude": f"{lng:.4f}",
+            "start_date": start_date,
+            "end_date": end_date,
+            "daily": "precipitation_sum,temperature_2m_mean",
+            "timezone": "Asia/Kolkata",
+        }
+    )
+    url = f"https://archive-api.open-meteo.com/v1/archive?{params}"
+    try:
+        raw = _http_get_json(url, timeout=8.0)
+        daily = raw.get("daily") or {}
+        dates = daily.get("time") or []
+        precips = daily.get("precipitation_sum") or []
+        temps = daily.get("temperature_2m_mean") or []
+
+        by_month: dict[int, dict[str, Any]] = {}
+        latest_obs_date: Optional[str] = None
+        ytd_total = 0.0
+        ytd_rainy = 0
+        obs_count = 0
+
+        for i, d_str in enumerate(dates):
+            p_val = precips[i] if i < len(precips) else None
+            t_val = temps[i] if i < len(temps) else None
+            if p_val is None and t_val is None:
+                continue
+            try:
+                dt = datetime.strptime(d_str, "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            latest_obs_date = d_str
+            obs_count += 1
+            m_bucket = by_month.setdefault(
+                dt.month,
+                {
+                    "month": dt.month,
+                    "season": _season_for_month(dt.month),
+                    "rain_sum": 0.0,
+                    "rain_days": 0,
+                    "temp_sum": 0.0,
+                    "temp_count": 0,
+                    "has_rain": False,
+                },
+            )
+            if p_val is not None:
+                p_num = float(p_val)
+                m_bucket["rain_sum"] += p_num
+                m_bucket["has_rain"] = True
+                ytd_total += p_num
+                if p_num >= 2.5:
+                    m_bucket["rain_days"] += 1
+                    ytd_rainy += 1
+            if t_val is not None:
+                m_bucket["temp_sum"] += float(t_val)
+                m_bucket["temp_count"] += 1
+
+        if obs_count == 0:
+            return {
+                "available": False,
+                "district": clean_name,
+                "year": year,
+                "is_ytd": is_ytd,
+                "source": "Open-Meteo Historical Archive (ERA5)",
+                "months": [],
+                "ytd_total_mm": None,
+                "ytd_rainy_days": None,
+                "latest_observation_date": None,
+                "error": f"No observed rainfall records were returned for {clean_name} in {year}.",
+            }
+
+        months_out: list[dict[str, Any]] = []
+        for m in sorted(by_month.keys()):
+            b = by_month[m]
+            months_out.append(
+                {
+                    "month": m,
+                    "season": b["season"],
+                    "rainfall_mm": round(b["rain_sum"], 1) if b["has_rain"] else None,
+                    "rainy_days": b["rain_days"] if b["has_rain"] else None,
+                    "avg_temp_c": round(b["temp_sum"] / b["temp_count"], 1) if b["temp_count"] > 0 else None,
+                }
+            )
+
+        payload = {
+            "available": True,
+            "district": clean_name,
+            "year": year,
+            "is_ytd": is_ytd,
+            "source": "Open-Meteo Historical Archive (ERA5 Observations)",
+            "fetched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            "months": months_out,
+            "ytd_total_mm": round(ytd_total, 1),
+            "ytd_rainy_days": ytd_rainy,
+            "observation_days": obs_count,
+            "latest_observation_date": latest_obs_date,
+            "error": None,
+        }
+        _ARCHIVE_CACHE[cache_key] = (now, payload)
+        return payload
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+        return {
+            "available": False,
+            "district": clean_name,
+            "year": year,
+            "is_ytd": is_ytd,
+            "source": "Open-Meteo Historical Archive (ERA5)",
+            "months": [],
+            "ytd_total_mm": None,
+            "ytd_rainy_days": None,
+            "latest_observation_date": None,
+            "error": f"Historical weather archive unavailable ({type(exc).__name__}).",
         }
