@@ -57,6 +57,17 @@ def ensure_db_initialized(app: Flask) -> None:
                 db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_size FLOAT"))
                 db.session.execute(text("ALTER TABLE recommendations ADD COLUMN land_unit VARCHAR(20)"))
                 db.session.commit()
+        if insp.has_table("market_prices"):
+            mkt_cols = {c["name"] for c in insp.get_columns("market_prices")}
+            if "state" not in mkt_cols:
+                db.session.execute(text("ALTER TABLE market_prices ADD COLUMN state VARCHAR(80) NOT NULL DEFAULT 'Karnataka'"))
+                db.session.commit()
+            if "variety" not in mkt_cols:
+                db.session.execute(text("ALTER TABLE market_prices ADD COLUMN variety VARCHAR(80)"))
+                db.session.commit()
+            if "is_live" not in mkt_cols:
+                db.session.execute(text("ALTER TABLE market_prices ADD COLUMN is_live BOOLEAN NOT NULL DEFAULT 0"))
+                db.session.commit()
         seed_initial_data(app.config["DATASETS_FOLDER"], app.config)
         app.extensions["db_initialized"] = True
 

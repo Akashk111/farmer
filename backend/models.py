@@ -163,14 +163,17 @@ class MarketPrice(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     crop_name = db.Column(db.String(100), nullable=False, index=True)
+    variety = db.Column(db.String(80), nullable=True)
     market_name = db.Column(db.String(120), nullable=False, index=True)
     district = db.Column(db.String(80), nullable=False, index=True)
+    state = db.Column(db.String(80), nullable=False, default="Karnataka", index=True)
     recorded_date = db.Column(db.Date, nullable=False, index=True)
     min_price_inr_qtl = db.Column(db.Float, nullable=True)
     max_price_inr_qtl = db.Column(db.Float, nullable=True)
     modal_price_inr_qtl = db.Column(db.Float, nullable=True)
     unit = db.Column(db.String(40), nullable=False, default="INR/Quintal")
     data_source = db.Column(db.String(200), nullable=False)
+    is_live = db.Column(db.Boolean, nullable=False, default=False)
 
 
 class Recommendation(db.Model):

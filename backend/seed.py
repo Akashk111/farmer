@@ -122,19 +122,46 @@ def ingest_dataframe(dataset_type: str, df: pd.DataFrame) -> int:
 
     elif dataset_type == "market":
         for _, row in df.iterrows():
-            entry = MarketPrice(
-                crop_name=str(row["crop_name"]).strip(),
-                market_name=str(row["market_name"]).strip(),
-                district=str(row["district"]).strip(),
-                recorded_date=parse_optional_date(row.get("recorded_date"), default=date.today()),
-                min_price_inr_qtl=parse_optional_float(row.get("min_price_inr_qtl")),
-                max_price_inr_qtl=parse_optional_float(row.get("max_price_inr_qtl")),
-                modal_price_inr_qtl=parse_optional_float(row.get("modal_price_inr_qtl")),
-                unit=str(row["unit"]).strip(),
-                data_source=str(row["data_source"]).strip(),
-            )
-            db.session.add(entry)
-            count += 1
+            c_name = str(row["crop_name"]).strip()
+            m_name = str(row["market_name"]).strip()
+            rec_dt = parse_optional_date(row.get("recorded_date"), default=date.today())
+            existing = MarketPrice.query.filter_by(
+                crop_name=c_name,
+                market_name=m_name,
+                recorded_date=rec_dt,
+            ).first()
+            if existing:
+                existing.district = str(row["district"]).strip()
+                existing.state = (
+                    str(row["state"]).strip()
+                    if "state" in row and not pd.isna(row["state"])
+                    else (existing.state or "Karnataka")
+                )
+                existing.min_price_inr_qtl = parse_optional_float(row.get("min_price_inr_qtl"))
+                existing.max_price_inr_qtl = parse_optional_float(row.get("max_price_inr_qtl"))
+                existing.modal_price_inr_qtl = parse_optional_float(row.get("modal_price_inr_qtl"))
+                existing.unit = str(row["unit"]).strip()
+                existing.data_source = str(row["data_source"]).strip()
+            else:
+                entry = MarketPrice(
+                    crop_name=c_name,
+                    market_name=m_name,
+                    district=str(row["district"]).strip(),
+                    state=(
+                        str(row["state"]).strip()
+                        if "state" in row and not pd.isna(row["state"])
+                        else "Karnataka"
+                    ),
+                    recorded_date=rec_dt,
+                    min_price_inr_qtl=parse_optional_float(row.get("min_price_inr_qtl")),
+                    max_price_inr_qtl=parse_optional_float(row.get("max_price_inr_qtl")),
+                    modal_price_inr_qtl=parse_optional_float(row.get("modal_price_inr_qtl")),
+                    unit=str(row["unit"]).strip(),
+                    data_source=str(row["data_source"]).strip(),
+                    is_live=False,
+                )
+                db.session.add(entry)
+                count += 1
 
     db.session.commit()
     return count

@@ -65,7 +65,7 @@ from backend.uncertainty import compute_coefficient_of_variation, check_dataset_
 from backend.report_generator import build_recommendation_pdf, build_soil_health_pdf
 from backend.i18n import get_translator
 from backend.live_weather import get_live_district_weather
-from backend.live_market import fetch_live_agmarknet_prices
+from backend.live_market import fetch_live_agmarknet_prices, sync_live_market_prices_to_db
 from backend.media_registry import (
     load_media_credits,
     resolve_crop_image,
@@ -1080,35 +1080,51 @@ def weather():
 # 11. MARKET PRICE ANALYSIS MODULE
 # =========================================================
 
-@main_bp.route("/market")
-def market():
-    all_crops = [c.crop_name for c in Crop.query.order_by(Crop.crop_name.asc()).all()]
-    all_markets = sorted(
-        {r[0] for r in db.session.query(MarketPrice.market_name).distinct().all()}
-    )
-
-    selected_crop = (request.args.get("crop") or "").strip()
-    selected_market = (request.args.get("market") or "").strip()
-
+def _build_market_analysis(
+    selected_crop: str = "",
+    selected_market: str = "",
+    selected_district: str = "",
+    selected_state: str = "Karnataka",
+    force_refresh: bool = False,
+    live_limit: int = 30,
+) -> dict:
+    """Fetch live AGMARKNET prices (if configured), sync to DB, and compute historical/comparison analytics."""
     live_market = fetch_live_agmarknet_prices(
         current_app.config.get("DATA_GOV_IN_API_KEY", ""),
         crop_filter=selected_crop,
         market_filter=selected_market,
+        district_filter=selected_district,
+        state_filter=selected_state,
+        limit=live_limit,
         allow_network=_allow_live_network(),
+        force_refresh=force_refresh,
     )
+
+    if live_market.get("available") and live_market.get("records"):
+        try:
+            sync_live_market_prices_to_db(live_market["records"])
+        except Exception:
+            current_app.logger.exception("Failed to sync live market records to database")
+            db.session.rollback()
 
     query = MarketPrice.query
     if selected_crop:
         query = query.filter_by(crop_name=selected_crop)
     if selected_market:
         query = query.filter_by(market_name=selected_market)
+    if selected_district:
+        query = query.filter_by(district=selected_district)
+    if selected_state and selected_state.lower() != "all":
+        query = query.filter_by(state=selected_state)
 
     records = query.order_by(MarketPrice.recorded_date.asc()).all()
 
-    # Cross-APMC comparison rows for selected crop (or overall top markets)
+    # Cross-APMC comparison rows for selected crop/district (or overall top markets)
     cmp_query = MarketPrice.query
     if selected_crop:
         cmp_query = cmp_query.filter_by(crop_name=selected_crop)
+    if selected_district:
+        cmp_query = cmp_query.filter_by(district=selected_district)
     cmp_rows = cmp_query.order_by(MarketPrice.recorded_date.desc()).all()
     apmc_map: dict[str, dict] = {}
     for m in cmp_rows:
@@ -1118,14 +1134,41 @@ def market():
                 "crop_name": m.crop_name,
                 "market_name": m.market_name,
                 "district": m.district,
+                "state": getattr(m, "state", "Karnataka"),
                 "latest_modal": m.modal_price_inr_qtl,
                 "min_price": m.min_price_inr_qtl,
                 "max_price": m.max_price_inr_qtl,
                 "unit": m.unit,
                 "latest_date": m.recorded_date,
                 "source": m.data_source,
+                "is_live": bool(getattr(m, "is_live", False)),
             }
-    apmc_comparison = list(apmc_map.values())[:10]
+    apmc_comparison = list(apmc_map.values())[:12]
+
+    # Crop-wise price trends across available records
+    trend_source_rows = records if records else MarketPrice.query.order_by(MarketPrice.recorded_date.asc()).all()
+    by_crop: dict[str, list[MarketPrice]] = {}
+    for r in trend_source_rows:
+        by_crop.setdefault(r.crop_name, []).append(r)
+
+    crop_trends: list[dict] = []
+    for c_name, c_rows in sorted(by_crop.items()):
+        c_modals = [float(x.modal_price_inr_qtl) for x in c_rows if x.modal_price_inr_qtl is not None]
+        if not c_modals:
+            continue
+        pct = ((c_modals[-1] - c_modals[0]) / max(c_modals[0], 1.0)) * 100.0 if len(c_modals) >= 2 else 0.0
+        direction = "Upward" if pct > 3.0 else ("Downward" if pct < -3.0 else "Stable")
+        crop_trends.append({
+            "crop_name": c_name,
+            "latest_modal": c_modals[-1],
+            "min_price": min(float(x.min_price_inr_qtl) for x in c_rows if x.min_price_inr_qtl is not None) if any(x.min_price_inr_qtl is not None for x in c_rows) else None,
+            "max_price": max(float(x.max_price_inr_qtl) for x in c_rows if x.max_price_inr_qtl is not None) if any(x.max_price_inr_qtl is not None for x in c_rows) else None,
+            "pct_change": round(pct, 1),
+            "direction": direction,
+            "latest_date": c_rows[-1].recorded_date,
+            "records_count": len(c_rows),
+            "source": c_rows[-1].data_source,
+        })
 
     stats = None
     if records:
@@ -1152,18 +1195,67 @@ def market():
             "latest_date": records[-1].recorded_date,
             "unit": records[-1].unit,
             "source": records[-1].data_source,
+            "is_live": any(bool(getattr(r, "is_live", False)) for r in records),
+            "record_count": len(records),
         }
+
+    latest_row = MarketPrice.query.order_by(MarketPrice.recorded_date.desc()).first()
+    return {
+        "live_market": live_market,
+        "records": records,
+        "apmc_comparison": apmc_comparison,
+        "crop_trends": crop_trends,
+        "stats": stats,
+        "latest_available_date": latest_row.recorded_date if latest_row else None,
+    }
+
+
+@main_bp.route("/market")
+def market():
+    all_crops = sorted(
+        {c.crop_name for c in Crop.query.all()}
+        | {r[0] for r in db.session.query(MarketPrice.crop_name).distinct().all()}
+    )
+    all_markets = sorted(
+        {r[0] for r in db.session.query(MarketPrice.market_name).distinct().all()}
+    )
+    all_districts = sorted(
+        {r[0] for r in db.session.query(MarketPrice.district).distinct().all()}
+    )
+    crops_with_data = sorted(
+        {r[0] for r in db.session.query(MarketPrice.crop_name).distinct().all()}
+    )
+
+    selected_crop = (request.args.get("crop") or "").strip()
+    selected_market = (request.args.get("market") or "").strip()
+    selected_district = (request.args.get("district") or "").strip()
+    selected_state = (request.args.get("state") or "Karnataka").strip() or "Karnataka"
+    force_refresh = request.args.get("refresh") in ("1", "true", "yes")
+
+    analysis = _build_market_analysis(
+        selected_crop=selected_crop,
+        selected_market=selected_market,
+        selected_district=selected_district,
+        selected_state=selected_state,
+        force_refresh=force_refresh,
+    )
 
     return render_template(
         "market.html",
         crops=all_crops,
+        crops_with_data=crops_with_data,
         markets=all_markets,
+        districts=all_districts,
         selected_crop=selected_crop,
         selected_market=selected_market,
-        records=records,
-        apmc_comparison=apmc_comparison,
-        live_market=live_market,
-        stats=stats,
+        selected_district=selected_district,
+        selected_state=selected_state,
+        records=analysis["records"],
+        apmc_comparison=analysis["apmc_comparison"],
+        crop_trends=analysis["crop_trends"],
+        live_market=analysis["live_market"],
+        stats=analysis["stats"],
+        latest_available_date=analysis["latest_available_date"],
         live_api_configured=bool(current_app.config.get("DATA_GOV_IN_API_KEY")),
     )
 
@@ -1678,40 +1770,84 @@ def api_weather():
 @main_bp.route("/api/market")
 def api_market():
     try:
-        crop = request.args.get("crop")
-        market_name = request.args.get("market")
-        live_market = fetch_live_agmarknet_prices(
-            current_app.config.get("DATA_GOV_IN_API_KEY", ""),
-            crop_filter=crop or "",
-            market_filter=market_name or "",
-            allow_network=_allow_live_network(),
+        crop = (request.args.get("crop") or "").strip()
+        market_name = (request.args.get("market") or "").strip()
+        district = (request.args.get("district") or "").strip()
+        state = (request.args.get("state") or "Karnataka").strip() or "Karnataka"
+        force_refresh = request.args.get("refresh") in ("1", "true", "yes")
+        raw_limit = request.args.get("limit", "50")
+        try:
+            limit = max(1, min(int(raw_limit), 100))
+        except ValueError:
+            return jsonify({"error": "limit must be an integer between 1 and 100"}), 400
+
+        analysis = _build_market_analysis(
+            selected_crop=crop,
+            selected_market=market_name,
+            selected_district=district,
+            selected_state=state,
+            force_refresh=force_refresh,
+            live_limit=limit,
         )
-        q = MarketPrice.query
-        if crop:
-            q = q.filter_by(crop_name=crop)
-        if market_name:
-            q = q.filter_by(market_name=market_name)
-        rows = q.order_by(MarketPrice.recorded_date.asc()).all()
+        live_market = analysis["live_market"]
+        rows = analysis["records"]
+        stats_data = None
+        if analysis["stats"]:
+            stats_data = dict(analysis["stats"])
+            if stats_data.get("latest_date"):
+                stats_data["latest_date"] = stats_data["latest_date"].isoformat()
+
         return jsonify(
             {
                 "count": len(rows),
+                "latest_available_date": (
+                    analysis["latest_available_date"].isoformat()
+                    if analysis["latest_available_date"]
+                    else None
+                ),
+                "filters": {
+                    "crop": crop,
+                    "market": market_name,
+                    "district": district,
+                    "state": state,
+                },
+                "stats": stats_data,
                 "live_market": {
                     "available": live_market["available"],
                     "is_live": live_market["is_live"],
                     "source": live_market["source"],
                     "reason": live_market["reason"],
-                    "records": live_market["records"][:10],
+                    "fetched_at_utc": live_market.get("fetched_at_utc"),
+                    "records": live_market["records"][:limit],
                 },
+                "apmc_comparison": [
+                    {
+                        **ap,
+                        "latest_date": ap["latest_date"].isoformat() if ap.get("latest_date") else None,
+                    }
+                    for ap in analysis["apmc_comparison"]
+                ],
+                "crop_trends": [
+                    {
+                        **ct,
+                        "latest_date": ct["latest_date"].isoformat() if ct.get("latest_date") else None,
+                    }
+                    for ct in analysis["crop_trends"]
+                ],
                 "records": [
                     {
                         "crop_name": r.crop_name,
+                        "variety": getattr(r, "variety", None),
                         "market_name": r.market_name,
                         "district": r.district,
+                        "state": getattr(r, "state", "Karnataka"),
                         "date": r.recorded_date.isoformat(),
                         "min": r.min_price_inr_qtl,
                         "max": r.max_price_inr_qtl,
                         "modal": r.modal_price_inr_qtl,
                         "unit": r.unit,
+                        "data_source": r.data_source,
+                        "is_live": bool(getattr(r, "is_live", False)),
                     }
                     for r in rows
                 ],
