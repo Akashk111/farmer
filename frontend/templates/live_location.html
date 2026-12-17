@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Live GPS Location — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 mb-1">Browser GPS &bull; OpenStreetMap &bull; Privacy First</span>
+    <h2 class="fw-bold mb-0" style="color: #0B241A;">Live GPS &amp; Farm Location Intelligence</h2>
+    <small class="text-muted">Detect your farm's GPS coordinates on demand, find nearby APMC mandis &amp; agri-services, and view local weather &amp; crop advice.</small>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" id="detectGpsBtn" class="btn btn-ag-primary">
+      <i class="bi bi-crosshair me-1"></i>Detect My Location
+    </button>
+    <button type="button" id="refreshGpsBtn" class="btn btn-ag-secondary" disabled>
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh Location
+    </button>
+    <button type="button" id="locationOffBtn" class="btn btn-outline-secondary">
+      <i class="bi bi-geo-alt-fill me-1"></i>Location Off
+    </button>
+  </div>
+</div>
+
+<!-- Privacy & Consent Notice + GPS Status Bar -->
+<div class="ag-card mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-7">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-light text-dark border" id="gpsStatusBadge">GPS Idle (Permission Required)</span>
+        <small class="text-muted" id="gpsUpdatedAt">Not detected yet</small>
+      </div>
+      <div class="small text-muted" id="gpsCoordsText">
+        Click <strong>Detect My Location</strong> to grant one-time browser GPS access. We never track continuously without consent or expose your coordinates publicly.
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="input-group input-group-sm mb-1">
+        <input type="text" id="farmLocLabel" class="form-control" placeholder="Farm label (e.g. North Paddy Plot)">
+        <button type="button" id="saveFarmLocBtn" class="btn btn-ag-primary" {% if not current_user %}disabled title="Login required"{% endif %}>
+          <i class="bi bi-bookmark-check me-1"></i>Save Farm Location
+        </button>
+      </div>
+      <div class="form-check small">
+        <input class="form-check-input" type="checkbox" id="gpsConsentCheck" checked>
+        <label class="form-check-label text-muted" for="gpsConsentCheck">
+          I consent to saving my private farm coordinates in my account.
+          {% if not current_user %}<a href="{{ url_for('main.login') }}" class="text-success fw-semibold">Login to save</a>{% endif %}
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Leaflet Map + Saved Locations -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="ag-card p-2">
+      <div id="gpsLeafletMap" style="height: 430px; width: 100%; border-radius: 14px;" aria-label="Interactive Live GPS Map"></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ag-card h-100 d-flex flex-column">
+      <h5 class="fw-bold mb-2">Saved Farm Locations</h5>
+      <small class="text-muted mb-3">Private to your farmer account. Click to center map or delete anytime.</small>
+      <div id="savedFarmLocList" class="flex-grow-1 small">
+        {% if saved_locations %}
+          {% for loc in saved_locations %}
+          <div class="p-2 mb-2 rounded bg-light border d-flex justify-content-between align-items-center" data-loc-id="{{ loc.id }}">
+            <div>
+              <strong class="d-block">{{ loc.label }}</strong>
+              <small class="text-muted">{{ loc.district or 'Karnataka' }} &bull; {{ '%.4f'|format(loc.latitude) }}, {{ '%.4f'|format(loc.longitude) }}</small>
+            </div>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-success gps-focus-btn" data-lat="{{ loc.latitude }}" data-lng="{{ loc.longitude }}" data-label="{{ loc.label }}"><i class="bi bi-geo"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger gps-del-btn" data-id="{{ loc.id }}"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">No saved farm locations yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Location-Based Weather, Crops & Distance to APMC / Agri Services -->
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Location-Based Farm Intelligence</h5>
+      <div id="gpsIntelBox" class="small text-muted">
+        Detect your GPS location or click a saved farm to load district identification, live weather, rainfall, and suitable crop recommendations.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Nearby APMC Mandis &amp; Agriculture Services</h5>
+      <div id="gpsServicesBox" class="small text-muted">
+        Nearby Karnataka APMC mandis (with distance in km &amp; directions) and real OpenStreetMap agriculture services will appear here once location is detected.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  let currentCoords = null;
+
+  // Initialize Leaflet Map with OpenStreetMap + OpenTopoMap layers
+  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  });
+  const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenTopoMap (CC-BY-SA)',
+    maxZoom: 17
+  });
+
+  const map = L.map('gpsLeafletMap', { center: [14.5204, 75.7224], zoom: 7, layers: [osmLayer] });
+  L.control.layers({ 'Street Map (OSM)': osmLayer, 'Terrain (OpenTopoMap)': topoLayer }).addTo(map);
+
+  const gpsLayer = L.layerGroup().addTo(map);
+  const savedLayer = L.layerGroup().addTo(map);
+  const serviceLayer = L.layerGroup().addTo(map);
+
+  // Plot existing saved farm markers
+  document.querySelectorAll('.gps-focus-btn').forEach(btn => {
+    const lat = parseFloat(btn.dataset.lat);
+    const lng = parseFloat(btn.dataset.lng);
+    const label = btn.dataset.label;
+    L.marker([lat, lng]).addTo(savedLayer).bindPopup(`<strong>Saved Farm:</strong> ${label}`);
+  });
+
+  function setStatus(msg, badgeText, badgeClass) {
+    const b = document.getElementById('gpsStatusBadge');
+    const txt = document.getElementById('gpsCoordsText');
+    if (b) {
+      b.textContent = badgeText;
+      b.className = `badge ${badgeClass}`;
+    }
+    if (txt) txt.innerHTML = msg;
+  }
+
+  async function analyzeCoordinates(lat, lng, accuracy) {
+    currentCoords = { latitude: lat, longitude: lng, accuracy_m: accuracy };
+    document.getElementById('refreshGpsBtn').disabled = false;
+    document.getElementById('gpsUpdatedAt').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    setStatus(
+      `Latitude: <strong>${lat.toFixed(5)}</strong>, Longitude: <strong>${lng.toFixed(5)}</strong> &bull; Accuracy: <strong>&plusmn;${Math.round(accuracy || 0)} m</strong>`,
+      'GPS Active',
+      'bg-success text-white'
+    );
+
+    gpsLayer.clearLayers();
+    L.marker([lat, lng]).addTo(gpsLayer).bindPopup('<strong>Your Current Location</strong>').openPopup();
+    if (accuracy) {
+      L.circle([lat, lng], { radius: Math.min(accuracy, 2000), color: '#16865A', fillOpacity: 0.12 }).addTo(gpsLayer);
+    }
+    map.setView([lat, lng], 12);
+
+    try {
+      const resp = await fetch('/api/location/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ latitude: lat, longitude: lng })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Analysis failed');
+      renderIntelligence(data);
+    } catch (e) {
+      document.getElementById('gpsIntelBox').textContent = 'Location intelligence error: ' + e.message;
+    }
+  }
+
+  function renderIntelligence(data) {
+    const w = data.weather || {};
+    const cropsHtml = (data.recommended_crops || []).map(c =>
+      `<span class="badge bg-light text-dark border me-1 mb-1">${c.crop_name} (${c.score}/100)</span>`
+    ).join('');
+    document.getElementById('gpsIntelBox').innerHTML = `
+      <div class="mb-2"><strong>Identified District:</strong> ${data.district} (~${data.distance_to_district_center_km} km from center)</div>
+      <div class="mb-2"><strong>Soil &amp; Season:</strong> ${data.soil_profile} &bull; ${data.season}</div>
+      <div class="mb-2"><strong>Local Weather:</strong> ${w.available ? `${w.temperature_c} &deg;C, ${w.condition}, Humidity ${w.humidity_pct}%` : (w.error || 'Unavailable')}</div>
+      <div class="mb-2"><strong>District Rainfall Record:</strong> ${data.rainfall_summary_mm !== null ? data.rainfall_summary_mm + ' mm' : 'Unavailable'}</div>
+      <div><strong>Recommended Crops:</strong><div class="mt-1">${cropsHtml}</div></div>
+    `;
+
+    serviceLayer.clearLayers();
+    const apmcs = data.nearby_apmc_markets || [];
+    const osm = data.nearby_osm || {};
+    const osmServices = osm.services || [];
+
+    apmcs.forEach(m => {
+      L.circleMarker([m.latitude, m.longitude], { radius: 7, color: '#0B241A', fillColor: '#D9A441', fillOpacity: 0.9 })
+        .addTo(serviceLayer)
+        .bindPopup(`<strong>${m.market_name}</strong> (${m.district})<br>${m.crop_name}: &#8377;${m.modal_price_inr_qtl || '-'}/Qtl<br>${m.distance_km} km away`);
+    });
+    osmServices.forEach(s => {
+      L.circleMarker([s.latitude, s.longitude], { radius: 6, color: '#16865A', fillColor: '#16865A', fillOpacity: 0.8 })
+        .addTo(serviceLayer)
+        .bindPopup(`<strong>${s.name}</strong><br>${s.category}<br>${s.distance_km} km away`);
+    });
+
+    let html = '<h6 class="fw-bold small text-success mb-2">Nearest Karnataka APMC Mandis</h6>';
+    html += apmcs.map(m => `
+      <div class="p-2 mb-2 rounded bg-light border d-flex justify-content-between align-items-center">
+        <div>
+          <strong>${m.market_name}</strong> (${m.district}) &bull; <span class="text-success fw-semibold">${m.distance_km} km</span>
+          <div class="text-muted">${m.crop_name}: &#8377;${m.modal_price_inr_qtl || '-'}/Qtl (${m.recorded_date})</div>
+        </div>
+        <a href="${m.directions_url}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">Directions</a>
+      </div>
+    `).join('');
+
+    html += '<h6 class="fw-bold small text-success mt-3 mb-2">Nearby Agriculture Services (OpenStreetMap)</h6>';
+    if (osmServices.length) {
+      html += osmServices.slice(0, 8).map(s => `
+        <div class="p-2 mb-1 rounded bg-light border d-flex justify-content-between align-items-center">
+          <div>
+            <strong>${s.name}</strong> &bull; <span class="text-success">${s.distance_km} km</span>
+            <div class="text-muted">${s.category} &bull; ${s.address}</div>
+          </div>
+          <a href="${s.directions_url}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Map</a>
+        </div>
+      `).join('');
+    } else {
+      html += `<p class="text-muted mb-0">${osm.error || 'No mapped OpenStreetMap agriculture services found nearby.'}</p>`;
+    }
+    document.getElementById('gpsServicesBox').innerHTML = html;
+  }
+
+  function requestGps() {
+    if (!navigator.geolocation) {
+      setStatus('Geolocation is not supported by your browser.', 'GPS Unsupported', 'bg-danger text-white');
+      return;
+    }
+    setStatus('Requesting GPS coordinates...', 'Locating...', 'bg-warning text-dark');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => analyzeCoordinates(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+      (err) => {
+        let msg = 'Unable to retrieve GPS location.';
+        if (err.code === 1) msg = 'Location permission denied. Enable GPS permission in browser settings and try again.';
+        else if (err.code === 2) msg = 'GPS signal unavailable on this device.';
+        else if (err.code === 3) msg = 'GPS request timed out. Please retry.';
+        setStatus(msg, 'GPS Error', 'bg-danger text-white');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  document.getElementById('detectGpsBtn')?.addEventListener('click', requestGps);
+  document.getElementById('refreshGpsBtn')?.addEventListener('click', requestGps);
+  document.getElementById('locationOffBtn')?.addEventListener('click', () => {
+    currentCoords = null;
+    gpsLayer.clearLayers();
+    serviceLayer.clearLayers();
+    document.getElementById('refreshGpsBtn').disabled = true;
+    document.getElementById('gpsUpdatedAt').textContent = 'Location Off';
+    setStatus('Location tracking is turned off. No GPS data is being read.', 'Location Off', 'bg-secondary text-white');
+  });
+
+  document.getElementById('saveFarmLocBtn')?.addEventListener('click', async () => {
+    if (!currentCoords) {
+      alert('Detect your GPS location first before saving.');
+      return;
+    }
+    if (!document.getElementById('gpsConsentCheck')?.checked) {
+      alert('Please check the consent box before saving your farm coordinates.');
+      return;
+    }
+    const label = document.getElementById('farmLocLabel')?.value.trim() || 'My Farm';
+    const resp = await fetch('/api/location/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ ...currentCoords, label, consent_granted: true })
+    });
+    if (resp.ok) {
+      window.location.reload();
+    } else {
+      const err = await resp.json().catch(() => ({}));
+      alert(err.error || 'Could not save farm location.');
+    }
+  });
+
+  document.querySelectorAll('.gps-focus-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      analyzeCoordinates(parseFloat(btn.dataset.lat), parseFloat(btn.dataset.lng), 50);
+    });
+  });
+
+  document.querySelectorAll('.gps-del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const resp = await fetch(`/api/location/${id}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': csrfToken }
+      });
+      if (resp.ok) {
+        btn.closest('[data-loc-id]')?.remove();
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

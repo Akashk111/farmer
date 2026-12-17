@@ -3741,3 +3741,134 @@ def api_offline_sync():
         synced += 1
     db.session.commit()
     return jsonify({"ok": True, "synced_count": synced})
+
+
+@main_bp.route("/live-location")
+def live_location_page():
+    user = getattr(g, "user", None)
+    saved_locations = []
+    if user:
+        from backend.models import FarmLocation
+        saved_locations = FarmLocation.query.filter_by(user_id=user.id).order_by(FarmLocation.updated_at.desc()).all()
+    all_districts = [d["name"] for d in load_karnataka_districts()]
+    return render_template("live_location.html", saved_locations=saved_locations, all_districts=all_districts)
+
+
+@main_bp.route("/api/location/analyze", methods=["POST"])
+def api_location_analyze():
+    from backend.live_location import build_location_intelligence
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        lat = float(payload.get("latitude"))
+        lng = float(payload.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Valid latitude and longitude are required."}), 400
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        return jsonify({"error": "Coordinates out of valid WGS84 bounds."}), 400
+
+    res = build_location_intelligence(
+        lat=lat,
+        lng=lng,
+        datasets_folder=current_app.config["DATASETS_FOLDER"],
+        allow_network=bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True)),
+    )
+    return jsonify({"ok": True, **res})
+
+
+@main_bp.route("/api/location/farms")
+def api_location_farms():
+    from backend.models import FarmLocation
+
+    user = getattr(g, "user", None)
+    if not user:
+        return jsonify({"error": "Login required to view saved private farm coordinates."}), 401
+    rows = FarmLocation.query.filter_by(user_id=user.id).order_by(FarmLocation.updated_at.desc()).all()
+    return jsonify({
+        "locations": [
+            {
+                "id": r.id,
+                "label": r.label,
+                "district": r.district,
+                "latitude": r.latitude,
+                "longitude": r.longitude,
+                "accuracy_m": r.accuracy_m,
+                "updated_at": r.updated_at.strftime("%Y-%m-%d %H:%M UTC") if r.updated_at else None,
+            }
+            for r in rows
+        ]
+    })
+
+
+@main_bp.route("/api/location/save", methods=["POST"])
+def api_location_save():
+    from backend.live_location import identify_nearest_district
+    from backend.models import FarmLocation
+
+    user = getattr(g, "user", None)
+    if not user:
+        return jsonify({"error": "Login required to save farm location."}), 401
+    payload = request.get_json(silent=True) or {}
+    if not payload.get("consent_granted"):
+        return jsonify({"error": "Explicit location consent is required before saving coordinates."}), 400
+    try:
+        lat = float(payload.get("latitude"))
+        lng = float(payload.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Valid latitude and longitude are required."}), 400
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        return jsonify({"error": "Coordinates out of valid range."}), 400
+
+    label = (payload.get("label") or "My Farm").strip()[:120] or "My Farm"
+    acc = payload.get("accuracy_m")
+    loc_id = payload.get("id")
+    dist_name, _ = identify_nearest_district(lat, lng, current_app.config["DATASETS_FOLDER"])
+
+    row = None
+    if loc_id:
+        row = FarmLocation.query.filter_by(id=int(loc_id), user_id=user.id).first()
+    if row:
+        row.label = label
+        row.district = dist_name
+        row.latitude = lat
+        row.longitude = lng
+        row.accuracy_m = float(acc) if acc is not None else None
+        row.consent_granted = True
+    else:
+        row = FarmLocation(
+            user_id=user.id,
+            label=label,
+            district=dist_name,
+            latitude=lat,
+            longitude=lng,
+            accuracy_m=float(acc) if acc is not None else None,
+            consent_granted=True,
+        )
+        db.session.add(row)
+    db.session.commit()
+    return jsonify({
+        "ok": True,
+        "location": {
+            "id": row.id,
+            "label": row.label,
+            "district": row.district,
+            "latitude": row.latitude,
+            "longitude": row.longitude,
+            "accuracy_m": row.accuracy_m,
+        },
+    })
+
+
+@main_bp.route("/api/location/<int:loc_id>", methods=["DELETE"])
+def api_location_delete(loc_id):
+    from backend.models import FarmLocation
+
+    user = getattr(g, "user", None)
+    if not user:
+        return jsonify({"error": "Login required."}), 401
+    row = FarmLocation.query.filter_by(id=loc_id, user_id=user.id).first()
+    if not row:
+        return jsonify({"error": "Saved location not found."}), 404
+    db.session.delete(row)
+    db.session.commit()
+    return jsonify({"ok": True, "deleted_id": loc_id})
