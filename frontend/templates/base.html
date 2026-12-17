@@ -238,8 +238,16 @@
 
 <div id="voiceAssistantPanel" class="ag-voice-panel" role="dialog" aria-label="Kannada and English Voice Assistant">
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <strong class="text-success small"><i class="bi bi-translate me-1"></i>{{ 'ಕನ್ನಡ / English ಧ್ವನಿ ಸಹಾಯಕ' if lang == 'kn' else 'Smart Voice & Text Helper' }}</strong>
-    <button type="button" id="voicePanelCloseBtn" class="btn-close btn-sm" aria-label="Close"></button>
+    <div class="d-flex align-items-center gap-2">
+      <strong class="text-success small"><i class="bi bi-translate me-1"></i>{{ 'ಕನ್ನಡ / English ಧ್ವನಿ ಸಹಾಯಕ' if lang == 'kn' else 'Smart Voice & Text Helper' }}</strong>
+      <span id="voiceStateBadge" class="badge bg-light text-muted border" style="font-size: 0.68rem;">Ready</span>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <button type="button" id="voiceClearBtn" class="btn btn-sm btn-link text-muted p-0 me-1" title="Clear conversation" aria-label="Clear conversation">
+        <i class="bi bi-trash3"></i>
+      </button>
+      <button type="button" id="voicePanelCloseBtn" class="btn-close btn-sm" aria-label="Close"></button>
+    </div>
   </div>
   <div class="d-flex gap-2 mb-2">
     <select id="voiceLangSelect" class="form-select form-select-sm" aria-label="Voice Language">
@@ -249,6 +257,9 @@
     <button type="button" id="voiceMicBtn" class="btn btn-sm btn-ag-primary text-nowrap">
       <i class="bi bi-mic me-1"></i>Speak
     </button>
+    <button type="button" id="voiceStopBtn" class="btn btn-sm btn-outline-danger text-nowrap d-none" title="Stop speaking">
+      <i class="bi bi-stop-fill"></i>
+    </button>
   </div>
   <small id="voiceStatusText" class="text-muted d-block mb-2" style="font-size: 0.74rem;">
     Tap Speak or type e.g. "Open weather", "Market prices", "ಹವಾಮಾನ", "ಬೆಳೆ ರೋಗ".
@@ -257,6 +268,7 @@
     <input type="text" id="voiceTextInput" class="form-control" placeholder="Type command or question...">
     <button type="submit" class="btn btn-ag-secondary">Ask</button>
   </form>
+  <div id="voiceChatHistory" class="mb-2 overflow-auto" style="max-height: 150px; display: none;"></div>
   <div id="voiceReplyBox" class="p-2 rounded bg-light small text-muted" style="min-height: 44px;">
     Ready to help navigate Crop Choice Planner in English or Kannada.
   </div>
