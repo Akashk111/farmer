@@ -500,3 +500,18 @@ class ProviderWebhookEvent(db.Model):
     signature_valid = db.Column(db.Boolean, nullable=False, default=False)
     payload_json = db.Column(db.Text, nullable=False, default="{}")
     received_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class SyncStatus(db.Model):
+    __tablename__ = "sync_status"
+
+    id = db.Column(db.Integer, primary_key=True)
+    feed_name = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    status_label = db.Column(db.String(20), nullable=False, default="UNAVAILABLE")  # LIVE/DELAYED/HISTORICAL/FORECAST/UNAVAILABLE
+    source_name = db.Column(db.String(160), nullable=False, default="")
+    last_sync_at = db.Column(db.DateTime, nullable=True)
+    last_success_at = db.Column(db.DateTime, nullable=True)
+    records_synced = db.Column(db.Integer, nullable=False, default=0)
+    latest_record_date = db.Column(db.String(40), nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+    payload_json = db.Column(db.Text, nullable=False, default="{}")

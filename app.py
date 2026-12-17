@@ -118,7 +118,7 @@ def create_app(config_name: Optional[str] = None, app: Optional[Flask] = None) -
 
     app.before_request(load_logged_in_user)
     app.register_blueprint(main_bp)
-    for webhook_ep in ("main.api_webhook_sms", "main.api_webhook_whatsapp"):
+    for webhook_ep in ("main.api_webhook_sms", "main.api_webhook_whatsapp", "main.api_cron_sync"):
         if webhook_ep in app.view_functions:
             csrf.exempt(app.view_functions[webhook_ep])
 
@@ -182,6 +182,13 @@ def create_app(config_name: Optional[str] = None, app: Optional[Flask] = None) -
         db.session.add(admin)
         db.session.commit()
         click.echo(f"Administrator '{admin.email}' created successfully.")
+
+    if not app.config.get("TESTING") and not app.config.get("IS_VERCEL"):
+        try:
+            from backend.live_sync import start_background_sync_scheduler
+            start_background_sync_scheduler(app)
+        except Exception:
+            app.logger.warning("Could not start background live sync scheduler.")
 
     return app
 

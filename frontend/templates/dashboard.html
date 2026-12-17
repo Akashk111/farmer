@@ -123,6 +123,48 @@
   </div>
 </div>
 
+<!-- Live Synchronization & Status Bar + Live AI Farming Assistant -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-broadcast text-success me-1"></i>Live API Sync &amp; Status</h6>
+        <button type="button" id="dashLiveSyncBtn" class="btn btn-sm btn-outline-success">
+          <i class="bi bi-arrow-repeat me-1"></i>Sync Now
+        </button>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge bg-light text-dark border">Market: <strong id="lblMarketStatus">{{ 'LIVE' if market_feed and market_feed.is_live else 'DELAYED' }}</strong></span>
+        <span class="badge bg-light text-dark border">Weather: <strong id="lblWeatherStatus">{{ 'LIVE' if live_weather_configured else 'UNAVAILABLE' }}</strong></span>
+        <span class="badge bg-light text-dark border">Forecast: <strong id="lblForecastStatus">{{ 'FORECAST' if live_weather_configured and live_weather.forecast_7d else 'UNAVAILABLE' }}</strong></span>
+        <span class="badge bg-light text-dark border">Rainfall: <strong id="lblRainfallStatus">{{ 'LIVE' if is_live_mode else 'HISTORICAL' }}</strong></span>
+      </div>
+      <div class="small text-muted">
+        <div>Market Sync (30m): <strong id="lblMarketSyncTime">Checking...</strong></div>
+        <div>Weather Sync (15m): <strong id="lblWeatherSyncTime">Checking...</strong></div>
+        <div class="mt-2 p-2 rounded bg-light" id="liveWeatherMini">
+          {% if live_weather_configured %}
+            <strong>{{ live_weather.temperature_c }} °C</strong> &bull; {{ live_weather.condition }} &bull; Humidity {{ live_weather.humidity_pct }}% &bull; Wind {{ live_weather.wind_speed_kmh }} km/h
+          {% else %}
+            Live weather awaiting sync...
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ag-card h-100" id="dashLiveAiCard">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-stars text-success me-1"></i>Live AI Farming Assistant ({{ weather_district }})</h6>
+        <span class="badge bg-success-subtle text-success" id="lblAiSeason">Auto-Updated</span>
+      </div>
+      <div id="liveAiBody" class="small text-muted">
+        Loading live crop suitability, irrigation guidance, and weather alerts...
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Analytics Charts Row -->
 <div class="row g-3 mb-4">
   <div class="col-lg-6">
@@ -610,6 +652,100 @@ if (document.getElementById('notifAnalyticsChart')) {
 
   document.getElementById('sendTestSmsBtn')?.addEventListener('click', () => sendTest('sms'));
   document.getElementById('sendTestWaBtn')?.addEventListener('click', () => sendTest('whatsapp'));
+})();
+
+// Live Dashboard Auto-Update (Polling + SSE without page reload)
+(function () {
+  const district = {{ weather_district | tojson }};
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  function badgeColor(lbl) {
+    if (lbl === 'LIVE') return 'text-success';
+    if (lbl === 'FORECAST') return 'text-primary';
+    if (lbl === 'HISTORICAL') return 'text-secondary';
+    if (lbl === 'DELAYED') return 'text-warning';
+    return 'text-danger';
+  }
+
+  function renderSnapshot(data) {
+    if (!data || !data.status_labels) return;
+    const st = data.status_labels;
+    const setLbl = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = val || 'UNAVAILABLE';
+      el.className = badgeColor(val);
+    };
+    setLbl('lblMarketStatus', st.market);
+    setLbl('lblWeatherStatus', st.weather);
+    setLbl('lblForecastStatus', st.forecast);
+    setLbl('lblRainfallStatus', st.rainfall);
+
+    const meta = data.sync_meta || {};
+    const mTime = document.getElementById('lblMarketSyncTime');
+    const wTime = document.getElementById('lblWeatherSyncTime');
+    if (mTime) mTime.textContent = meta.market_last_sync || 'Not synced yet';
+    if (wTime) wTime.textContent = meta.weather_last_sync || 'Not synced yet';
+
+    const lw = data.live_weather || {};
+    const mini = document.getElementById('liveWeatherMini');
+    if (mini) {
+      if (lw.available) {
+        mini.innerHTML = `<strong>${lw.temperature_c} &deg;C</strong> &bull; ${lw.condition || ''} &bull; Humidity ${lw.humidity_pct ?? '-'}% &bull; Wind ${lw.wind_speed_kmh ?? '-'} km/h`;
+      } else {
+        mini.textContent = lw.error || 'Live weather unavailable.';
+      }
+    }
+
+    const ai = data.ai_advisory || {};
+    const aiBody = document.getElementById('liveAiBody');
+    const aiSeason = document.getElementById('lblAiSeason');
+    if (aiSeason && ai.season) aiSeason.textContent = `${ai.season} • ${ai.soil_profile || ''}`;
+    if (aiBody && ai.top_crops) {
+      const cropsHtml = ai.top_crops.map(c =>
+        `<span class="badge bg-light text-dark border me-1 mb-1">${c.crop_name} (${c.score}/100)</span>`
+      ).join('');
+      const alertsHtml = (ai.alerts || []).map(a =>
+        `<div class="mt-1 text-${a.level === 'danger' ? 'danger' : (a.level === 'warning' ? 'warning' : 'success')}"><strong>${a.title}:</strong> ${a.detail}</div>`
+      ).join('');
+      aiBody.innerHTML = `
+        <div class="mb-1"><strong>Top Suitable Crops:</strong> ${cropsHtml || 'N/A'}</div>
+        <div class="mb-1"><strong>Irrigation:</strong> ${ai.irrigation_suggestion || ''}</div>
+        <div><strong>Market Insight:</strong> ${ai.market_insight || ''}</div>
+        ${alertsHtml}
+      `;
+    }
+  }
+
+  async function refreshLiveSnapshot(force) {
+    const btn = document.getElementById('dashLiveSyncBtn');
+    if (btn && force) btn.disabled = true;
+    try {
+      const url = force ? '/api/live/sync' : `/api/live/snapshot?district=${encodeURIComponent(district)}`;
+      const opts = force
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }, body: JSON.stringify({ district }) }
+        : { method: 'GET' };
+      const resp = await fetch(url, opts);
+      if (resp.ok) {
+        const data = await resp.json();
+        renderSnapshot(data);
+      }
+    } catch (e) {}
+    if (btn && force) btn.disabled = false;
+  }
+
+  document.getElementById('dashLiveSyncBtn')?.addEventListener('click', () => refreshLiveSnapshot(true));
+  refreshLiveSnapshot(false);
+  setInterval(() => refreshLiveSnapshot(false), 60000);
+
+  if (typeof EventSource !== 'undefined') {
+    try {
+      const es = new EventSource(`/api/live/stream?district=${encodeURIComponent(district)}`);
+      es.addEventListener('live_update', (ev) => {
+        try { renderSnapshot(JSON.parse(ev.data)); } catch (e) {}
+      });
+    } catch (e) {}
+  }
 })();
 </script>
 {% endblock %}

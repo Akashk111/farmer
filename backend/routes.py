@@ -3425,3 +3425,94 @@ def admin_notifications_export_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=notification_delivery_report.csv"},
     )
+
+
+@main_bp.route("/api/live/snapshot")
+def api_live_snapshot():
+    """Return unified live weather, market, rainfall, sync metadata, and AI advisory."""
+    from backend.live_sync import get_live_dashboard_snapshot
+
+    district = (request.args.get("district") or "").strip()
+    if not district:
+        user = current_user_obj()
+        district = user.district if user and user.district else "Bengaluru Urban"
+    force = request.args.get("force") == "1"
+
+    snap = get_live_dashboard_snapshot(
+        district=district,
+        datasets_folder=current_app.config["DATASETS_FOLDER"],
+        api_key=current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True)),
+        force_sync=force,
+    )
+    return jsonify(snap)
+
+
+@main_bp.route("/api/live/sync", methods=["POST"])
+def api_live_sync_now():
+    """Trigger immediate live synchronization for market + district weather."""
+    from backend.live_sync import get_live_dashboard_snapshot
+
+    payload = request.get_json(silent=True) or {}
+    district = (payload.get("district") or request.form.get("district") or "").strip()
+    if not district:
+        user = current_user_obj()
+        district = user.district if user and user.district else "Bengaluru Urban"
+
+    snap = get_live_dashboard_snapshot(
+        district=district,
+        datasets_folder=current_app.config["DATASETS_FOLDER"],
+        api_key=current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True)),
+        force_sync=True,
+    )
+    return jsonify({"ok": True, **snap})
+
+
+@main_bp.route("/api/cron/sync", methods=["GET", "POST"])
+def api_cron_sync():
+    """Production cron endpoint to refresh Karnataka AGMARKNET market + key district weather."""
+    from backend.live_sync import sync_district_weather, sync_market_prices
+
+    allow_net = bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True))
+    api_key = current_app.config.get("DATA_GOV_IN_API_KEY", "")
+    ow_key = current_app.config.get("OPENWEATHER_API_KEY", "")
+    ds_folder = current_app.config["DATASETS_FOLDER"]
+
+    mkt_res = sync_market_prices(api_key=api_key, allow_network=allow_net, force=False)
+    weather_results = {}
+    for dist in ("Bengaluru Urban", "Dakshina Kannada", "Mysuru", "Belagavi", "Raichur"):
+        w_res = sync_district_weather(
+            district=dist,
+            datasets_folder=ds_folder,
+            openweather_api_key=ow_key,
+            allow_network=allow_net,
+            force=False,
+        )
+        weather_results[dist] = w_res.get("weather_status_label", "UNAVAILABLE")
+
+    return jsonify({"ok": True, "market": mkt_res, "weather": weather_results})
+
+
+@main_bp.route("/api/live/stream")
+def api_live_stream():
+    """Server-Sent Events (SSE) endpoint emitting the latest live dashboard snapshot."""
+    import json as _json
+    from backend.live_sync import get_live_dashboard_snapshot
+
+    district = (request.args.get("district") or "").strip() or "Bengaluru Urban"
+    snap = get_live_dashboard_snapshot(
+        district=district,
+        datasets_folder=current_app.config["DATASETS_FOLDER"],
+        api_key=current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
+        allow_network=bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True)),
+        force_sync=False,
+    )
+
+    def _generate():
+        yield f"event: live_update\ndata: {_json.dumps(snap)}\n\n"
+
+    return Response(_generate(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
