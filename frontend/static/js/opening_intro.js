@@ -1,7 +1,7 @@
-// Cinematic 4.5s Three.js 3D Agricultural Leaf Logo Opening Animation (with 2D SVG Fallback, Hero Entrance & Count-Up Stats)
+// Apple-Inspired Futuristic Agritech Opening Experience: 3D Glass Sphere, Geometric Shapes, Light Streaks & Flowing Particles
 (function () {
-  const INTRO_STORAGE_KEY = 'ccp_logo_intro_v5';
-  const INTRO_DURATION_MS = 4500;
+  const INTRO_STORAGE_KEY = 'ccp_apple_intro_v6';
+  const INTRO_DURATION_MS = 4600;
 
   function runCountUp(el) {
     const target = parseInt(el.getAttribute('data-countup'), 10);
@@ -50,9 +50,8 @@
     }
   }
 
-  function animateHeroContent() {
+  function animateHeroAndScroll() {
     const els = document.querySelectorAll('.hero-anim-ltr');
-    if (!els.length) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || typeof gsap === 'undefined') {
       els.forEach((el) => {
@@ -61,11 +60,13 @@
       });
       return;
     }
-    gsap.fromTo(
-      els,
-      { x: -44, opacity: 0 },
-      { x: 0, opacity: 1, duration: 0.85, stagger: 0.13, ease: 'power3.out', clearProps: 'transform' }
-    );
+    if (els.length) {
+      gsap.fromTo(
+        els,
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.9, stagger: 0.11, ease: 'power3.out', clearProps: 'transform' }
+      );
+    }
   }
 
   function shouldSkipIntroOnLoad() {
@@ -76,7 +77,7 @@
     return false;
   }
 
-  function createThreeLeafLogoScene(canvasContainer) {
+  function createThreeGlassSphereScene(canvasContainer) {
     if (!canvasContainer || typeof THREE === 'undefined') return null;
     let renderer;
     try {
@@ -88,148 +89,136 @@
     const isMobile = window.innerWidth < 768;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     canvasContainer.innerHTML = '';
     canvasContainer.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 0.35, isMobile ? 7.6 : 6.2);
+    camera.position.set(0, 0.15, isMobile ? 7.8 : 6.4);
 
-    // Premium studio & rim lighting
-    const ambient = new THREE.AmbientLight(0x14532d, 0.7);
+    // Emerald & Studio Rim Lighting
+    const ambient = new THREE.AmbientLight(0x064e3b, 0.85);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xdcfce7, 2.2);
-    keyLight.position.set(4, 6, 5);
-    keyLight.castShadow = true;
+    const emeraldCoreLight = new THREE.PointLight(0x10b981, 4.5, 22);
+    emeraldCoreLight.position.set(0, 0.3, 0);
+    scene.add(emeraldCoreLight);
+
+    const keyLight = new THREE.DirectionalLight(0xd1fae5, 2.2);
+    keyLight.position.set(4.5, 5.5, 5.0);
     scene.add(keyLight);
 
-    const goldRim = new THREE.PointLight(0xfacc15, 2.4, 18);
-    goldRim.position.set(-3.5, 2.5, -2.5);
-    scene.add(goldRim);
+    const rimLight = new THREE.PointLight(0x34d399, 3.2, 20);
+    rimLight.position.set(-4.2, -2.2, 3.5);
+    scene.add(rimLight);
 
-    const emeraldFill = new THREE.PointLight(0x22c55e, 1.8, 16);
-    emeraldFill.position.set(3.2, -1.8, 2.2);
-    scene.add(emeraldFill);
+    const centerGroup = new THREE.Group();
+    centerGroup.position.y = 0.52;
+    centerGroup.scale.setScalar(0.01);
+    scene.add(centerGroup);
 
-    // Custom 3D Agricultural Leaf Logo Group
-    const logoGroup = new THREE.Group();
-    logoGroup.position.y = 0.72;
-    logoGroup.scale.set(0.01, 0.01, 0.01);
-    scene.add(logoGroup);
-
-    const extrudeSettings = {
-      depth: 0.16,
-      bevelEnabled: true,
-      bevelSegments: 4,
-      steps: 1,
-      bevelSize: 0.045,
-      bevelThickness: 0.045,
-    };
-
-    // Left Leaf Shape
-    const leftShape = new THREE.Shape();
-    leftShape.moveTo(0, -0.3);
-    leftShape.bezierCurveTo(-0.95, -0.25, -1.25, 0.55, -0.95, 1.2);
-    leftShape.bezierCurveTo(-0.35, 1.15, -0.05, 0.55, 0, -0.3);
-
-    const leftGeo = new THREE.ExtrudeGeometry(leftShape, extrudeSettings);
-    leftGeo.translate(0, 0, -0.08);
-    const leftMat = new THREE.MeshStandardMaterial({
-      color: 0x16a34a,
-      emissive: 0x052e16,
+    // 1. Large 3D Glass Sphere
+    const sphereGeo = new THREE.SphereGeometry(1.32, isMobile ? 36 : 56, isMobile ? 36 : 56);
+    const sphereMat = new THREE.MeshPhysicalMaterial({
+      color: 0x059669,
+      emissive: 0x022c22,
       emissiveIntensity: 0.45,
-      roughness: 0.28,
-      metalness: 0.35,
-    });
-    const leftLeaf = new THREE.Mesh(leftGeo, leftMat);
-    leftLeaf.castShadow = true;
-    logoGroup.add(leftLeaf);
-
-    // Right Leaf Shape
-    const rightShape = new THREE.Shape();
-    rightShape.moveTo(0, 0.05);
-    rightShape.bezierCurveTo(0.95, 0.1, 1.22, 0.85, 0.92, 1.48);
-    rightShape.bezierCurveTo(0.32, 1.42, 0.06, 0.85, 0, 0.05);
-
-    const rightGeo = new THREE.ExtrudeGeometry(rightShape, extrudeSettings);
-    rightGeo.translate(0, 0, -0.08);
-    const rightMat = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x064e3b,
-      emissiveIntensity: 0.5,
-      roughness: 0.24,
-      metalness: 0.38,
-    });
-    const rightLeaf = new THREE.Mesh(rightGeo, rightMat);
-    rightLeaf.castShadow = true;
-    logoGroup.add(rightLeaf);
-
-    // Central Stem
-    const stemGeo = new THREE.CylinderGeometry(0.055, 0.085, 1.55, 16);
-    const stemMat = new THREE.MeshStandardMaterial({
-      color: 0x86efac,
-      emissive: 0x14532d,
-      emissiveIntensity: 0.4,
-      roughness: 0.3,
-      metalness: 0.4,
-    });
-    const stem = new THREE.Mesh(stemGeo, stemMat);
-    stem.position.set(0, 0.15, 0);
-    logoGroup.add(stem);
-
-    // Golden Crown Seed / Dewdrop
-    const seedGeo = new THREE.SphereGeometry(0.14, 24, 24);
-    const seedMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xca8a04,
-      emissiveIntensity: 0.6,
-      roughness: 0.2,
-      metalness: 0.75,
-    });
-    const seedMesh = new THREE.Mesh(seedGeo, seedMat);
-    seedMesh.position.set(0, 1.15, 0);
-    logoGroup.add(seedMesh);
-
-    // Subtle Ground Shadow Disc
-    const shadowGeo = new THREE.CircleGeometry(1.4, 32);
-    shadowGeo.rotateX(-Math.PI / 2);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      color: 0x000000,
+      roughness: 0.08,
+      metalness: 0.12,
+      transmission: 0.82,
+      thickness: 1.6,
+      ior: 1.48,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.92,
     });
-    const shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
-    shadowDisc.position.set(0, -0.55, 0);
-    scene.add(shadowDisc);
+    const glassSphere = new THREE.Mesh(sphereGeo, sphereMat);
+    centerGroup.add(glassSphere);
 
-    // Glowing Green & Golden Particles
-    const particleCount = isMobile ? 110 : 220;
+    // Inner glowing wireframe lattice inside the glass sphere
+    const innerGeo = new THREE.IcosahedronGeometry(0.88, 1);
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.32,
+    });
+    const innerLattice = new THREE.Mesh(innerGeo, innerMat);
+    centerGroup.add(innerLattice);
+
+    // 2. Animated Green Light Streaks (sweeping orbital rings)
+    const streaks = [];
+    const streakConfigs = [
+      { radius: 1.85, tube: 0.016, arc: Math.PI * 0.72, color: 0x34d399, rx: 0.42, ry: 0.25, speed: 1.25 },
+      { radius: 2.18, tube: 0.013, arc: Math.PI * 0.58, color: 0x6ee7b7, rx: -0.55, ry: 0.48, speed: -0.95 },
+      { radius: 2.48, tube: 0.011, arc: Math.PI * 0.45, color: 0x10b981, rx: 0.85, ry: -0.35, speed: 0.75 },
+    ];
+    streakConfigs.forEach((cfg) => {
+      const geo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 72, cfg.arc);
+      const mat = new THREE.MeshBasicMaterial({
+        color: cfg.color,
+        transparent: true,
+        opacity: 0.85,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.set(cfg.rx, cfg.ry, 0);
+      centerGroup.add(mesh);
+      streaks.push({ mesh, geo, mat, speed: cfg.speed });
+    });
+
+    // 3. Floating Translucent Geometric Shapes
+    const floaters = [];
+    const shapeGeo = new THREE.OctahedronGeometry(0.18, 0);
+    const shapeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6ee7b7,
+      emissive: 0x064e3b,
+      emissiveIntensity: 0.4,
+      roughness: 0.12,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.65,
+    });
+    const floaterCount = isMobile ? 6 : 10;
+    for (let i = 0; i < floaterCount; i++) {
+      const m = new THREE.Mesh(shapeGeo, shapeMat);
+      const angle = (i / floaterCount) * Math.PI * 2;
+      const dist = 2.3 + (i % 3) * 0.55;
+      const yOff = ((i % 4) - 1.5) * 0.65;
+      m.position.set(Math.cos(angle) * dist, yOff, Math.sin(angle) * dist * 0.65);
+      m.scale.setScalar(0.65 + (i % 3) * 0.35);
+      centerGroup.add(m);
+      floaters.push({ mesh: m, angle, dist, yOff, speed: 0.25 + (i % 3) * 0.12 });
+    }
+
+    // 4. Smooth Flowing Particles around the Sphere
+    const particleCount = isMobile ? 140 : 280;
     const pGeo = new THREE.BufferGeometry();
     const pPos = new Float32Array(particleCount * 3);
     const pCol = new Float32Array(particleCount * 3);
-    const cGreen = new THREE.Color(0x4ade80);
-    const cGold = new THREE.Color(0xfacc15);
+    const cEmerald = new THREE.Color(0x34d399);
+    const cMint = new THREE.Color(0xa7f3d0);
+    const pMeta = [];
 
     for (let i = 0; i < particleCount; i++) {
-      const radius = 1.4 + Math.random() * 4.5;
-      const angle = Math.random() * Math.PI * 2;
-      pPos[i * 3] = Math.cos(angle) * radius;
-      pPos[i * 3 + 1] = (Math.random() - 0.35) * 4.2;
-      pPos[i * 3 + 2] = Math.sin(angle) * radius - 0.5;
-      const chosen = Math.random() > 0.38 ? cGreen : cGold;
-      pCol[i * 3] = chosen.r;
-      pCol[i * 3 + 1] = chosen.g;
-      pCol[i * 3 + 2] = chosen.b;
+      const r = 1.65 + Math.random() * 2.8;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = (Math.random() - 0.5) * Math.PI;
+      pMeta.push({ r, theta, phi, speed: 0.15 + Math.random() * 0.35 });
+      pPos[i * 3] = Math.cos(theta) * Math.cos(phi) * r;
+      pPos[i * 3 + 1] = Math.sin(phi) * r * 0.75 + 0.5;
+      pPos[i * 3 + 2] = Math.sin(theta) * Math.cos(phi) * r;
+      const col = Math.random() > 0.3 ? cEmerald : cMint;
+      pCol[i * 3] = col.r;
+      pCol[i * 3 + 1] = col.g;
+      pCol[i * 3 + 2] = col.b;
     }
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
     const pMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.08 : 0.065,
+      size: isMobile ? 0.065 : 0.052,
       vertexColors: true,
       transparent: true,
       opacity: 0.0,
@@ -255,29 +244,48 @@
       const elapsed = now - t0;
       const p = Math.min(1, elapsed / INTRO_DURATION_MS);
 
-      // Phase 1 (0 - 0.25): Particles fade in, 3D leaf logo forms in centre
-      const formP = Math.min(1, Math.max(0, (p - 0.06) / 0.28));
-      const formEase = 1 - Math.pow(1 - formP, 3);
+      // Reveal 3D sphere smoothly, then zoom/dissolve at end
+      const inP = Math.min(1, Math.max(0, (p - 0.04) / 0.30));
+      const inEase = 1 - Math.pow(1 - inP, 3);
+      const outP = Math.min(1, Math.max(0, (p - 0.80) / 0.20));
+      const outEase = outP * outP;
 
-      // Phase 4 (0.80 - 1.0): Smooth zoom out before transition
-      const zoomOutP = Math.min(1, Math.max(0, (p - 0.80) / 0.20));
-      const zoomEase = zoomOutP * zoomOutP;
+      centerGroup.scale.setScalar(Math.max(0.01, inEase * (1 + outEase * 0.55)));
+      glassSphere.rotation.y = elapsed * 0.00035;
+      innerLattice.rotation.y = -elapsed * 0.00055;
+      innerLattice.rotation.x = elapsed * 0.00025;
 
-      const targetScale = formEase * (1.0 - zoomEase * 0.45);
-      logoGroup.scale.setScalar(Math.max(0.01, targetScale));
+      // Light streaks orbit
+      streaks.forEach((s) => {
+        s.mesh.rotation.z += s.speed * 0.016;
+        s.mat.opacity = inEase * (1 - outEase) * 0.88;
+      });
 
-      // Smooth 3D rotation
-      logoGroup.rotation.y = p * Math.PI * 1.45;
-      logoGroup.rotation.x = Math.sin(p * Math.PI) * 0.08;
-      logoGroup.position.y = 0.72 + Math.sin(elapsed * 0.0025) * 0.06;
+      // Floating geometric shapes
+      const tSec = elapsed * 0.001;
+      floaters.forEach((f, idx) => {
+        const a = f.angle + tSec * f.speed;
+        f.mesh.position.x = Math.cos(a) * f.dist;
+        f.mesh.position.z = Math.sin(a) * f.dist * 0.65;
+        f.mesh.position.y = f.yOff + Math.sin(tSec * 1.4 + idx) * 0.18;
+        f.mesh.rotation.x += 0.012;
+        f.mesh.rotation.y += 0.015;
+      });
 
-      // Particles glow & gentle orbit
-      const partFadeIn = Math.min(1, p / 0.2);
-      pMat.opacity = partFadeIn * (1 - zoomEase * 0.8) * 0.88;
-      particles.rotation.y = elapsed * 0.00028;
+      // Flowing particles
+      const arr = pGeo.attributes.position.array;
+      for (let i = 0; i < particleCount; i++) {
+        const m = pMeta[i];
+        const a = m.theta + tSec * m.speed;
+        arr[i * 3] = Math.cos(a) * Math.cos(m.phi) * m.r;
+        arr[i * 3 + 1] = Math.sin(m.phi) * m.r * 0.75 + 0.5 + Math.sin(tSec + i) * 0.08;
+        arr[i * 3 + 2] = Math.sin(a) * Math.cos(m.phi) * m.r;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+      pMat.opacity = Math.min(1, p / 0.22) * (1 - outEase * 0.85) * 0.85;
 
-      camera.position.z = (isMobile ? 7.6 : 6.2) + zoomEase * 2.4;
-      shadowMat.opacity = formEase * (1 - zoomEase) * 0.28;
+      camera.position.z = (isMobile ? 7.8 : 6.4) - outEase * 2.2;
+      sphereMat.opacity = inEase * (1 - outEase * 0.85) * 0.92;
 
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(animate);
@@ -290,16 +298,16 @@
         disposed = true;
         if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
-        leftGeo.dispose();
-        leftMat.dispose();
-        rightGeo.dispose();
-        rightMat.dispose();
-        stemGeo.dispose();
-        stemMat.dispose();
-        seedGeo.dispose();
-        seedMat.dispose();
-        shadowGeo.dispose();
-        shadowMat.dispose();
+        sphereGeo.dispose();
+        sphereMat.dispose();
+        innerGeo.dispose();
+        innerMat.dispose();
+        shapeGeo.dispose();
+        shapeMat.dispose();
+        streaks.forEach((s) => {
+          s.geo.dispose();
+          s.mat.dispose();
+        });
         pGeo.dispose();
         pMat.dispose();
         renderer.dispose();
@@ -311,7 +319,6 @@
   function initOpeningIntro() {
     const overlay = document.getElementById('openingIntroOverlay');
     const canvasHost = document.getElementById('intro3dCanvas');
-    const fallbackSvg = document.getElementById('introFallbackSvg');
     const skipBtn = document.getElementById('skipIntroBtn');
     const replayBtn = document.getElementById('replayIntroBtn');
     let finishTimer = null;
@@ -339,7 +346,7 @@
 
       if (!overlay) {
         dispose3D();
-        animateHeroContent();
+        animateHeroAndScroll();
         return;
       }
 
@@ -347,7 +354,7 @@
         dispose3D();
         overlay.classList.add('hidden-intro');
         overlay.classList.remove('fade-out-intro');
-        animateHeroContent();
+        animateHeroAndScroll();
         return;
       }
 
@@ -356,15 +363,13 @@
         dispose3D();
         overlay.classList.add('hidden-intro');
         overlay.classList.remove('fade-out-intro');
-        animateHeroContent();
+        animateHeroAndScroll();
       }, 650);
     }
 
     function restartCssAnimations() {
       if (!overlay) return;
-      const animated = overlay.querySelectorAll(
-        '.ag-intro-stem, .ag-intro-leaf-l, .ag-intro-leaf-r, .ag-intro-title, .ag-intro-tagline'
-      );
+      const animated = overlay.querySelectorAll('.ag-intro-title, .ag-intro-tagline, .ag-intro-glass-fallback');
       animated.forEach((el) => {
         el.style.animation = 'none';
         void el.offsetWidth;
@@ -374,7 +379,7 @@
 
     function startIntro(isReplay) {
       if (!overlay) {
-        animateHeroContent();
+        animateHeroAndScroll();
         return;
       }
       clearTimers();
@@ -382,12 +387,9 @@
       overlay.classList.remove('hidden-intro', 'fade-out-intro');
       if (isReplay) restartCssAnimations();
 
-      threeScene = createThreeLeafLogoScene(canvasHost);
-      if (threeScene) {
-        if (fallbackSvg) fallbackSvg.classList.add('d-none');
-      } else {
+      threeScene = createThreeGlassSphereScene(canvasHost);
+      if (!threeScene) {
         overlay.classList.add('ag-intro-static-fallback');
-        if (fallbackSvg) fallbackSvg.classList.remove('d-none');
       }
 
       finishTimer = setTimeout(() => {
