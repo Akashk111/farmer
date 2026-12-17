@@ -634,12 +634,12 @@ a:hover {
   font-size: 10.5px;
 }
 
-/* Opening 6-7 Second 3D Sunrise Intro Overlay */
+/* Opening 4.5-Second 3D Leaf Logo Intro Overlay */
 .ag-intro-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: #030a06;
+  background: radial-gradient(circle at 50% 42%, #0b2e1b 0%, #04150c 55%, #020a06 100%);
   color: #F8FAF2;
   display: flex;
   flex-direction: column;
@@ -647,12 +647,29 @@ a:hover {
   justify-content: center;
   padding: 2rem;
   overflow: hidden;
-  opacity: 1;
+  opacity: 0;
+  animation: introOverlayIn 0.55s ease-out forwards;
   transition: opacity 0.65s ease, transform 0.65s ease;
 }
 
-.ag-intro-overlay.ag-intro-static-fallback {
-  background: radial-gradient(circle at 50% 34%, #166534 0%, #14532D 42%, #0B1D13 100%);
+@keyframes introOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ag-intro-logo-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ag-intro-spacer {
+  height: 155px;
+}
+
+.ag-intro-overlay.ag-intro-static-fallback .ag-intro-spacer {
+  display: none;
 }
 
 .ag-intro-3d-canvas {
@@ -666,32 +683,6 @@ a:hover {
   display: block;
   width: 100% !important;
   height: 100% !important;
-}
-
-.ag-intro-explore-btn {
-  opacity: 0;
-  transform: translateY(14px) scale(0.96);
-  animation: introExploreIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 2.5s forwards;
-  background: linear-gradient(135deg, #16A34A 0%, #15803D 55%, #CA8A04 100%);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  padding: 0.72rem 2rem;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  box-shadow: 0 12px 30px rgba(22, 163, 74, 0.35);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.ag-intro-explore-btn:hover {
-  transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 16px 36px rgba(234, 179, 8, 0.35);
-}
-
-@keyframes introExploreIn {
-  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .ag-intro-overlay.fade-out-intro {
@@ -742,13 +733,13 @@ a:hover {
 .ag-intro-title {
   opacity: 0;
   transform: translateY(18px);
-  animation: introTextUp 0.75s ease-out 1.35s forwards;
+  animation: introTextUp 0.75s ease-out 1.65s forwards;
 }
 
 .ag-intro-tagline {
   opacity: 0;
   transform: translateY(16px);
-  animation: introTextUp 0.75s ease-out 1.75s forwards;
+  animation: introTextUp 0.75s ease-out 2.15s forwards;
 }
 
 @keyframes introStemGrow {
