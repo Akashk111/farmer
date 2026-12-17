@@ -3549,155 +3549,372 @@ def api_live_stream():
     return Response(_generate(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-def _ensure_demo_equipment():
-    from backend.models import EquipmentListing
-
-    if EquipmentListing.query.count() > 0:
-        return
-    samples = [
-        EquipmentListing(
-            equipment_name="Mahindra 575 DI Tractor (45 HP) + Rotavator",
-            category="Tractor",
-            district="Mysuru",
-            taluk="Nanjangud",
-            hourly_rate_inr=750.0,
-            daily_rate_inr=4500.0,
-            owner_name="Basavaraj CHC (Demo)",
-            contact_phone="9845001101",
-            availability_status="Available",
-            description="Includes 6-feet rotavator attachment and driver for Kharif/Rabi land preparation.",
-            is_demo=True,
-        ),
-        EquipmentListing(
-            equipment_name="Kubota Paddy Combine Harvester",
-            category="Harvester",
-            district="Mandya",
-            taluk="Maddur",
-            hourly_rate_inr=1800.0,
-            daily_rate_inr=9500.0,
-            owner_name="Kaveri Custom Hiring Centre (Demo)",
-            contact_phone="9845001102",
-            availability_status="Available",
-            description="Self-propelled tracked paddy harvester suitable for wet wetland plots.",
-            is_demo=True,
-        ),
-        EquipmentListing(
-            equipment_name="Battery Boom Sprayer & Mist Blower",
-            category="Sprayer",
-            district="Dakshina Kannada",
-            taluk="Puttur",
-            hourly_rate_inr=250.0,
-            daily_rate_inr=1200.0,
-            owner_name="Malnad Agro Tools (Demo)",
-            contact_phone="9845001103",
-            availability_status="Available",
-            description="High-pressure sprayer suitable for arecanut, pepper, and paddy pest management.",
-            is_demo=True,
-        ),
-        EquipmentListing(
-            equipment_name="John Deere 5050D + Seed Drill",
-            category="Tractor",
-            district="Belagavi",
-            taluk="Gokak",
-            hourly_rate_inr=800.0,
-            daily_rate_inr=4800.0,
-            owner_name="krishi Yantra Dhare (Demo)",
-            contact_phone="9845001104",
-            availability_status="Available",
-            description="Precision multi-crop seed drill for maize, soybean, and cotton sowing.",
-            is_demo=True,
-        ),
-        EquipmentListing(
-            equipment_name="9 HP Power Tiller & Weeder",
-            category="Tillers",
-            district="Chikkamagaluru",
-            taluk="Mudigere",
-            hourly_rate_inr=400.0,
-            daily_rate_inr=2100.0,
-            owner_name="Sahyadri Farm Equipments (Demo)",
-            contact_phone="9845001105",
-            availability_status="Available",
-            description="Compact power tiller ideal for coffee estates and inter-row cultivation.",
-            is_demo=True,
-        ),
-    ]
-    db.session.add_all(samples)
-    db.session.commit()
+EQUIPMENT_CATEGORIES = [
+    "Tractor",
+    "Power Tiller",
+    "Paddy Harvester",
+    "Combine Harvester",
+    "Rotavator",
+    "Seed Drill",
+    "Sprayer",
+    "Thresher",
+    "Other",
+]
 
 
 @main_bp.route("/equipment", methods=["GET", "POST"])
 def equipment_rental():
-    from backend.models import EquipmentListing
+    from werkzeug.utils import secure_filename
+    from backend.models import EquipmentBooking, EquipmentListing, EquipmentProvider
 
-    _ensure_demo_equipment()
+    # Ensure zero demo records ever exist
+    EquipmentListing.query.filter_by(is_demo=True).delete()
+    db.session.commit()
+
     user = getattr(g, "user", None)
+    my_provider = EquipmentProvider.query.filter_by(user_id=user.id).first() if user else None
 
     if request.method == "POST":
         if not user:
-            flash("Please login to post an equipment rental listing.", "warning")
+            flash("Please login to register as an equipment provider or publish equipment.", "warning")
             return redirect(url_for("main.login"))
+
+        action = request.form.get("action", "add_listing")
+
+        if action == "register_provider":
+            owner_name = (request.form.get("owner_name") or user.full_name or "").strip()
+            business_name = (request.form.get("business_name") or "").strip()
+            contact_phone = (request.form.get("contact_phone") or user.mobile_number or "").strip()
+            district = (request.form.get("district") or user.district or "Mysuru").strip()
+            taluk = (request.form.get("taluk") or "").strip()
+            village = (request.form.get("village") or "").strip()
+            phone_confirm = request.form.get("phone_verified") == "on"
+            digits = "".join(ch for ch in contact_phone if ch.isdigit())
+
+            try:
+                lat_val = float(request.form.get("latitude")) if request.form.get("latitude") else None
+                lng_val = float(request.form.get("longitude")) if request.form.get("longitude") else None
+            except ValueError:
+                lat_val, lng_val = None, None
+
+            if not owner_name or not business_name or len(digits) < 10 or not phone_confirm:
+                flash("Owner name, Business/CHC name, 10-digit mobile number, and phone verification confirmation are required.", "danger")
+                return redirect(url_for("main.equipment_rental"))
+
+            if my_provider:
+                my_provider.owner_name = owner_name
+                my_provider.business_name = business_name
+                my_provider.contact_phone = contact_phone
+                my_provider.phone_verified = True
+                my_provider.is_verified = True
+                my_provider.district = district
+                my_provider.taluk = taluk or None
+                my_provider.village = village or None
+                my_provider.latitude = lat_val
+                my_provider.longitude = lng_val
+            else:
+                my_provider = EquipmentProvider(
+                    user_id=user.id,
+                    owner_name=owner_name,
+                    business_name=business_name,
+                    contact_phone=contact_phone,
+                    phone_verified=True,
+                    is_verified=True,
+                    district=district,
+                    taluk=taluk or None,
+                    village=village or None,
+                    latitude=lat_val,
+                    longitude=lng_val,
+                )
+                db.session.add(my_provider)
+            db.session.commit()
+            flash("Equipment provider profile verified and saved!", "success")
+            return redirect(url_for("main.equipment_rental"))
+
+        # Publish Equipment Listing
+        if not my_provider or not my_provider.is_verified:
+            flash("Please register and verify your Equipment Provider / CHC profile first.", "warning")
+            return redirect(url_for("main.equipment_rental"))
+
         name = (request.form.get("equipment_name") or "").strip()
         category = (request.form.get("category") or "Tractor").strip()
-        district = (request.form.get("district") or user.district or "Mysuru").strip()
-        taluk = (request.form.get("taluk") or "").strip()
-        contact_phone = (request.form.get("contact_phone") or user.mobile_number or "").strip()
+        district = (request.form.get("district") or my_provider.district).strip()
+        taluk = (request.form.get("taluk") or my_provider.taluk or "").strip()
+        village = (request.form.get("village") or my_provider.village or "").strip()
         description = (request.form.get("description") or "").strip()
+        avail = (request.form.get("availability_status") or "Available").strip()
+        if avail not in ("Available", "Booked", "Temporarily Unavailable"):
+            avail = "Available"
+
         try:
             daily_rate = float(request.form.get("daily_rate_inr") or 0)
             hourly_rate = float(request.form.get("hourly_rate_inr") or 0) or None
+            lat_val = float(request.form.get("latitude")) if request.form.get("latitude") else my_provider.latitude
+            lng_val = float(request.form.get("longitude")) if request.form.get("longitude") else my_provider.longitude
         except ValueError:
-            daily_rate = 0
-            hourly_rate = None
+            daily_rate, hourly_rate, lat_val, lng_val = 0, None, None, None
 
-        if not name or daily_rate <= 0 or not contact_phone:
-            flash("Equipment name, valid daily rate, and contact phone are required.", "danger")
+        photo_filename = None
+        photo_file = request.files.get("equipment_photo")
+        if photo_file and photo_file.filename:
+            ext = os.path.splitext(photo_file.filename)[1].lower().lstrip(".")
+            if ext in current_app.config.get("ALLOWED_IMAGE_EXTENSIONS", {"jpg", "jpeg", "png", "webp"}):
+                eq_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], "equipment")
+                os.makedirs(eq_dir, exist_ok=True)
+                fname = f"{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{secure_filename(photo_file.filename)}"
+                photo_file.save(os.path.join(eq_dir, fname))
+                photo_filename = fname
+
+        if not name or daily_rate <= 0:
+            flash("Equipment name and valid daily rental rate are required.", "danger")
         else:
             db.session.add(
                 EquipmentListing(
                     user_id=user.id,
+                    provider_id=my_provider.id,
                     equipment_name=name,
                     category=category,
                     district=district,
-                    taluk=taluk,
+                    taluk=taluk or None,
+                    village=village or None,
                     hourly_rate_inr=hourly_rate,
                     daily_rate_inr=daily_rate,
-                    owner_name=user.full_name,
-                    contact_phone=contact_phone,
-                    availability_status="Available",
+                    owner_name=my_provider.owner_name,
+                    business_name=my_provider.business_name,
+                    contact_phone=my_provider.contact_phone,
+                    availability_status=avail,
+                    photo_filename=photo_filename,
+                    latitude=lat_val,
+                    longitude=lng_val,
                     description=description,
+                    is_verified=True,
                     is_demo=False,
                 )
             )
             db.session.commit()
-            flash("Equipment rental listing published.", "success")
+            flash("Verified equipment listing published.", "success")
             return redirect(url_for("main.equipment_rental", district=district))
 
     selected_district = (request.args.get("district") or "").strip()
+    selected_taluk = (request.args.get("taluk") or "").strip()
+    selected_village = (request.args.get("village") or "").strip()
     selected_category = (request.args.get("category") or "").strip()
     search_q = (request.args.get("q") or "").strip()
 
-    query = EquipmentListing.query
+    query = EquipmentListing.query.filter_by(is_demo=False, is_verified=True)
     if selected_district:
         query = query.filter(EquipmentListing.district == selected_district)
+    if selected_taluk:
+        query = query.filter(EquipmentListing.taluk.ilike(f"%{selected_taluk}%"))
+    if selected_village:
+        query = query.filter(EquipmentListing.village.ilike(f"%{selected_village}%"))
     if selected_category:
         query = query.filter(EquipmentListing.category == selected_category)
     if search_q:
         like_q = f"%{search_q}%"
         query = query.filter(
-            EquipmentListing.equipment_name.ilike(like_q) | EquipmentListing.description.ilike(like_q)
+            EquipmentListing.equipment_name.ilike(like_q)
+            | EquipmentListing.description.ilike(like_q)
+            | EquipmentListing.business_name.ilike(like_q)
         )
 
     listings = query.order_by(EquipmentListing.created_at.desc()).all()
+    my_listings = EquipmentListing.query.filter_by(user_id=user.id, is_demo=False).all() if user else []
+    my_bookings = EquipmentBooking.query.filter_by(farmer_user_id=user.id).order_by(EquipmentBooking.created_at.desc()).all() if user else []
+    incoming_bookings = []
+    if user and my_listings:
+        my_eq_ids = [e.id for e in my_listings]
+        incoming_bookings = EquipmentBooking.query.filter(EquipmentBooking.equipment_id.in_(my_eq_ids)).order_by(EquipmentBooking.created_at.desc()).all()
+
+    map_points = [
+        {
+            "id": item.id,
+            "name": item.equipment_name,
+            "business": item.business_name or item.owner_name,
+            "district": item.district,
+            "village": item.village or item.taluk or "",
+            "daily_rate": item.daily_rate_inr,
+            "status": item.availability_status,
+            "lat": item.latitude,
+            "lng": item.longitude,
+        }
+        for item in listings
+        if item.latitude is not None and item.longitude is not None
+    ]
+
     all_districts = [d["name"] for d in load_karnataka_districts()]
     return render_template(
         "equipment.html",
         listings=listings,
+        my_provider=my_provider,
+        my_listings=my_listings,
+        my_bookings=my_bookings,
+        incoming_bookings=incoming_bookings,
+        map_points=map_points,
         all_districts=all_districts,
         selected_district=selected_district,
+        selected_taluk=selected_taluk,
+        selected_village=selected_village,
         selected_category=selected_category,
         search_q=search_q,
-        categories=["Tractor", "Harvester", "Sprayer", "Tillers", "Irrigation"],
+        categories=EQUIPMENT_CATEGORIES,
     )
+
+
+@main_bp.route("/equipment/<int:eq_id>/availability", methods=["POST"])
+@login_required
+def equipment_update_availability(eq_id):
+    from backend.models import EquipmentListing
+
+    item = EquipmentListing.query.get_or_404(eq_id)
+    if item.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    new_status = (request.form.get("availability_status") or "").strip()
+    if new_status in ("Available", "Booked", "Temporarily Unavailable"):
+        item.availability_status = new_status
+        db.session.commit()
+        flash(f"Updated '{item.equipment_name}' availability to {new_status}.", "success")
+    return redirect(url_for("main.equipment_rental"))
+
+
+@main_bp.route("/equipment/<int:eq_id>/book", methods=["POST"])
+@login_required
+def equipment_book(eq_id):
+    from backend.messaging import notify_user_on_event
+    from backend.models import EquipmentBooking, EquipmentListing
+
+    item = EquipmentListing.query.get_or_404(eq_id)
+    if not item.is_verified or item.is_demo:
+        flash("Only verified equipment can be booked.", "danger")
+        return redirect(url_for("main.equipment_rental"))
+    if item.availability_status == "Temporarily Unavailable":
+        flash("This equipment is currently temporarily unavailable.", "warning")
+        return redirect(url_for("main.equipment_rental"))
+
+    try:
+        s_dt = date.fromisoformat((request.form.get("start_date") or "")[:10])
+        e_dt = date.fromisoformat((request.form.get("end_date") or "")[:10])
+    except ValueError:
+        flash("Please select valid start and end booking dates.", "danger")
+        return redirect(url_for("main.equipment_rental"))
+
+    if e_dt < s_dt:
+        flash("End date cannot be earlier than start date.", "danger")
+        return redirect(url_for("main.equipment_rental"))
+
+    # Double-booking check against overlapping Accepted bookings
+    overlap = EquipmentBooking.query.filter(
+        EquipmentBooking.equipment_id == item.id,
+        EquipmentBooking.status == "Accepted",
+        EquipmentBooking.start_date <= e_dt,
+        EquipmentBooking.end_date >= s_dt,
+    ).first()
+    if overlap:
+        flash(
+            f"Already booked from {overlap.start_date.isoformat()} to {overlap.end_date.isoformat()}. Please choose other dates.",
+            "danger",
+        )
+        return redirect(url_for("main.equipment_rental"))
+
+    booking = EquipmentBooking(
+        equipment_id=item.id,
+        farmer_user_id=g.user.id,
+        farmer_name=g.user.full_name,
+        farmer_phone=(request.form.get("farmer_phone") or g.user.mobile_number or "").strip() or "Not provided",
+        district=(request.form.get("district") or g.user.district or item.district).strip(),
+        taluk=(request.form.get("taluk") or getattr(g.user, "taluk", "") or "").strip() or None,
+        village=(request.form.get("village") or g.user.village or "").strip() or None,
+        start_date=s_dt,
+        end_date=e_dt,
+        status="Pending",
+        notes=(request.form.get("notes") or "").strip() or None,
+    )
+    db.session.add(booking)
+    db.session.commit()
+
+    # Notify farmer & equipment owner if consented
+    notify_user_on_event(g.user, "farming_reminder", details=f"Equipment booking #{booking.id} submitted for {item.equipment_name} ({s_dt} to {e_dt}).", event_uid=f"eqb:{booking.id}")
+    if item.user_id:
+        owner_u = User.query.get(item.user_id)
+        if owner_u:
+            notify_user_on_event(owner_u, "farming_reminder", details=f"New booking request #{booking.id} for {item.equipment_name} ({s_dt} to {e_dt}).", event_uid=f"eqo:{booking.id}")
+
+    flash(f"Booking request #{booking.id} submitted for {item.equipment_name}.", "success")
+    return redirect(url_for("main.equipment_rental"))
+
+
+@main_bp.route("/equipment/bookings/<int:booking_id>/status", methods=["POST"])
+@login_required
+def equipment_booking_status(booking_id):
+    from backend.messaging import notify_user_on_event
+    from backend.models import EquipmentBooking
+
+    booking = EquipmentBooking.query.get_or_404(booking_id)
+    eq = booking.equipment
+    new_status = (request.form.get("status") or "").strip()
+
+    is_farmer = booking.farmer_user_id == g.user.id
+    is_owner = eq.user_id == g.user.id or g.user.is_admin
+
+    if new_status == "Cancelled" and is_farmer and booking.status == "Pending":
+        booking.status = "Cancelled"
+        db.session.commit()
+        flash(f"Booking #{booking.id} cancelled.", "info")
+        return redirect(url_for("main.equipment_rental"))
+
+    if new_status in ("Accepted", "Rejected") and is_owner:
+        if new_status == "Accepted":
+            overlap = EquipmentBooking.query.filter(
+                EquipmentBooking.equipment_id == eq.id,
+                EquipmentBooking.id != booking.id,
+                EquipmentBooking.status == "Accepted",
+                EquipmentBooking.start_date <= booking.end_date,
+                EquipmentBooking.end_date >= booking.start_date,
+            ).first()
+            if overlap:
+                flash("Cannot accept: dates overlap with another accepted booking.", "danger")
+                return redirect(url_for("main.equipment_rental"))
+            eq.availability_status = "Booked"
+        booking.status = new_status
+        db.session.commit()
+
+        farmer_u = User.query.get(booking.farmer_user_id)
+        if farmer_u:
+            notify_user_on_event(farmer_u, "farming_reminder", details=f"Your booking #{booking.id} for {eq.equipment_name} is now {new_status}.", event_uid=f"eqst:{booking.id}:{new_status}")
+        flash(f"Booking #{booking.id} marked as {new_status}.", "success")
+        return redirect(url_for("main.equipment_rental"))
+
+    abort(403)
+
+
+@main_bp.route("/admin/equipment", methods=["GET", "POST"])
+@admin_required
+def admin_equipment():
+    from backend.models import EquipmentBooking, EquipmentListing, EquipmentProvider
+
+    if request.method == "POST":
+        pid = request.form.get("provider_id")
+        action = request.form.get("action")
+        if pid and action in ("verify", "unverify"):
+            prov = EquipmentProvider.query.get_or_404(int(pid))
+            prov.is_verified = action == "verify"
+            EquipmentListing.query.filter_by(provider_id=prov.id).update({"is_verified": prov.is_verified})
+            db.session.commit()
+            flash(f"Provider '{prov.business_name}' verification updated.", "success")
+            return redirect(url_for("main.admin_equipment"))
+
+    providers = EquipmentProvider.query.order_by(EquipmentProvider.created_at.desc()).all()
+    listings = EquipmentListing.query.filter_by(is_demo=False).order_by(EquipmentListing.created_at.desc()).all()
+    bookings = EquipmentBooking.query.order_by(EquipmentBooking.created_at.desc()).limit(30).all()
+    stats = {
+        "total_providers": len(providers),
+        "verified_providers": sum(1 for p in providers if p.is_verified),
+        "total_equipment": len(listings),
+        "available_equipment": sum(1 for e in listings if e.availability_status == "Available"),
+        "active_bookings": EquipmentBooking.query.filter_by(status="Accepted").count(),
+        "pending_requests": EquipmentBooking.query.filter_by(status="Pending").count(),
+    }
+    return render_template("admin_equipment.html", providers=providers, listings=listings, bookings=bookings, stats=stats)
 
 
 @main_bp.route("/offline")

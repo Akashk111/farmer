@@ -71,6 +71,21 @@ def ensure_db_initialized(app: Flask) -> None:
             if "is_live" not in mkt_cols:
                 db.session.execute(text("ALTER TABLE market_prices ADD COLUMN is_live BOOLEAN NOT NULL DEFAULT 0"))
                 db.session.commit()
+        if insp.has_table("equipment_listings"):
+            eq_cols = {c["name"] for c in insp.get_columns("equipment_listings")}
+            for col_name, col_def in (
+                ("provider_id", "INTEGER"),
+                ("village", "VARCHAR(120)"),
+                ("business_name", "VARCHAR(140)"),
+                ("photo_filename", "VARCHAR(240)"),
+                ("latitude", "FLOAT"),
+                ("longitude", "FLOAT"),
+                ("is_verified", "BOOLEAN NOT NULL DEFAULT 0"),
+            ):
+                if col_name not in eq_cols:
+                    db.session.execute(text(f"ALTER TABLE equipment_listings ADD COLUMN {col_name} {col_def}"))
+            db.session.execute(text("DELETE FROM equipment_listings WHERE is_demo = 1"))
+            db.session.commit()
         seed_initial_data(app.config["DATASETS_FOLDER"], app.config)
         app.extensions["db_initialized"] = True
 

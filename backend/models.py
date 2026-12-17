@@ -517,23 +517,69 @@ class SyncStatus(db.Model):
     payload_json = db.Column(db.Text, nullable=False, default="{}")
 
 
+class EquipmentProvider(db.Model):
+    __tablename__ = "equipment_providers"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    owner_name = db.Column(db.String(100), nullable=False)
+    business_name = db.Column(db.String(140), nullable=False)
+    contact_phone = db.Column(db.String(20), nullable=False)
+    phone_verified = db.Column(db.Boolean, nullable=False, default=False)
+    is_verified = db.Column(db.Boolean, nullable=False, default=False)
+    district = db.Column(db.String(80), nullable=False, index=True)
+    taluk = db.Column(db.String(80), nullable=True)
+    village = db.Column(db.String(120), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
 class EquipmentListing(db.Model):
     __tablename__ = "equipment_listings"
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey("equipment_providers.id", ondelete="SET NULL"), nullable=True)
     equipment_name = db.Column(db.String(120), nullable=False)
-    category = db.Column(db.String(60), nullable=False, default="Tractor")  # Tractor, Harvester, Sprayer, Tillers, Irrigation
+    category = db.Column(db.String(60), nullable=False, default="Tractor")
     district = db.Column(db.String(80), nullable=False, index=True)
     taluk = db.Column(db.String(80), nullable=True)
+    village = db.Column(db.String(120), nullable=True)
     hourly_rate_inr = db.Column(db.Float, nullable=True)
     daily_rate_inr = db.Column(db.Float, nullable=False)
     owner_name = db.Column(db.String(100), nullable=False)
+    business_name = db.Column(db.String(140), nullable=True)
     contact_phone = db.Column(db.String(20), nullable=False)
-    availability_status = db.Column(db.String(30), nullable=False, default="Available")
+    availability_status = db.Column(db.String(30), nullable=False, default="Available")  # Available / Booked / Temporarily Unavailable
+    photo_filename = db.Column(db.String(240), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
     description = db.Column(db.Text, nullable=True)
+    is_verified = db.Column(db.Boolean, nullable=False, default=False)
     is_demo = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class EquipmentBooking(db.Model):
+    __tablename__ = "equipment_bookings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    equipment_id = db.Column(db.Integer, db.ForeignKey("equipment_listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    farmer_user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    farmer_name = db.Column(db.String(100), nullable=False)
+    farmer_phone = db.Column(db.String(20), nullable=False)
+    district = db.Column(db.String(80), nullable=False)
+    taluk = db.Column(db.String(80), nullable=True)
+    village = db.Column(db.String(120), nullable=True)
+    start_date = db.Column(db.Date, nullable=False, index=True)
+    end_date = db.Column(db.Date, nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="Pending")  # Pending / Accepted / Rejected / Cancelled / Completed
+    notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    equipment = db.relationship("EquipmentListing", backref=db.backref("bookings", lazy=True, cascade="all, delete-orphan"))
 
 
 class FarmLocation(db.Model):
