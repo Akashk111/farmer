@@ -2,8 +2,9 @@
 {% block title %}{{ t('app_name') }} — {{ t('app_tagline') }}{% endblock %}
 
 {% block full_bleed_hero %}
-<!-- 4-6 Second Opening Intro Overlay (visible from frame 0 on launch/reload, skipped on internal page navigation) -->
+<!-- 6-7 Second Cinematic 3D Sunrise Opening Intro Overlay (once per browser session) -->
 <div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Welcome Intro Animation">
+  <div id="intro3dCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></div>
   <div class="ag-intro-glow" aria-hidden="true"></div>
 
   <button type="button" id="skipIntroBtn" class="ag-intro-skip">
@@ -11,8 +12,8 @@
   </button>
 
   <div class="text-center position-relative" style="z-index: 2;">
-    <!-- Growing Green Leaf SVG (CSS Keyframe Animated) -->
-    <svg width="132" height="132" viewBox="0 0 120 120" class="mb-3" aria-hidden="true">
+    <!-- Crop Choice Planner Animated Emblem -->
+    <svg width="116" height="116" viewBox="0 0 120 120" class="mb-3" aria-hidden="true">
       <ellipse cx="60" cy="105" rx="36" ry="7.5" fill="#5C3A21" opacity="0.92"/>
       <path id="introLeafStem" class="ag-intro-stem" d="M60 103 L60 42" stroke="#86EFAC" stroke-width="5" stroke-linecap="round" fill="none"/>
       <path id="introLeafLeft" class="ag-intro-leaf-l" d="M60 72 C34 72 22 54 24 36 C42 36 56 48 60 72 Z" fill="#16A34A" stroke="#DCFCE7" stroke-width="2"/>
@@ -20,38 +21,39 @@
       <circle cx="60" cy="36" r="4" fill="#EAB308"/>
     </svg>
 
-    <h1 id="introBrandTitle" class="display-5 fw-bold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: -0.02em;">
-      {{ t('app_name') }}
+    <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.04em; text-shadow: 0 6px 24px rgba(0,0,0,0.45);">
+      CROP CHOICE PLANNER
     </h1>
-    <p id="introBrandTagline" class="lead mb-2 ag-intro-tagline" style="color: #DCFCE7;">
-      {{ t('app_tagline') }}
+    <p id="introBrandTagline" class="lead mb-3 ag-intro-tagline" style="color: #DCFCE7; font-weight: 500; text-shadow: 0 2px 12px rgba(0,0,0,0.4);">
+      Smart Farming. Smarter Decisions.
     </p>
+    <div class="mb-3">
+      <button type="button" id="exploreIntroBtn" class="ag-intro-explore-btn">
+        Explore Now <i class="bi bi-arrow-right-circle-fill ms-2"></i>
+      </button>
+    </div>
     <div class="ag-intro-progress-track">
       <div id="introProgressFill" class="ag-intro-progress-fill"></div>
     </div>
     <small id="introLoadText" class="d-block mt-2" style="color: #BBF7D0; font-size: 0.78rem;">
-      Initializing 3D Agricultural Environment... 0%
+      Sunrise over Karnataka Rice Fields... 0%
     </small>
   </div>
 
-  <!-- Animated Rising Green Agricultural Field Wave with Rice Silhouettes -->
+  <!-- Static Fallback Field Wave (shown when 3D WebGL is unavailable) -->
   <svg id="introFieldWave" class="ag-intro-field-wave" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,90 Q360,20 720,82 T1440,65 L1440,170 L0,170 Z" fill="#15803D" opacity="0.72"/>
-    <path d="M0,115 Q420,55 840,108 T1440,92 L1440,170 L0,170 Z" fill="#16A34A" opacity="0.85"/>
-    <path d="M0,138 Q480,100 960,135 T1440,126 L1440,170 L0,170 Z" fill="#F8FAF2"/>
+    <path d="M0,90 Q360,20 720,82 T1440,65 L1440,170 L0,170 Z" fill="#15803D" opacity="0.55"/>
+    <path d="M0,115 Q420,55 840,108 T1440,92 L1440,170 L0,170 Z" fill="#16A34A" opacity="0.65"/>
+    <path d="M0,138 Q480,100 960,135 T1440,126 L1440,170 L0,170 Z" fill="#F8FAF2" opacity="0.92"/>
   </svg>
 </div>
 <script>
-// Synchronously hide intro before paint ONLY if returning from another internal page or reduced-motion
+// Synchronously hide intro before paint if already seen in this browser session or reduced-motion
 (function () {
   try {
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('ccp_intro_v3') === '1';
-    var ref = document.referrer || '';
-    var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
-    var isInternal = seen && ref.indexOf(window.location.origin) === 0 && !ref.endsWith('/') && !ref.endsWith('/?');
-    var isBackFwd = seen && nav.length && nav[0].type === 'back_forward';
-    if (rm || isInternal || isBackFwd) {
+    var seen = sessionStorage.getItem('ccp_intro_v4') === '1';
+    if (rm || seen) {
       document.getElementById('openingIntroOverlay').classList.add('hidden-intro');
     }
   } catch (e) {}
