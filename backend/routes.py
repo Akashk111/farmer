@@ -3974,3 +3974,126 @@ def api_central_status():
             for f in feeds
         ],
     })
+
+
+@main_bp.route("/preferences", methods=["GET", "POST"])
+@login_required
+def farmer_preferences():
+    from backend.messaging import (
+        get_channel_categories,
+        get_or_create_preference,
+        get_preference_crops,
+        get_provider_readiness,
+        mask_mobile_number,
+        record_consent,
+        unsubscribe_user,
+    )
+
+    user = g.user
+    pref = get_or_create_preference(user)
+
+    if request.method == "POST":
+        action = request.form.get("action", "save_preferences")
+        if action == "unsubscribe_all":
+            unsubscribe_user(user)
+            flash("You have been opted out of all WhatsApp and SMS notifications.", "info")
+            return redirect(url_for("main.farmer_preferences"))
+
+        if action == "add_reminder":
+            crop_name = (request.form.get("reminder_crop") or "").strip()
+            rem_date_str = (request.form.get("reminder_date") or "").strip()
+            rem_notes = (request.form.get("reminder_notes") or "").strip()
+            if not crop_name or not rem_date_str:
+                flash("Crop name and reminder date are required.", "danger")
+            else:
+                try:
+                    rem_dt = date.fromisoformat(rem_date_str[:10])
+                    db.session.add(
+                        CropCalendarPlan(
+                            user_id=user.id,
+                            crop_name=crop_name,
+                            district=user.district or "Mysuru",
+                            start_date=rem_dt,
+                            notes=rem_notes or None,
+                        )
+                    )
+                    db.session.commit()
+                    flash(f"Crop reminder scheduled for {crop_name} on {rem_dt.isoformat()}.", "success")
+                except ValueError:
+                    flash("Invalid reminder date format.", "danger")
+            return redirect(url_for("main.farmer_preferences"))
+
+        # Update Farmer Profile
+        full_name = (request.form.get("full_name") or "").strip()
+        mobile = (request.form.get("mobile_number") or "").strip()
+        district = (request.form.get("district") or user.district or "Mysuru").strip()
+        taluk = (request.form.get("taluk") or "").strip()
+        village = (request.form.get("village") or "").strip()
+        if full_name:
+            user.full_name = full_name
+        if mobile:
+            user.mobile_number = mobile
+        user.district = district
+        user.taluk = taluk or None
+        user.village = village or None
+
+        # Preferred language (Kannada / English)
+        pref_lang = "kn" if request.form.get("preferred_language") == "kn" else "en"
+        user.preferred_language = pref_lang
+        pref.preferred_language = pref_lang
+
+        # Selected crops
+        selected_crops = [c.strip() for c in request.form.getlist("preferred_crops") if c.strip()]
+        pref.preferred_crops_json = json.dumps(selected_crops)
+
+        # Independent WhatsApp & SMS category toggles
+        wa_cats = []
+        if request.form.get("wa_weather") == "on":
+            wa_cats.extend(["weather_alert", "heavy_rainfall", "temperature_alert"])
+        if request.form.get("wa_market") == "on":
+            wa_cats.append("market_alert")
+        if request.form.get("wa_crop") == "on":
+            wa_cats.extend(["crop_sowing", "irrigation_reminder", "farming_reminder", "crop_recommendation"])
+
+        sms_cats = []
+        if request.form.get("sms_weather") == "on":
+            sms_cats.extend(["weather_alert", "heavy_rainfall", "temperature_alert"])
+        if request.form.get("sms_market") == "on":
+            sms_cats.append("market_alert")
+        if request.form.get("sms_crop") == "on":
+            sms_cats.extend(["crop_sowing", "irrigation_reminder", "farming_reminder", "crop_recommendation"])
+
+        pref.categories_json = json.dumps({"whatsapp": wa_cats, "sms": sms_cats})
+
+        # Explicit WhatsApp & SMS consent + channel enablement
+        wa_consent = request.form.get("whatsapp_consent") == "on"
+        sms_consent = request.form.get("sms_consent") == "on"
+        if wa_consent or sms_consent:
+            pref.mobile_verified = True
+        record_consent(user, "whatsapp", wa_consent, source="preferences_page")
+        record_consent(user, "sms", sms_consent, source="preferences_page")
+        db.session.commit()
+        flash("Farmer alert preferences saved successfully.", "success")
+        return redirect(url_for("main.farmer_preferences"))
+
+    wa_cats_set = set(get_channel_categories(pref, "whatsapp"))
+    sms_cats_set = set(get_channel_categories(pref, "sms"))
+    selected_crops = get_preference_crops(pref)
+    all_districts = [d["name"] for d in load_karnataka_districts()]
+    all_crops = [c.crop_name for c in Crop.query.order_by(Crop.crop_name).all()]
+    reminders = CropCalendarPlan.query.filter_by(user_id=user.id).order_by(CropCalendarPlan.start_date.asc()).all()
+    logs = NotificationLog.query.filter_by(user_id=user.id).order_by(NotificationLog.created_at.desc()).limit(25).all()
+
+    return render_template(
+        "preferences.html",
+        pref=pref,
+        wa_cats=wa_cats_set,
+        sms_cats=sms_cats_set,
+        selected_crops=selected_crops,
+        all_districts=all_districts,
+        all_crops=all_crops,
+        reminders=reminders,
+        logs=logs,
+        providers=get_provider_readiness(),
+        mask_mobile=mask_mobile_number,
+    )

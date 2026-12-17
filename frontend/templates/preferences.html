@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Farmer Alert Preferences — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 mb-1">Consent-First &bull; Kannada &amp; English &bull; DLT &amp; Cloud API Ready</span>
+    <h2 class="fw-bold mb-0" style="color: #14532D;">Farmer Alert Preferences</h2>
+    <small class="text-muted">
+      WhatsApp: <strong>{{ providers.whatsapp_provider }}</strong> &bull;
+      SMS: <strong>{{ providers.sms_provider }}</strong>
+      {% if providers.test_mode or (not providers.sms_configured and not providers.whatsapp_configured) %}
+        <span class="badge bg-info-subtle text-dark ms-1">Mock / Test Mode Active</span>
+      {% endif %}
+    </small>
+  </div>
+  <form method="POST" action="{{ url_for('main.farmer_preferences') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="unsubscribe_all">
+    <button type="submit" class="btn btn-sm btn-outline-danger">
+      <i class="bi bi-bell-slash me-1"></i>Opt-Out All Alerts
+    </button>
+  </form>
+</div>
+
+<form method="POST" action="{{ url_for('main.farmer_preferences') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="save_preferences">
+
+  <div class="row g-4 mb-4">
+    <!-- 1. Farmer Profile & Language & Crops -->
+    <div class="col-lg-6">
+      <div class="ag-card h-100" style="background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); border: 1px solid rgba(22,163,74,0.16); border-radius: 20px;">
+        <h5 class="fw-bold mb-3" style="color: #14532D;"><i class="bi bi-person-badge me-2 text-success"></i>Farmer Profile &amp; Language</h5>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold" for="prefFullName">Farmer Name</label>
+            <input id="prefFullName" type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold" for="prefMobile">Mobile Number</label>
+            <input id="prefMobile" type="text" name="mobile_number" class="form-control" value="{{ current_user.mobile_number or '' }}" placeholder="10-digit mobile">
+            <small class="text-muted">Protected: {{ mask_mobile(current_user.mobile_number) }}</small>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label small fw-semibold" for="prefDistrict">District</label>
+            <select id="prefDistrict" name="district" class="form-select">
+              {% for d in all_districts %}
+              <option value="{{ d }}" {% if d == current_user.district %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label small fw-semibold" for="prefTaluk">Taluk</label>
+            <input id="prefTaluk" type="text" name="taluk" class="form-control" value="{{ current_user.taluk or '' }}">
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label small fw-semibold" for="prefVillage">Village</label>
+            <input id="prefVillage" type="text" name="village" class="form-control" value="{{ current_user.village or '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="prefLanguage">Preferred Alert Language</label>
+            <select id="prefLanguage" name="preferred_language" class="form-select">
+              <option value="kn" {% if pref.preferred_language == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada — Default)</option>
+              <option value="en" {% if pref.preferred_language == 'en' %}selected{% endif %}>English</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="prefCrops">Selected Crops for Market &amp; Crop Alerts</label>
+            <select id="prefCrops" name="preferred_crops" class="form-select" multiple size="4">
+              {% for crop_name in all_crops %}
+              <option value="{{ crop_name }}" {% if crop_name in selected_crops %}selected{% endif %}>{{ crop_name }}</option>
+              {% endfor %}
+            </select>
+            <small class="text-muted">Hold Ctrl/Cmd to select multiple crops.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Independent WhatsApp & SMS Notification Toggles -->
+    <div class="col-lg-6">
+      <div class="ag-card h-100 d-flex flex-column justify-content-between" style="background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); border: 1px solid rgba(22,163,74,0.16); border-radius: 20px;">
+        <div>
+          <h5 class="fw-bold mb-3" style="color: #14532D;"><i class="bi bi-sliders me-2 text-success"></i>WhatsApp &amp; SMS Controls</h5>
+
+          <!-- WhatsApp Block -->
+          <div class="p-3 rounded-4 mb-3" style="background: #F0FDF4; border: 1px solid rgba(22,163,74,0.2);">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="waConsentSwitch" name="whatsapp_consent" {% if pref.whatsapp_enabled %}checked{% endif %}>
+              <label class="form-check-label fw-bold text-success" for="waConsentSwitch">
+                <i class="bi bi-whatsapp me-1"></i>WhatsApp Notifications &amp; Consent
+              </label>
+            </div>
+            <div class="ps-4 d-flex flex-column gap-1 small">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="waWeatherSwitch" name="wa_weather" {% if 'weather_alert' in wa_cats or 'heavy_rainfall' in wa_cats %}checked{% endif %}>
+                <label class="form-check-label" for="waWeatherSwitch">Weather Alerts</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="waMarketSwitch" name="wa_market" {% if 'market_alert' in wa_cats %}checked{% endif %}>
+                <label class="form-check-label" for="waMarketSwitch">Market Price Alerts</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="waCropSwitch" name="wa_crop" {% if 'crop_sowing' in wa_cats or 'farming_reminder' in wa_cats %}checked{% endif %}>
+                <label class="form-check-label" for="waCropSwitch">Crop Reminders</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SMS Block -->
+          <div class="p-3 rounded-4 mb-3" style="background: #F8FAF2; border: 1px solid rgba(20,83,45,0.16);">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="smsConsentSwitch" name="sms_consent" {% if pref.sms_enabled %}checked{% endif %}>
+              <label class="form-check-label fw-bold" style="color: #14532D;" for="smsConsentSwitch">
+                <i class="bi bi-chat-left-text me-1"></i>SMS Notifications &amp; Consent
+              </label>
+            </div>
+            <div class="ps-4 d-flex flex-column gap-1 small">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="smsWeatherSwitch" name="sms_weather" {% if 'weather_alert' in sms_cats or 'heavy_rainfall' in sms_cats %}checked{% endif %}>
+                <label class="form-check-label" for="smsWeatherSwitch">Weather Alerts</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="smsMarketSwitch" name="sms_market" {% if 'market_alert' in sms_cats %}checked{% endif %}>
+                <label class="form-check-label" for="smsMarketSwitch">Market Price Alerts</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="smsCropSwitch" name="sms_crop" {% if 'crop_sowing' in sms_cats or 'farming_reminder' in sms_cats %}checked{% endif %}>
+                <label class="form-check-label" for="smsCropSwitch">Crop Reminders</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-ag-primary w-100">
+          <i class="bi bi-check2-circle me-1"></i>Save Profile &amp; Alert Preferences
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- 3. Crop Reminder Management + Alert History -->
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3" style="color: #14532D;"><i class="bi bi-calendar-plus me-2 text-success"></i>Crop Reminder Schedule</h5>
+      <form method="POST" action="{{ url_for('main.farmer_preferences') }}" class="row g-2 mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_reminder">
+        <div class="col-sm-6">
+          <input type="text" name="reminder_crop" class="form-control form-control-sm" placeholder="Crop (e.g. Ragi)" required>
+        </div>
+        <div class="col-sm-6">
+          <input type="date" name="reminder_date" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-12">
+          <input type="text" name="reminder_notes" class="form-control form-control-sm" placeholder="Reminder note (sowing, irrigation, top-dressing)">
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-sm btn-ag-secondary w-100">Schedule Crop Reminder</button>
+        </div>
+      </form>
+      <div class="small">
+        {% for r in reminders %}
+        <div class="p-2 mb-2 rounded bg-light border d-flex justify-content-between">
+          <div><strong>{{ r.crop_name }}</strong> &bull; {{ r.district }}</div>
+          <span class="text-success fw-semibold">{{ r.start_date }}</span>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No crop reminders scheduled yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3" style="color: #14532D;"><i class="bi bi-clock-history me-2 text-success"></i>Alert History</h5>
+      {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-sm table-ag small align-middle mb-0">
+          <thead><tr><th>Channel</th><th>Lang</th><th>Category</th><th>Message</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for l in logs %}
+            <tr>
+              <td class="text-uppercase fw-semibold">{{ l.channel }}</td>
+              <td>{{ l.language }}</td>
+              <td>{{ l.category }}</td>
+              <td class="text-truncate" style="max-width: 220px;">{{ l.message_body }}</td>
+              <td><span class="badge bg-light text-dark border">{{ l.delivery_status }}</span></td>
+              <td class="text-muted">{{ l.created_at.strftime('%Y-%m-%d %H:%M') if l.created_at else '' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No alerts dispatched yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -128,7 +128,7 @@
     <a class="side-link {% if request.endpoint == 'main.profit_calculator' %}active{% endif %}" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator"></i><span>Profit Calculator</span></a>
     <a class="side-link" href="#" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open'); return false;"><i class="bi bi-robot"></i><span>AI Farmer Assistant</span></a>
     <a class="side-link {% if request.endpoint == 'main.reports' %}active{% endif %}" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf"></i><span>Reports</span></a>
-    <a class="side-link" href="{{ url_for('main.dashboard') }}#dashboardSettings"><i class="bi bi-gear"></i><span>Settings</span></a>
+    <a class="side-link {% if request.endpoint == 'main.farmer_preferences' %}active{% endif %}" href="{{ url_for('main.farmer_preferences') }}"><i class="bi bi-gear"></i><span>Alert Preferences</span></a>
 
     <div class="side-label mt-2">My Farm &amp; Tools</div>
     <a class="side-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt"></i><span>{{ t('nav_farms') }}</span></a>

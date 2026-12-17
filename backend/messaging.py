@@ -133,10 +133,16 @@ def get_provider_readiness() -> dict[str, Any]:
 def get_or_create_preference(user: User) -> NotificationPreference:
     pref = NotificationPreference.query.filter_by(user_id=user.id).first()
     if not pref:
+        default_channel_cats = {
+            "whatsapp": list(ALL_CATEGORIES),
+            "sms": list(ALL_CATEGORIES),
+        }
         pref = NotificationPreference(
             user_id=user.id,
-            preferred_language=user.preferred_language or "en",
-            categories_json=json.dumps(ALL_CATEGORIES),
+            sms_enabled=True,
+            whatsapp_enabled=True,
+            preferred_language="kn",
+            categories_json=json.dumps(default_channel_cats),
             preferred_crops_json="[]",
         )
         db.session.add(pref)
@@ -147,6 +153,25 @@ def get_or_create_preference(user: User) -> NotificationPreference:
 def get_preference_categories(pref: NotificationPreference) -> list[str]:
     try:
         vals = json.loads(pref.categories_json or "[]")
+        if isinstance(vals, dict):
+            combined: list[str] = []
+            for ch_list in vals.values():
+                if isinstance(ch_list, list):
+                    for item in ch_list:
+                        if str(item) not in combined:
+                            combined.append(str(item))
+            return combined
+        return [str(v) for v in vals] if isinstance(vals, list) else list(ALL_CATEGORIES)
+    except Exception:
+        return list(ALL_CATEGORIES)
+
+
+def get_channel_categories(pref: NotificationPreference, channel: str) -> list[str]:
+    try:
+        vals = json.loads(pref.categories_json or "[]")
+        if isinstance(vals, dict):
+            ch_vals = vals.get(channel, [])
+            return [str(v) for v in ch_vals] if isinstance(ch_vals, list) else []
         return [str(v) for v in vals] if isinstance(vals, list) else list(ALL_CATEGORIES)
     except Exception:
         return list(ALL_CATEGORIES)
@@ -634,6 +659,9 @@ def notify_user_on_event(
     results = []
     for ch, enabled in (("sms", pref.sms_enabled), ("whatsapp", pref.whatsapp_enabled)):
         if not enabled or not pref.mobile_verified:
+            continue
+        ch_cats = set(get_channel_categories(pref, ch))
+        if template_key not in ch_cats and template_key not in ("announcement", "crop_recommendation"):
             continue
         idem = f"{template_key}:{ch}:{user.id}:{event_uid}" if event_uid else None
         results.append(
