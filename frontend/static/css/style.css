@@ -1150,3 +1150,123 @@ html[data-theme="dark"] .ag-hero-section {
 html[data-theme="dark"] .ag-hero-wave path {
   fill: #0B1912;
 }
+
+/* =========================================================
+   Enterprise Futuristic Agricultural Command Center
+   ========================================================= */
+.cc-shell {
+  background: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+              radial-gradient(circle at 88% 18%, rgba(5, 150, 105, 0.12) 0%, transparent 38%),
+              linear-gradient(160deg, #07110D 0%, #0A1812 52%, #07100C 100%);
+  color: #F8FAFC;
+  border-radius: 24px;
+  padding: 1.5rem;
+  border: 1px solid rgba(52, 211, 153, 0.16);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+}
+
+.cc-glass {
+  background: rgba(13, 28, 22, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(52, 211, 153, 0.16);
+  border-radius: 18px;
+  color: #F8FAFC;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
+}
+
+.cc-glass:hover {
+  border-color: rgba(52, 211, 153, 0.36);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+}
+
+.cc-sidebar {
+  background: rgba(9, 21, 16, 0.88);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(52, 211, 153, 0.16);
+  border-radius: 18px;
+  padding: 1rem;
+  position: sticky;
+  top: 82px;
+}
+
+.cc-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.54rem 0.78rem;
+  border-radius: 11px;
+  color: #CBD5E1;
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.cc-nav-link:hover {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34D399;
+  transform: translateX(2px);
+}
+
+.cc-nav-link.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.18));
+  color: #ECFDF5;
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  font-weight: 600;
+}
+
+.cc-muted {
+  color: #94A3B8 !important;
+}
+
+.cc-emerald {
+  color: #34D399 !important;
+}
+
+.cc-table {
+  color: #E2E8F0;
+}
+
+.cc-table thead th {
+  background: rgba(16, 185, 129, 0.12);
+  color: #A7F3D0;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.2);
+  font-weight: 600;
+}
+
+.cc-table td {
+  border-color: rgba(148, 163, 184, 0.12);
+  color: #E2E8F0;
+}
+
+.cc-skeleton {
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.08) 25%, rgba(52, 211, 153, 0.18) 50%, rgba(52, 211, 153, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: ccShimmer 1.5s infinite;
+  border-radius: 8px;
+  height: 16px;
+}
+
+@keyframes ccShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.cc-timeline-item {
+  border-left: 2px solid rgba(52, 211, 153, 0.35);
+  padding-left: 0.9rem;
+  margin-bottom: 0.85rem;
+  position: relative;
+}
+
+.cc-timeline-item::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34D399;
+  position: absolute;
+  left: -5px;
+  top: 5px;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+}

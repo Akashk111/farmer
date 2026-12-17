@@ -155,7 +155,7 @@ def test_market_data_unavailable_and_weather_and_kannada_and_responsive(client, 
     assert b'name="viewport"' in home.data
     assert b"navbar-toggler" in home.data
     assert b"Good morning," in home.data
-    assert b"Your intelligent farming control center." in home.data
+    assert b"Your intelligent farming control center" in home.data
     assert b"homeSidebar" in home.data
     assert b"Live Weather" in home.data
     assert b"Live Market Prices" in home.data
