@@ -72,13 +72,22 @@ def load_district_centroids(datasets_folder: str) -> dict[str, tuple[float, floa
     return _CENTROID_CACHE
 
 
-def _http_get_json(url: str, timeout: float = 5.0) -> dict[str, Any]:
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "CropChoicePlanner/2.0 (Karnataka Agri Decision Support)"},
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def _http_get_json(url: str, timeout: float = 8.0) -> dict[str, Any]:
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "CropChoicePlanner/2.0 (Karnataka Agri Decision Support)"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(0.35)
+    assert last_exc is not None
+    raise last_exc
 
 
 def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
@@ -87,13 +96,13 @@ def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
             "latitude": f"{lat:.4f}",
             "longitude": f"{lng:.4f}",
             "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,sunrise,sunset",
             "timezone": "Asia/Kolkata",
             "forecast_days": "7",
         }
     )
     url = f"https://api.open-meteo.com/v1/forecast?{params}"
-    raw = _http_get_json(url, timeout=6.0)
+    raw = _http_get_json(url, timeout=8.0)
     cur = raw.get("current") or {}
     daily = raw.get("daily") or {}
 
@@ -105,6 +114,8 @@ def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
     rains = daily.get("precipitation_sum") or []
     winds = daily.get("wind_speed_10m_max") or []
     codes = daily.get("weather_code") or []
+    sunrises = daily.get("sunrise") or []
+    sunsets = daily.get("sunset") or []
 
     for i, d_str in enumerate(dates[:7]):
         c_code = codes[i] if i < len(codes) else None
@@ -113,6 +124,8 @@ def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
             day_name = datetime.strptime(d_str, "%Y-%m-%d").strftime("%a, %d %b")
         except ValueError:
             day_name = d_str
+        sr = sunrises[i][-5:] if i < len(sunrises) and sunrises[i] else None
+        ss = sunsets[i][-5:] if i < len(sunsets) and sunsets[i] else None
         forecast_days.append(
             {
                 "date": d_str,
@@ -123,6 +136,8 @@ def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
                 "temp_min_c": t_mins[i] if i < len(t_mins) else None,
                 "rain_mm": rains[i] if i < len(rains) else None,
                 "wind_max_kmh": winds[i] if i < len(winds) else None,
+                "sunrise": sr,
+                "sunset": ss,
             }
         )
 
@@ -138,6 +153,8 @@ def _fetch_open_meteo(lat: float, lng: float) -> dict[str, Any]:
         "humidity_pct": cur.get("relative_humidity_2m"),
         "precipitation_mm": cur.get("precipitation"),
         "wind_speed_kmh": cur.get("wind_speed_10m"),
+        "sunrise": forecast_days[0]["sunrise"] if forecast_days else None,
+        "sunset": forecast_days[0]["sunset"] if forecast_days else None,
         "condition": cond_label,
         "condition_icon": cond_icon,
         "forecast_7d": forecast_days,

@@ -81,7 +81,13 @@
       <div class="ag-card ag-stat-card accent h-100">
         <small class="text-muted fw-semibold">Wind Speed</small>
         <div class="ag-stat-value" id="liveWindVal">{{ live_weather.wind_speed_kmh }} km/h</div>
-        <small class="text-muted">Source: {{ live_weather.provider }}</small>
+        <small class="text-muted">
+          {% if live_weather.sunrise and live_weather.sunset %}
+            Sunrise {{ live_weather.sunrise }} &bull; Sunset {{ live_weather.sunset }}
+          {% else %}
+            Source: {{ live_weather.provider }}
+          {% endif %}
+        </small>
       </div>
     </div>
   </div>
@@ -197,7 +203,11 @@
     <div class="ag-card ag-stat-card h-100">
       <small class="text-muted fw-semibold">Data Source &amp; Freshness</small>
       <div class="ag-stat-value fs-5">
-        {{ year_stats.months_recorded if year_stats else 0 }} / 12 Months
+        {% if year_stats and year_stats.months_recorded %}
+          {{ year_stats.months_recorded }} / 12 Months
+        {% else %}
+          Data Unavailable
+        {% endif %}
       </div>
       <small class="text-muted">
         {{ year_stats.data_source if year_stats else 'Source Unavailable' }}
@@ -251,10 +261,13 @@
 {% else %}
 <div class="ag-callout-warn mb-3">
   <h5 class="fw-bold mb-1">Rainfall Observations Unavailable for {{ selected_district }} ({{ selected_year }})</h5>
-  <p class="mb-0 small">
+  <p class="mb-2 small">
     {{ archive_error or 'No verified historical or year-to-date rainfall records are currently available for this district and year.' }}
     Crop Choice Planner never fabricates rainfall or weather values when observations are unavailable.
   </p>
+  <button type="button" class="btn btn-sm btn-outline-success" onclick="window.location.reload()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Retry Weather &amp; Archive
+  </button>
 </div>
 {% endif %}
 {% endblock %}
