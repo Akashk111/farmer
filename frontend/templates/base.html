@@ -99,44 +99,48 @@
 </nav>
 
 {% if current_user and request.endpoint not in ['main.index', 'main.login', 'main.register'] %}
-<div class="ag-workspace">
-  <!-- Desktop Sidebar -->
-  <aside class="ag-sidebar">
-    <div class="px-2 pb-3 mb-2 border-bottom">
-      <div class="fw-bold text-truncate">{{ current_user.full_name }}</div>
-      <small class="text-muted text-capitalize">{{ current_user.role }} &bull; {{ current_user.district }}</small>
+<div class="ag-workspace" id="agWorkspace">
+  <!-- Desktop Collapsible Sidebar -->
+  <aside class="ag-sidebar" id="agSidebar">
+    <div class="d-flex align-items-center justify-content-between px-2 pb-3 mb-2 border-bottom">
+      <div class="ag-sidebar-user text-truncate">
+        <div class="fw-bold text-truncate">{{ current_user.full_name }}</div>
+        <small class="text-muted text-capitalize">{{ current_user.role }} &bull; {{ current_user.district }}</small>
+      </div>
+      <button type="button" id="sidebarCollapseBtn" class="btn btn-sm btn-outline-success ms-1" title="Collapse/Expand Sidebar" aria-label="Toggle Sidebar">
+        <i class="bi bi-layout-sidebar-inset"></i>
+      </button>
     </div>
 
-    <div class="side-label">Farmer Workspace</div>
-    <a class="side-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2"></i>{{ t('nav_dashboard') }}</a>
-    <a class="side-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt"></i>{{ t('nav_farms') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.recommend' %}active{% endif %}" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic"></i>{{ t('nav_recommend') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.recommendation_results' %}active{% endif %}" href="{{ url_for('main.recommendations_index') }}"><i class="bi bi-award"></i>Results</a>
-    <a class="side-link {% if request.endpoint == 'main.compare' %}active{% endif %}" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap"></i>{{ t('nav_compare') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.history' %}active{% endif %}" href="{{ url_for('main.history') }}"><i class="bi bi-clock-history"></i>{{ t('nav_history') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.reports' %}active{% endif %}" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf"></i>{{ t('nav_reports') }}</a>
+    <div class="side-label">Core Platform</div>
+    <a class="side-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Overview</span></a>
+    <a class="side-link {% if request.endpoint == 'main.recommend' %}active{% endif %}" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic"></i><span>AI Crop Advisor</span></a>
+    <a class="side-link {% if request.endpoint in ['main.crops_catalog', 'main.crop_details'] %}active{% endif %}" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1"></i><span>Crop Explorer</span></a>
+    <a class="side-link {% if request.endpoint == 'main.soil_health' %}active{% endif %}" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers"></i><span>Soil Analysis</span></a>
+    <a class="side-link {% if request.endpoint == 'main.weather' %}active{% endif %}" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain"></i><span>Weather Intelligence</span></a>
+    <a class="side-link {% if request.endpoint == 'main.market' %}active{% endif %}" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow"></i><span>Live Market Prices</span></a>
+    <a class="side-link {% if request.endpoint == 'main.historical_data' %}active{% endif %}" href="{{ url_for('main.historical_data') }}"><i class="bi bi-clock-history"></i><span>Historical Data</span></a>
+    <a class="side-link {% if request.endpoint == 'main.districts_explorer' %}active{% endif %}" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map"></i><span>Karnataka District Map</span></a>
+    <a class="side-link {% if request.endpoint == 'main.profit_calculator' %}active{% endif %}" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator"></i><span>Profit Calculator</span></a>
+    <a class="side-link" href="#" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open'); return false;"><i class="bi bi-robot"></i><span>AI Farmer Assistant</span></a>
+    <a class="side-link {% if request.endpoint == 'main.reports' %}active{% endif %}" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf"></i><span>Reports</span></a>
+    <a class="side-link" href="{{ url_for('main.dashboard') }}#dashboardSettings"><i class="bi bi-gear"></i><span>Settings</span></a>
 
-    <div class="side-label mt-2">Smart Farm Tools</div>
-    <a class="side-link {% if request.endpoint == 'main.disease_detection' %}active{% endif %}" href="{{ url_for('main.disease_detection') }}"><i class="bi bi-camera"></i>Disease Screening</a>
-    <a class="side-link {% if request.endpoint == 'main.smart_irrigation' %}active{% endif %}" href="{{ url_for('main.smart_irrigation') }}"><i class="bi bi-droplet-half"></i>Smart Irrigation</a>
-    <a class="side-link {% if request.endpoint == 'main.profit_calculator' %}active{% endif %}" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator"></i>Profit Calculator</a>
-    <a class="side-link {% if request.endpoint == 'main.fertilizer_advisor' %}active{% endif %}" href="{{ url_for('main.fertilizer_advisor') }}"><i class="bi bi-moisture"></i>Nutrient Advisor</a>
-    <a class="side-link {% if request.endpoint == 'main.crop_calendar' %}active{% endif %}" href="{{ url_for('main.crop_calendar') }}"><i class="bi bi-calendar-check"></i>Crop Calendar</a>
-    <a class="side-link {% if request.endpoint == 'main.government_schemes' %}active{% endif %}" href="{{ url_for('main.government_schemes') }}"><i class="bi bi-bank"></i>Govt Schemes</a>
-    <a class="side-link {% if request.endpoint == 'main.community' %}active{% endif %}" href="{{ url_for('main.community') }}"><i class="bi bi-people"></i>Community</a>
-
-    <div class="side-label mt-2">Agricultural Data</div>
-    <a class="side-link {% if request.endpoint == 'main.soil_health' %}active{% endif %}" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers"></i>{{ t('nav_soil') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.districts_explorer' %}active{% endif %}" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map"></i>{{ t('nav_districts') }}</a>
-    <a class="side-link {% if request.endpoint in ['main.crops_catalog', 'main.crop_details'] %}active{% endif %}" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1"></i>{{ t('nav_crops') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.weather' %}active{% endif %}" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain"></i>{{ t('nav_weather') }}</a>
-    <a class="side-link {% if request.endpoint == 'main.market' %}active{% endif %}" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow"></i>{{ t('nav_market') }}</a>
+    <div class="side-label mt-2">My Farm &amp; Tools</div>
+    <a class="side-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt"></i><span>{{ t('nav_farms') }}</span></a>
+    <a class="side-link {% if request.endpoint == 'main.compare' %}active{% endif %}" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap"></i><span>{{ t('nav_compare') }}</span></a>
+    <a class="side-link {% if request.endpoint == 'main.disease_detection' %}active{% endif %}" href="{{ url_for('main.disease_detection') }}"><i class="bi bi-camera"></i><span>Disease Screening</span></a>
+    <a class="side-link {% if request.endpoint == 'main.smart_irrigation' %}active{% endif %}" href="{{ url_for('main.smart_irrigation') }}"><i class="bi bi-droplet-half"></i><span>Smart Irrigation</span></a>
+    <a class="side-link {% if request.endpoint == 'main.fertilizer_advisor' %}active{% endif %}" href="{{ url_for('main.fertilizer_advisor') }}"><i class="bi bi-moisture"></i><span>Nutrient Advisor</span></a>
+    <a class="side-link {% if request.endpoint == 'main.crop_calendar' %}active{% endif %}" href="{{ url_for('main.crop_calendar') }}"><i class="bi bi-calendar-check"></i><span>Crop Calendar</span></a>
+    <a class="side-link {% if request.endpoint == 'main.government_schemes' %}active{% endif %}" href="{{ url_for('main.government_schemes') }}"><i class="bi bi-bank"></i><span>Govt Schemes</span></a>
+    <a class="side-link {% if request.endpoint == 'main.community' %}active{% endif %}" href="{{ url_for('main.community') }}"><i class="bi bi-people"></i><span>Community</span></a>
 
     {% if current_user.is_admin %}
     <div class="side-label mt-2">Administration</div>
-    <a class="side-link {% if request.endpoint == 'main.admin_dashboard' %}active{% endif %}" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders"></i>{{ t('nav_admin') }} Dashboard</a>
-    <a class="side-link {% if request.endpoint == 'main.admin_crops' %}active{% endif %}" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear"></i>Crop Database</a>
-    <a class="side-link {% if request.endpoint == 'main.admin_data' %}active{% endif %}" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet"></i>Agri Data & CSV</a>
+    <a class="side-link {% if request.endpoint == 'main.admin_dashboard' %}active{% endif %}" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders"></i><span>{{ t('nav_admin') }} Dashboard</span></a>
+    <a class="side-link {% if request.endpoint == 'main.admin_crops' %}active{% endif %}" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear"></i><span>Crop Database</span></a>
+    <a class="side-link {% if request.endpoint == 'main.admin_data' %}active{% endif %}" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet"></i><span>Agri Data &amp; CSV</span></a>
     {% endif %}
   </aside>
 
@@ -147,24 +151,28 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column gap-1">
-      <a class="side-link" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>{{ t('nav_dashboard') }}</a>
-      <a class="side-link" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt me-2"></i>{{ t('nav_farms') }}</a>
-      <a class="side-link" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic me-2"></i>{{ t('nav_recommend') }}</a>
-      <a class="side-link" href="{{ url_for('main.recommendations_index') }}"><i class="bi bi-award me-2"></i>Results</a>
-      <a class="side-link" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap me-2"></i>{{ t('nav_compare') }}</a>
-      <a class="side-link" href="{{ url_for('main.history') }}"><i class="bi bi-clock-history me-2"></i>{{ t('nav_history') }}</a>
-      <a class="side-link" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf me-2"></i>{{ t('nav_reports') }}</a>
+      <a class="side-link" href="{{ url_for('main.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Overview</a>
+      <a class="side-link" href="{{ url_for('main.recommend') }}"><i class="bi bi-magic me-2"></i>AI Crop Advisor</a>
+      <a class="side-link" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1 me-2"></i>Crop Explorer</a>
+      <a class="side-link" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers me-2"></i>Soil Analysis</a>
+      <a class="side-link" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain me-2"></i>Weather Intelligence</a>
+      <a class="side-link" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow me-2"></i>Live Market Prices</a>
+      <a class="side-link" href="{{ url_for('main.historical_data') }}"><i class="bi bi-clock-history me-2"></i>Historical Data</a>
+      <a class="side-link" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map me-2"></i>Karnataka District Map</a>
+      <a class="side-link" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator me-2"></i>Profit Calculator</a>
+      <a class="side-link" href="#" data-bs-dismiss="offcanvas" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open'); return false;"><i class="bi bi-robot me-2"></i>AI Farmer Assistant</a>
+      <a class="side-link" href="{{ url_for('main.reports') }}"><i class="bi bi-file-earmark-pdf me-2"></i>Reports</a>
+      <a class="side-link" href="{{ url_for('main.dashboard') }}#dashboardSettings" data-bs-dismiss="offcanvas"><i class="bi bi-gear me-2"></i>Settings</a>
       <hr>
-      <a class="side-link" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers me-2"></i>{{ t('nav_soil') }}</a>
-      <a class="side-link" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map me-2"></i>{{ t('nav_districts') }}</a>
-      <a class="side-link" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1 me-2"></i>{{ t('nav_crops') }}</a>
-      <a class="side-link" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain me-2"></i>{{ t('nav_weather') }}</a>
-      <a class="side-link" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow me-2"></i>{{ t('nav_market') }}</a>
+      <a class="side-link" href="{{ url_for('main.farms') }}"><i class="bi bi-geo-alt me-2"></i>{{ t('nav_farms') }}</a>
+      <a class="side-link" href="{{ url_for('main.compare') }}"><i class="bi bi-columns-gap me-2"></i>{{ t('nav_compare') }}</a>
+      <a class="side-link" href="{{ url_for('main.disease_detection') }}"><i class="bi bi-camera me-2"></i>Disease Screening</a>
+      <a class="side-link" href="{{ url_for('main.smart_irrigation') }}"><i class="bi bi-droplet-half me-2"></i>Smart Irrigation</a>
       {% if current_user.is_admin %}
       <hr>
       <a class="side-link" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders me-2"></i>Admin Dashboard</a>
       <a class="side-link" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear me-2"></i>Crop Database</a>
-      <a class="side-link" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Agri Data & CSV</a>
+      <a class="side-link" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Agri Data &amp; CSV</a>
       {% endif %}
     </div>
   </div>

@@ -2,51 +2,130 @@
 {% block title %}{{ t('nav_dashboard') }} — {{ t('app_name') }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+<!-- Welcome Header & Export Actions -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
   <div>
     <h2 class="fw-bold text-success mb-0">{{ t('dash_welcome') }}, {{ current_user.full_name }}</h2>
-    <small class="text-muted">{{ current_user.district }}{% if current_user.village %}, {{ current_user.village }}{% endif %} &bull; Smart Crop Decision Workspace</small>
+    <small class="text-muted">
+      {{ weather_district }}{% if current_user.village %}, {{ current_user.village }}{% endif %} &bull; Agritech Decision Intelligence Platform
+    </small>
   </div>
-  <a href="{{ url_for('main.recommend') }}" class="btn btn-ag-primary">
-    <i class="bi bi-magic me-1"></i>{{ t('dash_new_plan') }}
-  </a>
-</div>
-
-<!-- Summary Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <div class="ag-card ag-stat-card h-100">
-      <small class="text-muted fw-semibold">{{ t('dash_total_area') }}</small>
-      <div class="ag-stat-value mt-1">{{ total_area_acres }} <span class="fs-6 fw-normal text-muted">Acres</span></div>
-      <small class="text-muted">Across saved farm plots</small>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="ag-card ag-stat-card h-100">
-      <small class="text-muted fw-semibold">{{ t('dash_saved_farms') }}</small>
-      <div class="ag-stat-value mt-1">{{ farms|length }}</div>
-      <a href="{{ url_for('main.farms') }}" class="small">Manage farm profiles &rarr;</a>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="ag-card ag-stat-card accent h-100">
-      <small class="text-muted fw-semibold">{{ t('dash_crop_varieties') }}</small>
-      <div class="ag-stat-value mt-1">{{ total_crops }}</div>
-      <a href="{{ url_for('main.crops_catalog') }}" class="small">Explore crop library &rarr;</a>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="ag-card ag-stat-card h-100">
-      <small class="text-muted fw-semibold">{{ t('dash_prev_recs') }}</small>
-      <div class="ag-stat-value mt-1">{{ recs_count }}</div>
-      <a href="{{ url_for('main.history') }}" class="small">View recommendation history &rarr;</a>
-    </div>
+  <div class="d-flex align-items-center flex-wrap gap-2">
+    <button type="button" class="btn btn-sm btn-outline-success" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open')">
+      <i class="bi bi-robot me-1"></i>AI Assistant
+    </button>
+    <a href="{{ url_for('main.market_export_csv', district=weather_district, q=search_q) }}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-filetype-csv me-1"></i>Export Market CSV
+    </a>
+    {% if latest_rec %}
+    <a href="{{ url_for('main.recommendation_pdf', rec_id=latest_rec.id) }}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Latest PDF
+    </a>
+    {% endif %}
+    <a href="{{ url_for('main.recommend') }}" class="btn btn-sm btn-ag-primary">
+      <i class="bi bi-magic me-1"></i>{{ t('dash_new_plan') }}
+    </a>
   </div>
 </div>
 
-<!-- Charts Row -->
+<!-- Premium Agritech SaaS Hero Banner -->
+<div class="ag-dash-hero mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-7">
+      <span class="badge rounded-pill bg-warning text-dark fw-semibold mb-2">
+        <i class="bi bi-stars me-1"></i>{{ 'LIVE YEAR ' ~ current_year ~ ' (YTD)' if is_live_mode else 'Historical View ' ~ selected_year }} &bull; {{ weather_district }}
+      </span>
+      <h3 class="fw-bold mb-2">Precision Crop, Weather &amp; Market Intelligence</h3>
+      <p class="small mb-3 opacity-75">
+        Monitor farm plots, soil fertility, 2022–{{ current_year }} rainfall trends, and AGMARKNET mandi rates from one unified Karnataka agritech workspace.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('main.recommend') }}" class="btn btn-light btn-sm fw-semibold text-success">
+          <i class="bi bi-magic me-1"></i>Run Crop Recommendation
+        </a>
+        <a href="{{ url_for('main.districts_explorer', district=weather_district) }}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-map me-1"></i>Explore District Map
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="ag-dash-glass p-3 h-100">
+            <small class="d-block opacity-75">{{ t('dash_saved_farms') }}</small>
+            <div class="fs-3 fw-bold">{{ farms|length }}</div>
+            <small class="opacity-75">{{ total_area_acres }} Acres</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="ag-dash-glass p-3 h-100">
+            <small class="d-block opacity-75">{{ t('dash_prev_recs') }}</small>
+            <div class="fs-3 fw-bold">{{ recs_count }}</div>
+            <small class="opacity-75">{{ total_crops }} Crop Varieties</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="ag-dash-glass p-3 h-100">
+            <small class="d-block opacity-75">Live Temperature</small>
+            <div class="fs-4 fw-bold">{{ live_weather.temperature_c ~ ' °C' if live_weather_configured else 'Offline' }}</div>
+            <small class="opacity-75">{{ live_weather.condition if live_weather_configured else 'Check Weather' }}</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="ag-dash-glass p-3 h-100">
+            <small class="d-block opacity-75">{{ selected_year }} Rainfall</small>
+            <div class="fs-4 fw-bold">
+              {{ year_weather.year_stats.total_rainfall_mm ~ ' mm' if year_weather.year_stats and year_weather.year_stats.total_rainfall_mm is not none else 'N/A' }}
+            </div>
+            <small class="opacity-75">{{ 'YTD Observed' if is_live_mode else 'Historical' }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dashboard Interactive Filters (District, Historical/Live Year, Crop Search) -->
+<div class="ag-card mb-4">
+  <form id="dashFilterForm" method="GET" action="{{ url_for('main.dashboard') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Karnataka District</label>
+      <select name="district" class="form-select">
+        {% for d in all_districts %}
+        <option value="{{ d }}" {% if d == weather_district %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Year / Live Selection</label>
+      <select name="year" class="form-select">
+        <option value="live" {% if is_live_mode %}selected{% endif %}>LIVE YEAR ({{ current_year }} YTD)</option>
+        {% for y in historical_years %}
+        <option value="{{ y }}" {% if not is_live_mode and y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Crop Search</label>
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="e.g. Paddy, Arecanut, Cotton">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-ag-primary flex-grow-1">
+        <i class="bi bi-funnel me-1"></i>Apply
+      </button>
+      {% if search_q or not is_live_mode %}
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
+      {% endif %}
+    </div>
+  </form>
+  <div id="dashLoadingBar" class="d-none mt-2 small text-success fw-semibold">
+    <span class="spinner-border spinner-border-sm me-1"></span>Updating dashboard analytics...
+  </div>
+</div>
+
+<!-- Analytics Charts Row -->
 <div class="row g-3 mb-4">
-  <div class="col-lg-7">
+  <div class="col-lg-6">
     <div class="ag-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h5 class="fw-bold mb-0">Crop Suitability Overview</h5>
@@ -55,28 +134,136 @@
         </span>
       </div>
       {% if suitability_chart.labels %}
-      <canvas id="dashSuitabilityChart" height="140"></canvas>
+      <canvas id="dashSuitabilityChart" height="150"></canvas>
       {% else %}
-      <div class="text-center py-5 text-muted">
-        <p class="mb-2">Run your first crop suitability analysis to visualize top crop scores here.</p>
+      <div class="text-center py-4 text-muted">
+        <p class="mb-2 small">Run your first crop suitability analysis to visualize top crop scores here.</p>
         <a href="{{ url_for('main.recommend') }}" class="btn btn-sm btn-ag-primary">{{ t('btn_start_planning') }}</a>
       </div>
       {% endif %}
     </div>
   </div>
-  <div class="col-lg-5">
+  <div class="col-lg-6">
     <div class="ag-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="fw-bold mb-0">Risk Distribution</h5>
-        <span class="badge badge-demo">{{ 'Latest Plan' if latest_rec else 'Crop Library Baseline' }}</span>
+        <h5 class="fw-bold mb-0">Rainfall Analytics ({{ weather_district }}, {{ selected_year }})</h5>
+        <span class="badge {{ 'badge-suitable-high' if is_live_mode else 'badge-demo' }}">
+          {{ 'LIVE YTD' if is_live_mode else 'Historical ' ~ selected_year }}
+        </span>
       </div>
-      <canvas id="dashRiskChart" height="175"></canvas>
+      <canvas id="dashRainChart" height="150"></canvas>
     </div>
   </div>
 </div>
 
-<!-- Weather, Market & Recent Recommendations -->
-<div class="row g-3">
+<!-- Soil Health, District Info, Weather & Market Overview -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Soil Health Summary</h5>
+        <span class="badge badge-demo">District Baseline</span>
+      </div>
+      {% if soil_row %}
+      <div class="small mb-2"><strong>Dominant Soil:</strong> {{ soil_row.dominant_soil_type }}</div>
+      <div class="row g-2 text-center mb-2">
+        <div class="col-3"><div class="p-2 rounded bg-light"><small class="text-muted d-block">pH</small><strong>{{ soil_row.soil_ph or 'N/A' }}</strong></div></div>
+        <div class="col-3"><div class="p-2 rounded bg-light"><small class="text-muted d-block">N</small><strong>{{ soil_row.nitrogen_kg_ha|int if soil_row.nitrogen_kg_ha else 'N/A' }}</strong></div></div>
+        <div class="col-3"><div class="p-2 rounded bg-light"><small class="text-muted d-block">P</small><strong>{{ soil_row.phosphorus_kg_ha|int if soil_row.phosphorus_kg_ha else 'N/A' }}</strong></div></div>
+        <div class="col-3"><div class="p-2 rounded bg-light"><small class="text-muted d-block">K</small><strong>{{ soil_row.potassium_kg_ha|int if soil_row.potassium_kg_ha else 'N/A' }}</strong></div></div>
+      </div>
+      <small class="text-muted d-block mb-2">Fertility: <strong>{{ soil_row.fertility_level or 'Moderate' }}</strong> &bull; {{ soil_row.data_source }}</small>
+      {% else %}
+      <p class="small text-muted mb-2">Soil baseline unavailable for {{ weather_district }}. Enter Soil Health Card values in My Farms.</p>
+      {% endif %}
+      <a href="{{ url_for('main.soil_health') }}" class="btn btn-sm btn-ag-secondary">Open Soil Analysis</a>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">District Agriculture</h5>
+        <span class="badge bg-success-subtle text-success">{{ weather_district }}</span>
+      </div>
+      {% if district_profile %}
+      <div class="small mb-1"><strong>Zone:</strong> {{ district_profile.agro_climatic_zone }}</div>
+      <div class="small mb-1"><strong>Avg Rain:</strong> {{ district_profile.avg_annual_rainfall_mm }} mm/yr</div>
+      <div class="small mb-2"><strong>Major Crops:</strong> {{ district_profile.major_crops[:4] | join(', ') }}</div>
+      {% else %}
+      <p class="small text-muted mb-2">District profile unavailable.</p>
+      {% endif %}
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('main.districts_explorer', district=weather_district) }}" class="btn btn-sm btn-ag-secondary">District Map</a>
+        <a href="{{ url_for('main.historical_data', district=weather_district) }}" class="btn btn-sm btn-outline-success">2022–{{ current_year }} Data</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Market Price Overview</h5>
+        <span class="badge {{ 'badge-suitable-high' if live_market.is_live else 'badge-demo' }}">
+          {{ live_market.status_label if live_market else 'SAMPLE DATA' }}
+        </span>
+      </div>
+      {% if latest_market %}
+      <ul class="list-group list-group-flush small mb-2">
+        {% for m in latest_market[:3] %}
+        <li class="list-group-item px-0 d-flex justify-content-between">
+          <span><strong>{{ m.crop_name }}</strong> ({{ m.market_name }})</span>
+          <span class="fw-bold text-success">&#8377;{{ m.modal_price_inr_qtl|int }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small text-muted mb-2">No market records matched your current filter.</p>
+      {% endif %}
+      <a href="{{ url_for('main.market', district=weather_district, q=search_q) }}" class="btn btn-sm btn-ag-secondary">Open Live Market</a>
+    </div>
+  </div>
+</div>
+
+<!-- Crop Library Preview (with real photography) -->
+<div class="ag-card mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="fw-bold mb-0">Crop Explorer {{ '(' ~ search_q ~ ')' if search_q else '' }}</h5>
+    <a href="{{ url_for('main.crops_catalog') }}" class="small text-success fw-semibold">View all {{ total_crops }} crops &rarr;</a>
+  </div>
+  {% if crop_cards %}
+  <div class="row g-3">
+    {% for c in crop_cards %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('main.crop_details', crop_id=c.id) }}" class="text-decoration-none">
+        <div class="card h-100 border-0 shadow-sm ag-quick-card overflow-hidden">
+          <img src="{{ url_for('static', filename=crop_img_rel(c.crop_name, c.image_filename)) }}" class="card-img-top" alt="{{ c.crop_name }}" style="height: 92px; object-fit: cover;">
+          <div class="card-body p-2">
+            <div class="fw-bold text-dark small text-truncate">{{ c.crop_name }}</div>
+            <small class="text-muted" style="font-size: 0.72rem;">{{ c.water_requirement }} Water &bull; {{ c.growing_duration_days }}d</small>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No crops matched "{{ search_q }}".</p>
+  {% endif %}
+</div>
+
+<!-- Quick Action Cards -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.recommend') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-magic fs-4 text-success d-block mb-1"></i><small class="fw-semibold text-dark">Crop Advisor</small></a></div>
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.smart_irrigation') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-droplet-half fs-4 text-primary d-block mb-1"></i><small class="fw-semibold text-dark">Smart Irrigation</small></a></div>
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.disease_detection') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-camera fs-4 text-success d-block mb-1"></i><small class="fw-semibold text-dark">Disease Check</small></a></div>
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.profit_calculator') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-calculator fs-4 text-warning d-block mb-1"></i><small class="fw-semibold text-dark">Profit Calc</small></a></div>
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.reports') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-file-earmark-pdf fs-4 text-danger d-block mb-1"></i><small class="fw-semibold text-dark">PDF Reports</small></a></div>
+  <div class="col-6 col-md-4 col-lg-2"><a href="{{ url_for('main.farms') }}" class="ag-card ag-quick-card d-block text-center text-decoration-none p-3 h-100"><i class="bi bi-geo-alt fs-4 text-success d-block mb-1"></i><small class="fw-semibold text-dark">My Farms</small></a></div>
+</div>
+
+<!-- Recent Farming Updates, Risk Chart & Saved Recommendations -->
+<div class="row g-3 mb-4">
   <div class="col-lg-6">
     <div class="ag-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
@@ -86,29 +273,15 @@
       {% if recent_recs %}
       <div class="table-responsive">
         <table class="table table-sm table-ag align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>District / Season</th>
-              <th>Top Crop</th>
-              <th>Completeness</th>
-              <th></th>
-            </tr>
-          </thead>
+          <thead><tr><th>Date</th><th>District / Season</th><th>Top Crop</th><th>Score</th><th></th></tr></thead>
           <tbody>
             {% for r in recent_recs %}
             <tr>
               <td><small>{{ r.created_at.strftime('%Y-%m-%d') }}</small></td>
               <td>{{ r.district }}<br><small class="text-muted">{{ r.season }}</small></td>
-              <td><strong>{{ r.top_crop_name or '-' }}</strong> ({{ r.top_score or '-' }})</td>
-              <td>
-                <span class="badge {% if r.is_provisional %}badge-suitable-mod{% else %}badge-suitable-high{% endif %}">
-                  {{ r.data_completeness_pct|round(0)|int }}%
-                </span>
-              </td>
-              <td class="text-end">
-                <a href="{{ url_for('main.recommendation_results', rec_id=r.id) }}" class="btn btn-sm btn-ag-secondary">Open</a>
-              </td>
+              <td><strong>{{ r.top_crop_name or '-' }}</strong></td>
+              <td><span class="badge {% if r.is_provisional %}badge-suitable-mod{% else %}badge-suitable-high{% endif %}">{{ r.top_score or '-' }}</span></td>
+              <td class="text-end"><a href="{{ url_for('main.recommendation_results', rec_id=r.id) }}" class="btn btn-sm btn-ag-secondary">Open</a></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -121,98 +294,48 @@
   </div>
 
   <div class="col-lg-6">
-    <div class="ag-card mb-3">
+    <div class="ag-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="fw-bold mb-0">Live Weather &amp; Rainfall ({{ weather_district }})</h5>
-        <span class="badge {{ 'badge-suitable-high' if live_weather_configured else 'badge-demo' }}">
-          {{ live_weather.provider if live_weather_configured else t('demo_badge') }}
-        </span>
+        <h5 class="fw-bold mb-0">Recent Farming Updates &amp; Risk</h5>
+        <span class="badge badge-demo">{{ 'Latest Plan' if latest_rec else 'Crop Library Baseline' }}</span>
       </div>
-      {% if live_weather_configured %}
-      <div class="d-flex align-items-center justify-content-between p-2 rounded bg-success-subtle mb-2">
-        <div>
-          <span class="fs-4 fw-bold text-success">{{ live_weather.temperature_c }} &deg;C</span>
-          <small class="text-muted ms-2"><i class="{{ live_weather.condition_icon }} me-1"></i>{{ live_weather.condition }}</small>
-        </div>
-        <small class="text-muted">Humidity {{ live_weather.humidity_pct }}% &bull; Wind {{ live_weather.wind_speed_kmh }} km/h</small>
+      <canvas id="dashRiskChart" height="115" class="mb-3"></canvas>
+      {% for n in notifications[:2] %}
+      <div class="ag-callout-info mb-2 py-2">
+        <div class="fw-bold small">{{ n.title_kn if lang == 'kn' and n.title_kn else n.title }}</div>
+        <small>{{ n.message_kn if lang == 'kn' and n.message_kn else n.message }}</small>
       </div>
-      {% else %}
-      <small class="text-muted d-block mb-2"><i class="bi bi-info-circle me-1"></i>{{ live_weather.error or t('official_unavailable') }}</small>
-      {% endif %}
-      <div class="row g-2">
-        <div class="col-6">
-          <div class="p-2 rounded bg-light">
-            <small class="text-muted d-block">Recorded Annual Avg</small>
-            <strong>{{ weather_summary.annual_avg_mm ~ ' mm' if weather_summary.annual_avg_mm is not none else 'Unavailable' }}</strong>
-          </div>
-        </div>
-        <div class="col-6">
-          <div class="p-2 rounded bg-light">
-            <small class="text-muted d-block">Rainfall Variability (CV)</small>
-            <strong>{{ weather_summary.rainfall_cv if weather_summary.rainfall_cv is not none else 'Insufficient data' }}</strong>
-          </div>
-        </div>
-      </div>
-      {% if district_profile %}
-      <div class="mt-2 pt-2 border-top small text-muted">
-        <strong>Zone:</strong> {{ district_profile.agro_climatic_zone }} &bull;
-        <strong>Major Crops:</strong> {{ district_profile.major_crops[:3] | join(', ') }}
-      </div>
-      {% endif %}
-      <a href="{{ url_for('main.weather', district=weather_district) }}" class="btn btn-sm btn-ag-secondary mt-2">Open Weather &amp; 2021–2026 Analytics</a>
-    </div>
-
-    <div class="ag-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="fw-bold mb-0">Recent Market Trends</h5>
-        <span class="badge badge-demo">{{ t('demo_badge') }}</span>
-      </div>
-      {% if latest_market %}
-      <ul class="list-group list-group-flush small">
-        {% for m in latest_market[:3] %}
-        <li class="list-group-item px-0 d-flex justify-content-between">
-          <span><strong>{{ m.crop_name }}</strong> &bull; {{ m.market_name }} ({{ m.recorded_date }})</span>
-          <span class="fw-bold text-success">&#8377;{{ m.modal_price_inr_qtl|int }} / Qtl</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="small text-muted mb-0">Market records currently unavailable for this district.</p>
-      {% endif %}
-      <a href="{{ url_for('main.market') }}" class="btn btn-sm btn-ag-secondary mt-2">Analyze Market Prices</a>
+      {% endfor %}
     </div>
   </div>
 </div>
 
-<!-- Recent Activities & Agricultural Updates -->
-<div class="row g-3 mt-1">
-  <div class="col-lg-6">
-    <div class="ag-card h-100">
-      <h5 class="fw-bold mb-2">Recent Farm Activities</h5>
-      {% if recent_logs %}
-      <ul class="list-group list-group-flush small">
-        {% for log in recent_logs %}
-        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-          <span><strong>{{ log.crop_name }}</strong> ({{ log.season }}) &bull; {{ log.status }}</span>
-          <small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d') }}</small>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="small text-muted mb-2">No farm cultivation logs recorded yet. Open any farm profile to log planting or harvest activities.</p>
-      <a href="{{ url_for('main.farms') }}" class="btn btn-sm btn-ag-secondary">Go to My Farms</a>
-      {% endif %}
-    </div>
+<!-- Dashboard User Preferences / Settings -->
+<div id="dashboardSettings" class="ag-card">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h5 class="fw-bold mb-0"><i class="bi bi-gear me-2 text-success"></i>Farmer Workspace Settings</h5>
+    <span id="prefSaveStatus" class="small text-success fw-semibold"></span>
   </div>
-  <div class="col-lg-6">
-    <div class="ag-card h-100">
-      <h5 class="fw-bold mb-2">Agricultural Updates &amp; Advisories</h5>
-      {% for n in notifications %}
-      <div class="ag-callout-info mb-2">
-        <div class="fw-bold">{{ n.title_kn if lang == 'kn' and n.title_kn else n.title }}</div>
-        <small>{{ n.message_kn if lang == 'kn' and n.message_kn else n.message }}</small>
-      </div>
-      {% endfor %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Default District</label>
+      <select id="prefDistrictSelect" class="form-select form-select-sm">
+        {% for d in all_districts %}
+        <option value="{{ d }}" {% if d == current_user.district %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Preferred Language</label>
+      <select id="prefLangSelect" class="form-select form-select-sm">
+        <option value="en" {% if current_user.preferred_language == 'en' %}selected{% endif %}>English</option>
+        <option value="kn" {% if current_user.preferred_language == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button type="button" id="savePrefsBtn" class="btn btn-sm btn-ag-primary w-100">
+        <i class="bi bi-check2-circle me-1"></i>Save Preferences
+      </button>
     </div>
   </div>
 </div>
@@ -220,39 +343,79 @@
 
 {% block scripts %}
 <script>
-const suitLabels = {{ suitability_chart.labels | tojson }};
-const suitScores = {{ suitability_chart.scores | tojson }};
-if (suitLabels.length > 0 && document.getElementById('dashSuitabilityChart')) {
+const dashForm = document.getElementById('dashFilterForm');
+if (dashForm) {
+  dashForm.addEventListener('submit', () => {
+    document.getElementById('dashLoadingBar')?.classList.remove('d-none');
+  });
+}
+
+const suitData = {{ suitability_chart | tojson }};
+if (document.getElementById('dashSuitabilityChart') && suitData.labels.length) {
   new Chart(document.getElementById('dashSuitabilityChart'), {
     type: 'bar',
     data: {
-      labels: suitLabels,
-      datasets: [{
-        label: 'Suitability Score (/100)',
-        data: suitScores,
-        backgroundColor: '#2E7D32',
-        borderRadius: 8
-      }]
+      labels: suitData.labels,
+      datasets: [{ label: 'Suitability Score (/100)', data: suitData.scores, backgroundColor: '#1B5E20', borderRadius: 6 }]
     },
-    options: {
-      scales: { y: { beginAtZero: true, max: 100 } },
-      plugins: { legend: { display: false } }
+    options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+}
+
+const dRainLabels = {{ year_weather.monthly_labels | tojson }};
+const dRainActual = {{ year_weather.monthly_actual | tojson }};
+const dRainNormal = {{ year_weather.monthly_normal | tojson }};
+if (document.getElementById('dashRainChart')) {
+  new Chart(document.getElementById('dashRainChart'), {
+    type: 'bar',
+    data: {
+      labels: dRainLabels,
+      datasets: [
+        { label: '{{ selected_year }} Observed (mm)', data: dRainActual, backgroundColor: '#2E7D32', borderRadius: 4 },
+        { label: 'IMD Normal (mm)', data: dRainNormal, type: 'line', borderColor: '#F9A825', tension: 0.3 }
+      ]
     }
   });
 }
 
-const riskObj = {{ risk_chart | tojson }};
+const riskData = {{ risk_chart | tojson }};
 if (document.getElementById('dashRiskChart')) {
   new Chart(document.getElementById('dashRiskChart'), {
     type: 'doughnut',
     data: {
-      labels: Object.keys(riskObj),
-      datasets: [{
-        data: Object.values(riskObj),
-        backgroundColor: ['#2E7D32', '#F9A825', '#D32F2F']
-      }]
+      labels: Object.keys(riskData),
+      datasets: [{ data: Object.values(riskData), backgroundColor: ['#1B5E20', '#F9A825', '#C62828'] }]
     },
     options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+
+const savePrefsBtn = document.getElementById('savePrefsBtn');
+if (savePrefsBtn) {
+  savePrefsBtn.addEventListener('click', async () => {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const statusEl = document.getElementById('prefSaveStatus');
+    savePrefsBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/dashboard/preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({
+          district: document.getElementById('prefDistrictSelect')?.value,
+          preferred_language: document.getElementById('prefLangSelect')?.value
+        })
+      });
+      if (resp.ok) {
+        if (statusEl) statusEl.textContent = 'Preferences saved!';
+        setTimeout(() => window.location.reload(), 600);
+      } else if (statusEl) {
+        statusEl.textContent = 'Could not save preferences.';
+      }
+    } catch (e) {
+      if (statusEl) statusEl.textContent = 'Network error saving preferences.';
+    } finally {
+      savePrefsBtn.disabled = false;
+    }
   });
 }
 </script>

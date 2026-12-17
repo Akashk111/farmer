@@ -32,3 +32,31 @@ def test_market_sorting_and_voice_assistant_market_qa(client):
     assert v_data["kind"] == "market_qa"
     assert "Paddy" in v_data["reply"]
     assert "source_type" in v_data
+
+
+def test_redesigned_dashboard_filters_and_preferences(client, farmer_user):
+    """Verify redesigned /dashboard filters (district, year, crop search) and /api/dashboard/preferences."""
+    from tests.test_routes import login_as_farmer
+
+    login_as_farmer(client)
+    resp = client.get("/dashboard?district=Udupi&year=2024&q=Paddy")
+    assert resp.status_code == 200
+    for marker in [
+        b"Precision Crop, Weather",
+        b"Soil Health Summary",
+        b"Market Price Overview",
+        b"Farmer Workspace Settings",
+        b"sidebarCollapseBtn",
+        b"Historical Data",
+    ]:
+        assert marker in resp.data
+
+    pref_resp = client.post(
+        "/api/dashboard/preferences",
+        json={"district": "Kodagu", "preferred_language": "kn"},
+    )
+    assert pref_resp.status_code == 200
+    p_data = pref_resp.get_json()
+    assert p_data["status"] == "saved"
+    assert p_data["district"] == "Kodagu"
+    assert p_data["preferred_language"] == "kn"

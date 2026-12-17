@@ -139,7 +139,25 @@ function initScrollEffects() {
   }
 }
 
+function initSidebarCollapse() {
+  const ws = document.getElementById('agWorkspace');
+  const btn = document.getElementById('sidebarCollapseBtn');
+  if (!ws || !btn) return;
+  try {
+    if (localStorage.getItem('ccp_sidebar_collapsed') === '1') {
+      ws.classList.add('sidebar-collapsed');
+    }
+  } catch (e) {}
+  btn.addEventListener('click', () => {
+    ws.classList.toggle('sidebar-collapsed');
+    try {
+      localStorage.setItem('ccp_sidebar_collapsed', ws.classList.contains('sidebar-collapsed') ? '1' : '0');
+    } catch (e) {}
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   attachDeleteConfirmations();
   initScrollEffects();
+  initSidebarCollapse();
 });

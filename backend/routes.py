@@ -522,33 +522,57 @@ def dashboard():
             else:
                 risk_chart["High Risk"] += 1
 
-    district = farms[0].district if farms else g.user.district
-    weather_summary = get_district_rainfall_summary(district)
-    live_weather = get_live_district_weather(
-        district,
-        current_app.config["DATASETS_FOLDER"],
-        openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
-        allow_network=_allow_live_network(),
-    )
     k_districts = load_karnataka_districts()
+    all_districts = sorted({d["name"] for d in k_districts})
+    default_district = farms[0].district if farms else g.user.district
+    district = (request.args.get("district") or default_district or "Dakshina Kannada").strip()
+    if all_districts and district not in all_districts:
+        district = default_district if default_district in all_districts else all_districts[0]
+
+    current_year = date.today().year
+    historical_years = sorted(set([2022, 2023, 2024, 2025, 2026, current_year]), reverse=True)
+    raw_year = (request.args.get("year") or "live").strip().lower()
+    is_live_mode = raw_year == "live"
+    selected_year = current_year if is_live_mode else (int(raw_year) if raw_year.isdigit() else current_year)
+    search_q = (request.args.get("q") or "").strip()
+
+    year_weather = _build_weather_payload(district, selected_year)
+    weather_summary = year_weather["rf_summary"]
+    live_weather = year_weather["live_weather"]
     district_profile = next(
-        (d for d in k_districts if d["name"].lower() == (district or "").strip().lower()),
+        (d for d in k_districts if d["name"].lower() == district.lower()),
         None,
     )
+    soil_row = SoilData.query.filter_by(district=district).first()
     recent_logs = (
         FarmCultivationLog.query.filter_by(user_id=g.user.id)
         .order_by(FarmCultivationLog.created_at.desc())
         .limit(4)
         .all()
     )
-    latest_market = (
-        MarketPrice.query.filter_by(district=district)
-        .order_by(MarketPrice.recorded_date.desc())
-        .limit(5)
-        .all()
+
+    live_market = fetch_live_agmarknet_prices(
+        current_app.config.get("DATA_GOV_IN_API_KEY", ""),
+        crop_filter=search_q,
+        district_filter=district,
+        state_filter="Karnataka",
+        limit=5,
+        allow_network=_allow_live_network(),
     )
+    mkt_q = MarketPrice.query.filter_by(district=district)
+    if search_q:
+        mkt_q = mkt_q.filter(MarketPrice.crop_name.ilike(f"%{search_q}%"))
+    latest_market = mkt_q.order_by(MarketPrice.recorded_date.desc()).limit(5).all()
     if not latest_market:
-        latest_market = MarketPrice.query.order_by(MarketPrice.recorded_date.desc()).limit(5).all()
+        fb_q = MarketPrice.query
+        if search_q:
+            fb_q = fb_q.filter(MarketPrice.crop_name.ilike(f"%{search_q}%"))
+        latest_market = fb_q.order_by(MarketPrice.recorded_date.desc()).limit(5).all()
+
+    crop_q = Crop.query
+    if search_q:
+        crop_q = crop_q.filter(Crop.crop_name.ilike(f"%{search_q}%"))
+    crop_cards = crop_q.order_by(Crop.crop_name.asc()).limit(6).all()
 
     notifications = (
         Notification.query.filter((Notification.user_id == g.user.id) | (Notification.user_id.is_(None)))
@@ -569,13 +593,48 @@ def dashboard():
         suitability_chart=suitability_chart,
         risk_chart=risk_chart,
         weather_summary=weather_summary,
+        year_weather=year_weather,
         live_weather=live_weather,
         district_profile=district_profile,
+        soil_row=soil_row,
+        all_districts=all_districts,
         weather_district=district,
+        historical_years=historical_years,
+        current_year=current_year,
+        is_live_mode=is_live_mode,
+        selected_year=selected_year,
+        search_q=search_q,
+        live_market=live_market,
         latest_market=latest_market,
+        crop_cards=crop_cards,
         notifications=notifications,
         live_weather_configured=bool(live_weather.get("available")),
     )
+
+
+@main_bp.route("/api/dashboard/preferences", methods=["POST"])
+@login_required
+def api_save_dashboard_preferences():
+    """Persist farmer's preferred district and language in database."""
+    try:
+        payload = request.get_json(silent=True) or {}
+        district = (payload.get("district") or "").strip()
+        lang = (payload.get("preferred_language") or "").strip()
+        if district:
+            g.user.district = district
+        if lang in {"en", "kn"}:
+            g.user.preferred_language = lang
+            session["lang"] = lang
+        db.session.commit()
+        return jsonify({
+            "status": "saved",
+            "district": g.user.district,
+            "preferred_language": g.user.preferred_language,
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to save dashboard preferences")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to save preferences: {exc}"}), 500
 
 
 # =========================================================
