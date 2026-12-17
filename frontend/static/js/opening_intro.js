@@ -1,7 +1,7 @@
 // Apple-Inspired Futuristic Agritech Opening Experience: 3D Glass Sphere, Geometric Shapes, Light Streaks & Flowing Particles
 (function () {
   const INTRO_STORAGE_KEY = 'ccp_apple_intro_v6';
-  const INTRO_DURATION_MS = 4600;
+  const INTRO_DURATION_MS = 3800;
 
   function runCountUp(el) {
     const target = parseInt(el.getAttribute('data-countup'), 10);
@@ -320,6 +320,7 @@
     const overlay = document.getElementById('openingIntroOverlay');
     const canvasHost = document.getElementById('intro3dCanvas');
     const skipBtn = document.getElementById('skipIntroBtn');
+    const exploreBtn = document.getElementById('exploreIntroBtn');
     const replayBtn = document.getElementById('replayIntroBtn');
     let finishTimer = null;
     let threeScene = null;
@@ -399,6 +400,9 @@
 
     if (skipBtn) {
       skipBtn.addEventListener('click', () => finishIntro(false));
+    }
+    if (exploreBtn) {
+      exploreBtn.addEventListener('click', () => finishIntro(false));
     }
     if (replayBtn) {
       replayBtn.addEventListener('click', () => startIntro(true));

@@ -16,9 +16,14 @@
     <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.12em; text-shadow: 0 8px 32px rgba(0,0,0,0.65);">
       CROP CHOICE PLANNER
     </h1>
-    <p id="introBrandTagline" class="lead mb-0 ag-intro-tagline" style="color: #A7F3D0; font-weight: 400; letter-spacing: 0.06em; text-shadow: 0 2px 16px rgba(0,0,0,0.5);">
+    <p id="introBrandTagline" class="lead mb-4 ag-intro-tagline" style="color: #A7F3D0; font-weight: 400; letter-spacing: 0.06em; text-shadow: 0 2px 16px rgba(0,0,0,0.5);">
       Intelligent Agriculture. Better Futures.
     </p>
+    <div>
+      <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min">
+        Explore <i class="bi bi-arrow-right ms-1"></i>
+      </button>
+    </div>
   </div>
 </div>
 <script>
@@ -40,26 +45,30 @@
     <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-6">
         <div class="d-flex align-items-center gap-2 mb-3 hero-anim-ltr">
-          <span class="badge rounded-pill px-3 py-2" style="background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; font-weight: 700;">
-            <i class="bi bi-geo-alt-fill me-1 text-success"></i>Karnataka Smart Agriculture &bull; {{ total_districts }} Districts
+          <span class="badge rounded-pill px-3 py-2" style="background: #ECFDF5; color: #064E3B; border: 1px solid #A7F3D0; font-weight: 700; letter-spacing: 0.08em;">
+            SMART AGRICULTURE PLATFORM
           </span>
           <button type="button" id="replayIntroBtn" class="btn btn-sm btn-link text-muted p-0 small" title="Replay Opening Animation">
             <i class="bi bi-play-circle me-1"></i>Replay Intro
           </button>
         </div>
 
-        <h1 class="mb-3 hero-anim-ltr">{{ t('hero_title') }}</h1>
-        <p class="lead text-muted mb-4 hero-anim-ltr">{{ t('hero_subtitle') }}</p>
+        <h1 class="display-4 fw-bold mb-3 hero-anim-ltr" style="letter-spacing: -0.025em; line-height: 1.08;">
+          Grow Smarter.<br><span class="text-success">Choose Better.</span>
+        </h1>
+        <p class="lead text-muted mb-4 hero-anim-ltr">
+          Make confident farming decisions with intelligent crop recommendations, market insights and agricultural data.
+        </p>
 
         <div class="d-flex flex-wrap gap-3 mb-4 hero-anim-ltr">
           <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-ag-primary btn-lg px-4">
-            <i class="bi bi-magic me-2"></i>{{ t('btn_start_planning') }}
+            <i class="bi bi-magic me-2"></i>Explore Crop Advisor
           </a>
-          <a href="{{ url_for('main.districts_explorer') }}" class="btn btn-ag-secondary btn-lg px-4">
-            <i class="bi bi-geo-alt-fill me-2"></i>{{ t('btn_explore_districts') }}
+          <a href="#section-ai-advisor" class="btn btn-ag-secondary btn-lg px-4">
+            Explore Platform <i class="bi bi-arrow-down-short ms-1"></i>
           </a>
           <button type="button" id="heroExplore3dBtn" class="btn btn-ag-accent btn-lg px-3">
-            <i class="bi bi-box me-1"></i>Explore 3D Farm
+            <i class="bi bi-box me-1"></i>3D Farm
           </button>
         </div>
 
@@ -478,6 +487,95 @@
         <strong class="small d-block">Govt Schemes</strong>
         <small class="text-muted" style="font-size:0.72rem;">PM-KISAN &amp; PMFBY</small>
       </a>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION A: AI Crop Advisor -->
+<section id="section-ai-advisor" class="mb-5 reveal-up">
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+    <div>
+      <small class="text-uppercase fw-bold text-success" style="letter-spacing: 0.08em;">AI Crop Advisor</small>
+      <h2 class="fw-bold mb-0">The right crop starts with the right insight.</h2>
+    </div>
+    <a href="{{ url_for('main.recommend') }}" class="btn btn-sm btn-ag-primary">Open Crop Advisor &rarr;</a>
+  </div>
+  <div class="row g-3">
+    {% for c in preview_crops[:4] %}
+    <div class="col-sm-6 col-lg-3">
+      <a href="{{ url_for('main.crop_details', crop_id=c.id) }}" class="text-decoration-none">
+        <div class="card h-100 border-0 shadow-sm ag-quick-card overflow-hidden">
+          <img src="{{ url_for('static', filename=crop_img_rel(c.crop_name, c.image_filename)) }}" class="card-img-top" alt="{{ c.crop_name }}" style="height: 145px; object-fit: cover;" loading="lazy">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <h6 class="fw-bold text-dark mb-0">{{ c.crop_name }}</h6>
+              <span class="badge bg-success-subtle text-success">{{ c.water_requirement }} Water</span>
+            </div>
+            <small class="text-muted d-block">Duration: {{ c.growing_duration_days }} days &bull; pH {{ c.min_ph }}–{{ c.max_ph }}</small>
+            <small class="text-muted">Risk Index: {{ 'Low' if ((c.production_risk + c.market_risk)/2) < 0.30 else ('Moderate' if ((c.production_risk + c.market_risk)/2) < 0.45 else 'High') }}</small>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- SECTION B: Live Market + SECTION D: Historical Insights + SECTION E: AI Farmer Assistant -->
+<section class="mb-5 reveal-up">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="ag-card h-100">
+        <small class="text-uppercase fw-bold text-success" style="letter-spacing: 0.08em;">Live Market</small>
+        <h4 class="fw-bold mb-2">Understand the market before you harvest.</h4>
+        <div class="table-responsive mb-2">
+          <table class="table table-sm table-ag small mb-0">
+            <thead><tr><th>Crop</th><th>APMC</th><th>Min–Max</th><th>Modal</th></tr></thead>
+            <tbody>
+              {% for m in market_preview %}
+              <tr>
+                <td class="fw-semibold">{{ m.crop_name }}</td>
+                <td>{{ m.market_name }}</td>
+                <td>&#8377;{{ m.min_price_inr_qtl|int if m.min_price_inr_qtl else '-' }}–&#8377;{{ m.max_price_inr_qtl|int if m.max_price_inr_qtl else '-' }}</td>
+                <td class="fw-bold text-success">&#8377;{{ m.modal_price_inr_qtl|int if m.modal_price_inr_qtl else '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="badge badge-demo">{{ 'LIVE DATA' if market_preview and market_preview[0].is_live else 'SAMPLE DATA' }}</span>
+          <a href="{{ url_for('main.market') }}" class="btn btn-sm btn-ag-secondary">Open Live Market &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="ag-card h-100">
+        <small class="text-uppercase fw-bold text-success" style="letter-spacing: 0.08em;">Historical Insights</small>
+        <h4 class="fw-bold mb-2">2022–2026 &amp; Live Year</h4>
+        <p class="small text-muted mb-3">Compare historical rainfall, district crop production baselines, and mandi price trends across 2022, 2023, 2024, 2025, 2026, or Live Year.</p>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <a href="{{ url_for('main.historical_data', year='live') }}" class="btn btn-sm btn-ag-primary">LIVE YEAR</a>
+          {% for yr in [2026, 2025, 2024, 2023, 2022] %}
+          <a href="{{ url_for('main.historical_data', year=yr) }}" class="btn btn-sm btn-outline-success">{{ yr }}</a>
+          {% endfor %}
+        </div>
+        <a href="{{ url_for('main.compare') }}" class="small text-success fw-semibold">Compare Crops Side-by-Side &rarr;</a>
+      </div>
+    </div>
+
+    <div class="col-lg-3">
+      <div class="ag-card h-100 d-flex flex-column justify-content-between" style="background: linear-gradient(145deg, #064e3b, #14532d); color: #F8FAF2;">
+        <div>
+          <small class="text-uppercase fw-bold text-warning" style="letter-spacing: 0.08em;">AI Farmer Assistant</small>
+          <h4 class="fw-bold mt-1 mb-2">English &amp; ಕನ್ನಡ</h4>
+          <p class="small opacity-75 mb-3">Ask voice or text questions about crops, weather, and APMC mandi prices anytime.</p>
+        </div>
+        <button type="button" class="btn btn-light btn-sm fw-semibold text-success w-100" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open')">
+          <i class="bi bi-mic-fill me-1"></i>Launch AI Assistant
+        </button>
+      </div>
     </div>
   </div>
 </section>

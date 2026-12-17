@@ -154,9 +154,11 @@ def test_market_data_unavailable_and_weather_and_kannada_and_responsive(client, 
     assert home.status_code == 200
     assert b'name="viewport"' in home.data
     assert b"navbar-toggler" in home.data
-    assert b"Grow Smarter. Choose Better. Harvest More." in home.data
+    assert b"Grow Smarter." in home.data
+    assert b"Choose Better." in home.data
     assert b"Find My Best Crop" in home.data
-    assert b"Explore Karnataka Districts" in home.data
+    assert b"Explore Crop Advisor" in home.data
+    assert b"Explore Platform" in home.data
     assert b"Smart Agriculture for Better Farming" in home.data
     assert b"openingIntroOverlay" in home.data
     assert b"skipIntroBtn" in home.data
