@@ -6,34 +6,37 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
   <div>
     <h2 class="fw-bold text-success mb-0"><i class="bi bi-graph-up-arrow me-2"></i>{{ t('nav_market') }} Intelligence</h2>
-    <small class="text-muted">AGMARKNET / APMC mandi price dashboard, market-wise comparison &amp; crop price trends</small>
+    <small class="text-muted">Official AGMARKNET / data.gov.in mandi prices, APMC comparisons &amp; historical trends</small>
   </div>
   <div class="d-flex align-items-center flex-wrap gap-2">
     {% if latest_available_date %}
     <span class="badge bg-light text-dark border px-3 py-2">
-      <i class="bi bi-calendar3 me-1 text-success"></i>Latest Record: {{ latest_available_date }}
+      <i class="bi bi-calendar3 me-1 text-success"></i>Latest Arrival: {{ live_market.latest_arrival_date or latest_available_date }}
     </span>
     {% endif %}
-    {% if live_market.available %}
-    <span class="badge badge-suitable-high px-3 py-2">
-      <i class="bi bi-broadcast me-1"></i>{{ live_market.source }} &bull; {{ live_market.fetched_at_utc }}
+    {% if live_market.is_live %}
+    <span id="marketStatusBadge" class="badge {{ 'badge-suitable-high' if live_market.status_label == 'LIVE' else 'badge-suitable-mod' }} px-3 py-2">
+      <i class="bi bi-broadcast me-1"></i>{{ live_market.status_label }} &bull; {{ live_market.source }} ({{ live_market.fetched_at_utc }})
     </span>
     {% else %}
-    <span class="badge badge-demo px-3 py-2">
-      <i class="bi bi-database me-1"></i>Sample / Reference APMC Dataset
+    <span id="marketStatusBadge" class="badge badge-demo px-3 py-2">
+      <i class="bi bi-database me-1"></i>{{ stats.status_label if stats else 'SAMPLE' }} &bull; Reference APMC Dataset
     </span>
     {% endif %}
+    <a href="{{ url_for('main.market_export_csv', crop=selected_crop, market=selected_market, district=selected_district, state=selected_state, q=search_q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
   </div>
 </div>
 
-{% if not live_market.available %}
+{% if live_market.reason %}
 <div class="ag-callout-warn small mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
   <div>
-    <strong><i class="bi bi-info-circle me-1"></i>Live AGMARKNET / e-NAM Feed Notice:</strong> {{ live_market.reason }}
+    <strong><i class="bi bi-info-circle me-1"></i>AGMARKNET Feed Status ({{ live_market.status_label }}):</strong> {{ live_market.reason }}
   </div>
   {% if live_api_configured %}
-  <a href="{{ url_for('main.market', crop=selected_crop, market=selected_market, district=selected_district, state=selected_state, refresh='1') }}" class="btn btn-sm btn-outline-warning">
-    <i class="bi bi-arrow-clockwise me-1"></i>Retry Live Sync
+  <a href="{{ url_for('main.market', crop=selected_crop, market=selected_market, district=selected_district, state=selected_state, q=search_q, date_from=date_from, date_to=date_to, refresh='1') }}" class="btn btn-sm btn-outline-warning">
+    <i class="bi bi-arrow-clockwise me-1"></i>Refresh Live Feed
   </a>
   {% endif %}
 </div>
@@ -42,7 +45,11 @@
 <div class="ag-card mb-4">
   <form method="GET" action="{{ url_for('main.market') }}" class="row g-2 align-items-end">
     <div class="col-sm-6 col-lg-3">
-      <label class="form-label small fw-semibold">Commodity / Crop</label>
+      <label class="form-label small fw-semibold">Search Crop / Market / Variety</label>
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="e.g. Paddy, Sona, Mangaluru">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label small fw-semibold">Commodity</label>
       <select name="crop" class="form-select">
         <option value="">All Crops</option>
         {% for c in crops %}
@@ -50,7 +57,7 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-sm-6 col-lg-3">
+    <div class="col-sm-6 col-lg-2">
       <label class="form-label small fw-semibold">District</label>
       <select name="district" class="form-select">
         <option value="">All Districts</option>
@@ -59,7 +66,7 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-sm-6 col-lg-3">
+    <div class="col-sm-6 col-lg-2">
       <label class="form-label small fw-semibold">APMC Market</label>
       <select name="market" class="form-select">
         <option value="">All Markets</option>
@@ -68,11 +75,19 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-sm-6 col-lg-3 d-flex gap-2">
-      <button type="submit" class="btn btn-ag-primary flex-grow-1">
-        <i class="bi bi-funnel me-1"></i>Analyze
+    <div class="col-6 col-lg-1">
+      <label class="form-label small fw-semibold">From</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-6 col-lg-1">
+      <label class="form-label small fw-semibold">To</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-lg-1 d-flex gap-1">
+      <button type="submit" class="btn btn-ag-primary w-100" title="Apply Filters">
+        <i class="bi bi-funnel"></i>
       </button>
-      {% if selected_crop or selected_market or selected_district %}
+      {% if selected_crop or selected_market or selected_district or search_q or date_from or date_to %}
       <a href="{{ url_for('main.market') }}" class="btn btn-outline-secondary" title="Reset Filters">
         <i class="bi bi-x-lg"></i>
       </a>
@@ -81,35 +96,37 @@
   </form>
 </div>
 
-{% if live_market.available and live_market.records %}
+{% if live_market.is_live and live_market.records %}
 <div class="ag-card mb-4 border-success">
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h5 class="fw-bold text-success mb-0"><i class="bi bi-broadcast me-2"></i>Live AGMARKNET Mandi Prices ({{ selected_state }})</h5>
-    <span class="badge badge-suitable-high">Live API &bull; {{ live_market.source }} ({{ live_market.fetched_at_utc }})</span>
+    <span class="badge {{ 'badge-suitable-high' if live_market.status_label == 'LIVE' else 'badge-suitable-mod' }}">
+      {{ live_market.status_label }} &bull; {{ live_market.source }} ({{ live_market.fetched_at_utc }})
+    </span>
   </div>
   <div class="table-responsive">
     <table class="table table-sm table-ag mb-0 align-middle">
       <thead>
         <tr>
           <th>Commodity</th>
-          <th>Market (District)</th>
+          <th>Variety / Grade</th>
+          <th>Market (District, State)</th>
           <th>Min</th>
           <th>Max</th>
           <th>Modal</th>
-          <th>Unit</th>
-          <th>Source &amp; Date</th>
+          <th>Arrival Date</th>
         </tr>
       </thead>
       <tbody>
         {% for lr in live_market.records %}
         <tr>
-          <td class="fw-semibold">{{ lr.crop_name }}{% if lr.variety %} <small class="text-muted">({{ lr.variety }})</small>{% endif %}</td>
-          <td>{{ lr.market_name }} <small class="text-muted">({{ lr.district }})</small></td>
+          <td class="fw-semibold">{{ lr.crop_name }}</td>
+          <td><small class="text-muted">{{ lr.variety or '-' }}{% if lr.grade %} / {{ lr.grade }}{% endif %}</small></td>
+          <td>{{ lr.market_name }} <small class="text-muted">({{ lr.district }}, {{ lr.state }})</small></td>
           <td>&#8377;{{ lr.min_price_inr_qtl|int if lr.min_price_inr_qtl is not none else 'N/A' }}</td>
           <td>&#8377;{{ lr.max_price_inr_qtl|int if lr.max_price_inr_qtl is not none else 'N/A' }}</td>
           <td class="fw-bold text-success">&#8377;{{ lr.modal_price_inr_qtl|int if lr.modal_price_inr_qtl is not none else 'N/A' }}</td>
-          <td>{{ lr.unit }}</td>
-          <td><span class="badge bg-success-subtle text-success border border-success-subtle">{{ lr.data_source }}</span> <small class="text-muted d-block">{{ lr.recorded_date }}</small></td>
+          <td><span class="badge bg-success-subtle text-success">{{ live_market.status_label }}</span> <small class="text-muted">{{ lr.recorded_date }}</small></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -145,10 +162,35 @@
     <div class="ag-card ag-stat-card h-100">
       <small class="text-muted fw-semibold">Price Variability (CV)</small>
       <div class="ag-stat-value">{{ stats.cv if stats.cv is not none else 'Insufficient Data' }}</div>
-      <small class="text-muted">{{ 'Live + Historical' if stats.is_live else 'Sample / Reference Data' }}</small>
+      <small class="text-muted">Status: {{ stats.status_label }}</small>
     </div>
   </div>
 </div>
+
+<!-- Crop-wise Price Cards -->
+{% if crop_trends %}
+<div class="mb-4">
+  <h5 class="fw-bold text-success mb-2"><i class="bi bi-grid me-2"></i>Crop-wise Price Snapshot</h5>
+  <div class="row g-2">
+    {% for ct in crop_trends[:6] %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('main.market', crop=ct.crop_name) }}" class="text-decoration-none">
+        <div class="ag-card p-3 h-100">
+          <div class="fw-bold text-dark small text-truncate">{{ ct.crop_name }}</div>
+          <div class="fs-5 fw-bold text-success my-1">&#8377;{{ ct.latest_modal|int }}</div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="badge {% if ct.direction == 'Upward' %}bg-success-subtle text-success{% elif ct.direction == 'Downward' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %}" style="font-size: 0.7rem;">
+              {{ '%+.1f'|format(ct.pct_change) }}%
+            </span>
+            <small class="text-muted" style="font-size: 0.7rem;">{{ ct.latest_date }}</small>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 
 <div class="row g-3 mb-4">
   <div class="col-lg-7">
@@ -234,24 +276,35 @@
 
 <div class="ag-card mb-3">
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h5 class="fw-bold mb-0">APMC Historical Price Ledger</h5>
-    <span class="badge {{ 'badge-suitable-high' if stats.is_live else 'badge-demo' }}">
-      {{ 'Includes Live AGMARKNET Records' if stats.is_live else 'Sample / Reference Dataset Only' }}
+    <h5 class="fw-bold mb-0">APMC Price Ledger ({{ stats.record_count }} records)</h5>
+    <span class="badge {{ 'badge-suitable-high' if stats.status_label == 'LIVE' else ('badge-suitable-mod' if stats.status_label == 'DELAYED' else 'badge-demo') }}">
+      {{ stats.status_label }} &bull; {{ stats.source }}
     </span>
   </div>
   <div class="table-responsive">
     <table class="table table-sm table-ag align-middle">
-      <thead><tr><th>Date</th><th>Commodity</th><th>Market (District)</th><th>Min</th><th>Max</th><th>Modal</th><th>Unit</th><th>Data Source</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Arrival Date</th>
+          <th>Commodity</th>
+          <th>Variety / Grade</th>
+          <th>Market (District, State)</th>
+          <th>Min</th>
+          <th>Max</th>
+          <th>Modal</th>
+          <th>Status &amp; Source</th>
+        </tr>
+      </thead>
       <tbody>
         {% for r in records %}
         <tr>
           <td>{{ r.recorded_date }}</td>
-          <td class="fw-semibold">{{ r.crop_name }}{% if r.variety %} <small class="text-muted">({{ r.variety }})</small>{% endif %}</td>
-          <td>{{ r.market_name }} <small class="text-muted">({{ r.district }})</small></td>
+          <td class="fw-semibold">{{ r.crop_name }}</td>
+          <td><small class="text-muted">{{ r.variety or '-' }}{% if r.grade %} / {{ r.grade }}{% endif %}</small></td>
+          <td>{{ r.market_name }} <small class="text-muted">({{ r.district }}, {{ r.state or 'Karnataka' }})</small></td>
           <td>&#8377;{{ r.min_price_inr_qtl|int if r.min_price_inr_qtl is not none else 'N/A' }}</td>
           <td>&#8377;{{ r.max_price_inr_qtl|int if r.max_price_inr_qtl is not none else 'N/A' }}</td>
           <td class="fw-bold text-success">&#8377;{{ r.modal_price_inr_qtl|int if r.modal_price_inr_qtl is not none else 'N/A' }}</td>
-          <td>{{ r.unit }}</td>
           <td>
             <span class="badge {{ 'bg-success-subtle text-success' if r.is_live else 'bg-light text-dark border' }}">
               {{ 'LIVE' if r.is_live else 'SAMPLE' }}
@@ -272,11 +325,11 @@
 <div class="ag-callout-warn mb-4">
   <h5 class="fw-bold mb-1">Market Data Unavailable</h5>
   <p class="mb-3 small">
-    No historical APMC market price records are currently available for
-    <strong>{{ selected_crop or 'all crops' }}</strong>
+    No APMC market price records are currently available for
+    <strong>{{ selected_crop or search_q or 'the selected filters' }}</strong>
     {% if selected_market %}in <strong>{{ selected_market }}</strong>{% endif %}
     {% if selected_district %}({{ selected_district }}){% endif %}.
-    We do not fabricate prices when records are missing. Select another crop or market below, or ask an administrator to upload AGMARKNET data.
+    We do not fabricate prices when records are missing. Select another crop or market below, or configure <code>DATA_GOV_IN_API_KEY</code> on the server for live AGMARKNET updates.
   </p>
   {% if crops_with_data %}
   <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -344,6 +397,21 @@ if (document.getElementById('marketCompareChart') && apmcLabels.length) {
     }
   });
 }
+
+// Auto-refresh live market status every 5 minutes (300,000 ms)
+setInterval(async () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const resp = await fetch(`/api/market?${params.toString()}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const badge = document.getElementById('marketStatusBadge');
+    if (badge && data.live_market && data.live_market.is_live) {
+      badge.className = 'badge badge-suitable-high px-3 py-2';
+      badge.innerHTML = `<i class="bi bi-broadcast me-1"></i>${data.live_market.status_label} &bull; ${data.live_market.source} (${data.live_market.fetched_at_utc})`;
+    }
+  } catch (e) {}
+}, 300000);
 </script>
 {% endif %}
 {% endblock %}

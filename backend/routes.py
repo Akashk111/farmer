@@ -1273,13 +1273,16 @@ def _build_market_analysis(
     selected_market: str = "",
     selected_district: str = "",
     selected_state: str = "Karnataka",
+    search_q: str = "",
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
     force_refresh: bool = False,
     live_limit: int = 30,
 ) -> dict:
     """Fetch live AGMARKNET prices (if configured), sync to DB, and compute historical/comparison analytics."""
     live_market = fetch_live_agmarknet_prices(
         current_app.config.get("DATA_GOV_IN_API_KEY", ""),
-        crop_filter=selected_crop,
+        crop_filter=selected_crop or search_q,
         market_filter=selected_market,
         district_filter=selected_district,
         state_filter=selected_state,
@@ -1297,13 +1300,27 @@ def _build_market_analysis(
 
     query = MarketPrice.query
     if selected_crop:
-        query = query.filter_by(crop_name=selected_crop)
+        query = query.filter(MarketPrice.crop_name == selected_crop)
     if selected_market:
-        query = query.filter_by(market_name=selected_market)
+        query = query.filter(MarketPrice.market_name == selected_market)
     if selected_district:
-        query = query.filter_by(district=selected_district)
+        query = query.filter(MarketPrice.district == selected_district)
     if selected_state and selected_state.lower() != "all":
-        query = query.filter_by(state=selected_state)
+        query = query.filter(MarketPrice.state == selected_state)
+    if search_q:
+        like_pat = f"%{search_q}%"
+        query = query.filter(
+            db.or_(
+                MarketPrice.crop_name.ilike(like_pat),
+                MarketPrice.market_name.ilike(like_pat),
+                MarketPrice.district.ilike(like_pat),
+                MarketPrice.variety.ilike(like_pat),
+            )
+        )
+    if date_from:
+        query = query.filter(MarketPrice.recorded_date >= date_from)
+    if date_to:
+        query = query.filter(MarketPrice.recorded_date <= date_to)
 
     records = query.order_by(MarketPrice.recorded_date.asc()).all()
 
@@ -1313,6 +1330,10 @@ def _build_market_analysis(
         cmp_query = cmp_query.filter_by(crop_name=selected_crop)
     if selected_district:
         cmp_query = cmp_query.filter_by(district=selected_district)
+    if date_from:
+        cmp_query = cmp_query.filter(MarketPrice.recorded_date >= date_from)
+    if date_to:
+        cmp_query = cmp_query.filter(MarketPrice.recorded_date <= date_to)
     cmp_rows = cmp_query.order_by(MarketPrice.recorded_date.desc()).all()
     apmc_map: dict[str, dict] = {}
     for m in cmp_rows:
@@ -1356,6 +1377,7 @@ def _build_market_analysis(
             "latest_date": c_rows[-1].recorded_date,
             "records_count": len(c_rows),
             "source": c_rows[-1].data_source,
+            "is_live": any(bool(getattr(x, "is_live", False)) for x in c_rows),
         })
 
     stats = None
@@ -1373,6 +1395,13 @@ def _build_market_analysis(
                 trend = f"Downward ({pct_change:.1f}%)"
             else:
                 trend = f"Stable ({pct_change:+.1f}%)"
+        has_live = any(bool(getattr(r, "is_live", False)) for r in records)
+        latest_rec_date = records[-1].recorded_date
+        if has_live:
+            from datetime import timedelta as _td
+            status_label = "LIVE" if latest_rec_date >= (date.today() - _td(days=1)) else "DELAYED"
+        else:
+            status_label = "SAMPLE"
         stats = {
             "min_price": min(mins) if mins else None,
             "max_price": max(maxs) if maxs else None,
@@ -1380,10 +1409,11 @@ def _build_market_analysis(
             "avg_modal": round(sum(modals) / len(modals), 1) if modals else None,
             "cv": cv,
             "trend": trend,
-            "latest_date": records[-1].recorded_date,
+            "latest_date": latest_rec_date,
             "unit": records[-1].unit,
             "source": records[-1].data_source,
-            "is_live": any(bool(getattr(r, "is_live", False)) for r in records),
+            "is_live": has_live,
+            "status_label": status_label,
             "record_count": len(records),
         }
 
@@ -1418,6 +1448,9 @@ def market():
     selected_market = (request.args.get("market") or "").strip()
     selected_district = (request.args.get("district") or "").strip()
     selected_state = (request.args.get("state") or "Karnataka").strip() or "Karnataka"
+    search_q = (request.args.get("q") or "").strip()
+    date_from = parse_optional_date(request.args.get("date_from"))
+    date_to = parse_optional_date(request.args.get("date_to"))
     force_refresh = request.args.get("refresh") in ("1", "true", "yes")
 
     analysis = _build_market_analysis(
@@ -1425,6 +1458,9 @@ def market():
         selected_market=selected_market,
         selected_district=selected_district,
         selected_state=selected_state,
+        search_q=search_q,
+        date_from=date_from,
+        date_to=date_to,
         force_refresh=force_refresh,
     )
 
@@ -1438,6 +1474,9 @@ def market():
         selected_market=selected_market,
         selected_district=selected_district,
         selected_state=selected_state,
+        search_q=search_q,
+        date_from=date_from.isoformat() if date_from else "",
+        date_to=date_to.isoformat() if date_to else "",
         records=analysis["records"],
         apmc_comparison=analysis["apmc_comparison"],
         crop_trends=analysis["crop_trends"],
@@ -1445,6 +1484,61 @@ def market():
         stats=analysis["stats"],
         latest_available_date=analysis["latest_available_date"],
         live_api_configured=bool(current_app.config.get("DATA_GOV_IN_API_KEY")),
+    )
+
+
+@main_bp.route("/market/export.csv")
+def market_export_csv():
+    """Export filtered APMC market price records to CSV."""
+    import csv
+    import io
+
+    selected_crop = (request.args.get("crop") or "").strip()
+    selected_market = (request.args.get("market") or "").strip()
+    selected_district = (request.args.get("district") or "").strip()
+    selected_state = (request.args.get("state") or "Karnataka").strip() or "Karnataka"
+    search_q = (request.args.get("q") or "").strip()
+    date_from = parse_optional_date(request.args.get("date_from"))
+    date_to = parse_optional_date(request.args.get("date_to"))
+
+    analysis = _build_market_analysis(
+        selected_crop=selected_crop,
+        selected_market=selected_market,
+        selected_district=selected_district,
+        selected_state=selected_state,
+        search_q=search_q,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "State", "District", "Market", "Commodity", "Variety", "Grade",
+        "Arrival_Date", "Min_Price", "Max_Price", "Modal_Price",
+        "Unit", "Data_Source", "Status",
+    ])
+    for r in analysis["records"]:
+        writer.writerow([
+            getattr(r, "state", "Karnataka"),
+            r.district,
+            r.market_name,
+            r.crop_name,
+            getattr(r, "variety", "") or "",
+            getattr(r, "grade", "") or "",
+            r.recorded_date.isoformat(),
+            r.min_price_inr_qtl if r.min_price_inr_qtl is not None else "",
+            r.max_price_inr_qtl if r.max_price_inr_qtl is not None else "",
+            r.modal_price_inr_qtl if r.modal_price_inr_qtl is not None else "",
+            r.unit,
+            r.data_source,
+            "LIVE" if getattr(r, "is_live", False) else "SAMPLE",
+        ])
+
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=karnataka_market_prices.csv"},
     )
 
 
@@ -1954,6 +2048,9 @@ def api_market():
         market_name = (request.args.get("market") or "").strip()
         district = (request.args.get("district") or "").strip()
         state = (request.args.get("state") or "Karnataka").strip() or "Karnataka"
+        search_q = (request.args.get("q") or "").strip()
+        date_from = parse_optional_date(request.args.get("date_from"))
+        date_to = parse_optional_date(request.args.get("date_to"))
         force_refresh = request.args.get("refresh") in ("1", "true", "yes")
         raw_limit = request.args.get("limit", "50")
         try:
@@ -1966,6 +2063,9 @@ def api_market():
             selected_market=market_name,
             selected_district=district,
             selected_state=state,
+            search_q=search_q,
+            date_from=date_from,
+            date_to=date_to,
             force_refresh=force_refresh,
             live_limit=limit,
         )
@@ -1980,6 +2080,11 @@ def api_market():
         return jsonify(
             {
                 "count": len(rows),
+                "status_label": (
+                    live_market.get("status_label")
+                    if live_market.get("is_live")
+                    else (stats_data.get("status_label") if stats_data else "UNAVAILABLE")
+                ),
                 "latest_available_date": (
                     analysis["latest_available_date"].isoformat()
                     if analysis["latest_available_date"]
@@ -1990,13 +2095,19 @@ def api_market():
                     "market": market_name,
                     "district": district,
                     "state": state,
+                    "q": search_q,
+                    "date_from": date_from.isoformat() if date_from else None,
+                    "date_to": date_to.isoformat() if date_to else None,
                 },
                 "stats": stats_data,
                 "live_market": {
                     "available": live_market["available"],
                     "is_live": live_market["is_live"],
+                    "status_label": live_market.get("status_label", "SAMPLE"),
                     "source": live_market["source"],
                     "reason": live_market["reason"],
+                    "latest_arrival_date": live_market.get("latest_arrival_date"),
+                    "api_updated_date": live_market.get("api_updated_date"),
                     "fetched_at_utc": live_market.get("fetched_at_utc"),
                     "records": live_market["records"][:limit],
                 },
@@ -2018,6 +2129,7 @@ def api_market():
                     {
                         "crop_name": r.crop_name,
                         "variety": getattr(r, "variety", None),
+                        "grade": getattr(r, "grade", None),
                         "market_name": r.market_name,
                         "district": r.district,
                         "state": getattr(r, "state", "Karnataka"),
@@ -2028,6 +2140,7 @@ def api_market():
                         "unit": r.unit,
                         "data_source": r.data_source,
                         "is_live": bool(getattr(r, "is_live", False)),
+                        "status_label": "LIVE" if getattr(r, "is_live", False) else "SAMPLE",
                     }
                     for r in rows
                 ],

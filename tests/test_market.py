@@ -40,21 +40,24 @@ def test_market_api_filtering_and_validation(client):
 
 
 def test_live_market_fetch_and_deduplicated_db_sync(app):
-    """Verify live AGMARKNET fetch normalizes records and syncs to DB without duplicates."""
+    """Verify live AGMARKNET fetch normalizes all 10 fields and syncs to DB without duplicates."""
+    today_str = date.today().strftime("%d/%m/%Y")
     mock_api_response = {
+        "updated_date": "2026-12-17T05:00:57Z",
         "records": [
             {
                 "commodity": "Paddy",
                 "variety": "Sona Masuri",
+                "grade": "FAQ",
                 "market": "Mangaluru",
                 "district": "Dakshina Kannada",
                 "state": "Karnataka",
-                "arrival_date": "16/12/2026",
+                "arrival_date": today_str,
                 "min_price": "2400",
                 "max_price": "2700",
                 "modal_price": "2550",
             }
-        ]
+        ],
     }
     with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(mock_api_response)):
         res = fetch_live_agmarknet_prices(
@@ -68,7 +71,9 @@ def test_live_market_fetch_and_deduplicated_db_sync(app):
 
     assert res["available"] is True
     assert res["is_live"] is True
+    assert res["status_label"] == "LIVE"
     assert len(res["records"]) == 1
+    assert res["records"][0]["grade"] == "FAQ"
     assert res["records"][0]["modal_price_inr_qtl"] == 2550.0
 
     with app.app_context():
@@ -85,11 +90,28 @@ def test_live_market_fetch_and_deduplicated_db_sync(app):
         row = MarketPrice.query.filter_by(
             crop_name="Paddy",
             market_name="Mangaluru",
-            recorded_date=date(2026, 12, 16),
+            recorded_date=date.today(),
         ).first()
         assert row is not None
         assert row.is_live is True
+        assert row.grade == "FAQ"
         assert row.modal_price_inr_qtl == 2550.0
+
+
+def test_market_search_date_filter_and_csv_export(client):
+    """Verify search, date-wise filtering, and CSV export on /market and /market/export.csv."""
+    search_resp = client.get("/api/market?q=Arecanut&date_from=2025-10-01&date_to=2025-12-31")
+    assert search_resp.status_code == 200
+    s_data = search_resp.get_json()
+    assert s_data["count"] >= 1
+    assert all("Arecanut" in r["crop_name"] and r["date"] >= "2025-10-01" for r in s_data["records"])
+
+    csv_resp = client.get("/market/export.csv?crop=Paddy")
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.mimetype
+    csv_text = csv_resp.data.decode("utf-8")
+    assert "State,District,Market,Commodity,Variety,Grade,Arrival_Date,Min_Price,Max_Price,Modal_Price" in csv_text
+    assert "Paddy" in csv_text
 
 
 def test_market_page_renders_charts_trends_and_missing_state(client):

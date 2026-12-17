@@ -65,6 +65,9 @@ def ensure_db_initialized(app: Flask) -> None:
             if "variety" not in mkt_cols:
                 db.session.execute(text("ALTER TABLE market_prices ADD COLUMN variety VARCHAR(80)"))
                 db.session.commit()
+            if "grade" not in mkt_cols:
+                db.session.execute(text("ALTER TABLE market_prices ADD COLUMN grade VARCHAR(60)"))
+                db.session.commit()
             if "is_live" not in mkt_cols:
                 db.session.execute(text("ALTER TABLE market_prices ADD COLUMN is_live BOOLEAN NOT NULL DEFAULT 0"))
                 db.session.commit()
