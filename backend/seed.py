@@ -14,6 +14,7 @@ from backend.models import (
     DataSource,
     ScoringWeight,
     Notification,
+    NotificationTemplate,
 )
 from backend.data_validation import (
     parse_optional_float,
@@ -299,6 +300,57 @@ def seed_initial_data(datasets_folder: str, app_config: Optional[dict] = None) -
                 category="advisory",
             )
         )
+        db.session.commit()
+
+    if not NotificationTemplate.query.first():
+        default_templates = [
+            NotificationTemplate(
+                template_key="crop_recommendation",
+                category="crop_recommendation",
+                channel="both",
+                meta_template_name="crop_recommendation_alert",
+                body_en="Your crop recommendation is ready! Check suitable crops for your district in Crop Choice Planner.",
+                body_kn="ನಿಮ್ಮ ಬೆಳೆ ಶಿಫಾರಸು ಸಿದ್ಧವಾಗಿದೆ! ನಿಮ್ಮ ಜಿಲ್ಲೆಯ ಸೂಕ್ತ ಬೆಳೆಗಳನ್ನು Crop Choice Planner ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.",
+                is_approved=True,
+            ),
+            NotificationTemplate(
+                template_key="market_alert",
+                category="market_alert",
+                channel="both",
+                meta_template_name="market_price_update",
+                body_en="Market price update: The latest mandi price for your selected crop is available.",
+                body_kn="ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ನವೀಕರಣ: ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ಬೆಳೆಯ ಇತ್ತೀಚಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಲಭ್ಯವಿದೆ.",
+                is_approved=True,
+            ),
+            NotificationTemplate(
+                template_key="weather_alert",
+                category="weather_alert",
+                channel="both",
+                meta_template_name="weather_forecast_alert",
+                body_en="Weather update: Please check the latest rainfall forecast for your district.",
+                body_kn="ಹವಾಮಾನ ಮಾಹಿತಿ: ನಿಮ್ಮ ಜಿಲ್ಲೆಯ ಇತ್ತೀಚಿನ ಮಳೆಯ ಮುನ್ಸೂಚನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+                is_approved=True,
+            ),
+            NotificationTemplate(
+                template_key="farming_reminder",
+                category="farming_reminder",
+                channel="both",
+                meta_template_name="farming_calendar_reminder",
+                body_en="Farming reminder: Check your upcoming Crop Calendar stage and irrigation schedule in Crop Choice Planner.",
+                body_kn="ಕೃಷಿ ಜ್ಞಾಪನೆ: ನಿಮ್ಮ Crop Choice Planner ನಲ್ಲಿ ಮುಂಬರುವ ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್ ಮತ್ತು ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+                is_approved=True,
+            ),
+            NotificationTemplate(
+                template_key="announcement",
+                category="announcement",
+                channel="both",
+                meta_template_name="agri_announcement",
+                body_en="Crop Choice Planner Advisory: New agricultural update available for your district.",
+                body_kn="Crop Choice Planner ಪ್ರಕಟಣೆ: ನಿಮ್ಮ ಜಿಲ್ಲೆಗೆ ಹೊಸ ಕೃಷಿ ಮಾಹಿತಿ ಲಭ್ಯವಿದೆ.",
+                is_approved=True,
+            ),
+        ]
+        db.session.add_all(default_templates)
         db.session.commit()
 
     # Optional admin bootstrap via environment variables (no hardcoded passwords in code)

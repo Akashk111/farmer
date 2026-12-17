@@ -18,7 +18,7 @@
       <i class="bi bi-filetype-csv me-1"></i>Export Market CSV
     </a>
     {% if latest_rec %}
-    <a href="{{ url_for('main.recommendation_pdf', rec_id=latest_rec.id) }}" class="btn btn-sm btn-outline-success">
+    <a href="{{ url_for('main.download_report_pdf', rec_id=latest_rec.id) }}" class="btn btn-sm btn-outline-success">
       <i class="bi bi-file-earmark-pdf me-1"></i>Latest PDF
     </a>
     {% endif %}
@@ -310,6 +310,113 @@
   </div>
 </div>
 
+<!-- Notification Centre: Overview, Performance, History & Settings -->
+<div id="notificationCentre" class="ag-card mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold text-success mb-0"><i class="bi bi-bell-fill me-2"></i>SMS &amp; WhatsApp Notification Centre</h5>
+      <small class="text-muted">
+        Mobile: <strong>{{ masked_mobile }}</strong> &bull;
+        {% if notif_pref.mobile_verified %}<span class="text-success fw-semibold">Verified</span>{% else %}<span class="text-warning fw-semibold">Unverified</span>{% endif %} &bull;
+        SMS: {{ notif_providers.sms_provider }} &bull; WhatsApp: {{ notif_providers.whatsapp_provider }}
+        {% if notif_providers.test_mode %}<span class="badge bg-info-subtle text-dark ms-1">TEST MODE</span>{% endif %}
+      </small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" id="sendTestSmsBtn" class="btn btn-sm btn-outline-success"><i class="bi bi-chat-left-text me-1"></i>Test SMS</button>
+      <button type="button" id="sendTestWaBtn" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Test WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- A. Notification Overview + SMS / WhatsApp Performance -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">Total Sent</small><strong class="fs-5">{{ notif_stats.total }}</strong></div></div>
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">SMS Sent</small><strong class="fs-5 text-success">{{ notif_stats.sms_sent }}</strong></div></div>
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">WhatsApp Sent</small><strong class="fs-5 text-success">{{ notif_stats.whatsapp_sent }}</strong></div></div>
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">Delivered / Read</small><strong class="fs-5 text-primary">{{ notif_stats.delivered }} ({{ notif_stats.read }})</strong></div></div>
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">Failed</small><strong class="fs-5 text-danger">{{ notif_stats.failed }}</strong></div></div>
+    <div class="col-6 col-md-4 col-lg-2"><div class="p-2 rounded bg-light text-center"><small class="text-muted d-block">Pending</small><strong class="fs-5 text-warning">{{ notif_stats.pending }}</strong></div></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <!-- C. Notification Settings & Consent -->
+    <div class="col-lg-5">
+      <div class="p-3 rounded-3 border bg-light h-100">
+        <h6 class="fw-bold mb-2">Notification Settings &amp; Consent</h6>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="notifSmsToggle" {% if notif_pref.sms_enabled %}checked{% endif %}>
+          <label class="form-check-label small fw-semibold" for="notifSmsToggle">Enable SMS Alerts (DLT / TRAI)</label>
+        </div>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="notifWaToggle" {% if notif_pref.whatsapp_enabled %}checked{% endif %}>
+          <label class="form-check-label small fw-semibold" for="notifWaToggle">Enable WhatsApp Business Alerts</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="notifVerifyMobile" {% if notif_pref.mobile_verified %}checked{% endif %}>
+          <label class="form-check-label small" for="notifVerifyMobile">Confirm mobile ownership ({{ masked_mobile }})</label>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Alert Language</label>
+          <select id="notifLangSelect" class="form-select form-select-sm">
+            <option value="en" {% if notif_pref.preferred_language == 'en' %}selected{% endif %}>English</option>
+            <option value="kn" {% if notif_pref.preferred_language == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Categories</label>
+          <div class="d-flex flex-wrap gap-2 small">
+            {% for cat, lbl in [('crop_recommendation','Crops'),('weather_alert','Weather'),('market_alert','Market'),('farming_reminder','Reminders'),('announcement','News')] %}
+            <label class="form-check-label"><input type="checkbox" class="form-check-input notif-cat-cb me-1" value="{{ cat }}" {% if cat in notif_categories %}checked{% endif %}>{{ lbl }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-2">
+          <button type="button" id="saveNotifPrefsBtn" class="btn btn-sm btn-ag-primary flex-grow-1">Save Notification Settings</button>
+          <button type="button" id="unsubNotifBtn" class="btn btn-sm btn-outline-danger">Unsubscribe</button>
+        </div>
+        <div id="notifActionStatus" class="small mt-2 fw-semibold text-success"></div>
+      </div>
+    </div>
+
+    <!-- Notification Analytics Chart -->
+    <div class="col-lg-7">
+      <div class="p-3 rounded-3 border h-100">
+        <h6 class="fw-bold mb-2">Notification Analytics (Channel &amp; Language)</h6>
+        <canvas id="notifAnalyticsChart" height="145"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- B. Notification History -->
+  <h6 class="fw-bold mb-2">Notification Delivery History</h6>
+  {% if notif_logs %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag small align-middle mb-0">
+      <thead><tr><th>Farmer</th><th>Mobile</th><th>Channel</th><th>Lang</th><th>Message</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for nl in notif_logs %}
+        <tr>
+          <td class="fw-semibold">{{ current_user.full_name }}</td>
+          <td>{{ nl.recipient_masked }}</td>
+          <td><span class="badge bg-success-subtle text-success text-uppercase">{{ nl.channel }}</span></td>
+          <td>{{ 'ಕನ್ನಡ' if nl.language == 'kn' else 'EN' }}</td>
+          <td class="text-truncate" style="max-width: 260px;" title="{{ nl.message_body }}">{{ nl.message_body }}</td>
+          <td>
+            <span class="badge {% if nl.delivery_status in ['delivered','read','sent'] %}bg-success-subtle text-success{% elif nl.delivery_status == 'failed' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-dark{% endif %}">
+              {{ nl.delivery_status }}
+            </span>
+          </td>
+          <td><small class="text-muted">{{ nl.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No SMS or WhatsApp notifications sent yet. Enable consent above and click Test SMS or Test WhatsApp.</p>
+  {% endif %}
+</div>
+
 <!-- Dashboard User Preferences / Settings -->
 <div id="dashboardSettings" class="ag-card">
   <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
@@ -418,5 +525,91 @@ if (savePrefsBtn) {
     }
   });
 }
+
+if (document.getElementById('notifAnalyticsChart')) {
+  new Chart(document.getElementById('notifAnalyticsChart'), {
+    type: 'bar',
+    data: {
+      labels: ['SMS Sent', 'WhatsApp Sent', 'Delivered/Read', 'Failed', 'English', 'Kannada'],
+      datasets: [{
+        label: 'Messages',
+        data: [
+          {{ notif_stats.sms_sent }},
+          {{ notif_stats.whatsapp_sent }},
+          {{ notif_stats.delivered }},
+          {{ notif_stats.failed }},
+          {{ notif_stats.en_count }},
+          {{ notif_stats.kn_count }}
+        ],
+        backgroundColor: ['#16A34A', '#15803D', '#2563EB', '#DC2626', '#4ADE80', '#FACC15'],
+        borderRadius: 5
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+(function initNotificationCentre() {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const statusEl = document.getElementById('notifActionStatus');
+  const setStatus = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.className = `small mt-2 fw-semibold ${isErr ? 'text-danger' : 'text-success'}`;
+    statusEl.textContent = msg;
+  };
+
+  document.getElementById('saveNotifPrefsBtn')?.addEventListener('click', async () => {
+    const cats = Array.from(document.querySelectorAll('.notif-cat-cb:checked')).map((c) => c.value);
+    const resp = await fetch('/api/notifications/preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({
+        sms_enabled: document.getElementById('notifSmsToggle')?.checked,
+        whatsapp_enabled: document.getElementById('notifWaToggle')?.checked,
+        verify_mobile: document.getElementById('notifVerifyMobile')?.checked,
+        preferred_language: document.getElementById('notifLangSelect')?.value,
+        categories: cats
+      })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      setStatus('Notification preferences & consent saved!', false);
+    } else {
+      setStatus(data.error || 'Failed to save preferences.', true);
+    }
+  });
+
+  document.getElementById('unsubNotifBtn')?.addEventListener('click', async () => {
+    const resp = await fetch('/api/notifications/unsubscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({})
+    });
+    if (resp.ok) {
+      document.getElementById('notifSmsToggle').checked = false;
+      document.getElementById('notifWaToggle').checked = false;
+      setStatus('Unsubscribed from all SMS & WhatsApp alerts.', false);
+    }
+  });
+
+  async function sendTest(channel) {
+    const lang = document.getElementById('notifLangSelect')?.value || 'en';
+    const resp = await fetch('/api/notifications/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ channel, language: lang, template_key: 'crop_recommendation' })
+    });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      setStatus(`Test ${channel.toUpperCase()} queued (${data.log.delivery_status})!`, false);
+      setTimeout(() => window.location.reload(), 700);
+    } else {
+      setStatus(data.reason || data.error || 'Enable consent and verify mobile first.', true);
+    }
+  }
+
+  document.getElementById('sendTestSmsBtn')?.addEventListener('click', () => sendTest('sms'));
+  document.getElementById('sendTestWaBtn')?.addEventListener('click', () => sendTest('whatsapp'));
+})();
 </script>
 {% endblock %}

@@ -118,6 +118,9 @@ def create_app(config_name: Optional[str] = None, app: Optional[Flask] = None) -
 
     app.before_request(load_logged_in_user)
     app.register_blueprint(main_bp)
+    for webhook_ep in ("main.api_webhook_sms", "main.api_webhook_whatsapp"):
+        if webhook_ep in app.view_functions:
+            csrf.exempt(app.view_functions[webhook_ep])
 
     @app.errorhandler(403)
     def forbidden(err):

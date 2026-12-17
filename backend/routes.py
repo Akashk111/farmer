@@ -38,6 +38,12 @@ from backend.models import (
     CommunityComment,
     CommunityReport,
     FarmIrrigationLog,
+    NotificationPreference,
+    NotificationTemplate,
+    NotificationConsent,
+    NotificationLog,
+    NotificationQueue,
+    ProviderWebhookEvent,
 )
 from backend.auth import (
     login_user_session,
@@ -79,6 +85,22 @@ from backend.agri_advisors import (
     analyze_soil_nutrients,
     generate_crop_calendar,
     answer_voice_query,
+)
+from backend.messaging import (
+    ALL_CATEGORIES,
+    get_or_create_preference,
+    get_preference_categories,
+    get_preference_crops,
+    get_provider_readiness,
+    mask_mobile_number,
+    notify_user_on_event,
+    process_webhook_status,
+    record_consent,
+    retry_failed_notifications,
+    send_farmer_notification,
+    unsubscribe_user,
+    verify_sms_signature,
+    verify_whatsapp_signature,
 )
 from flask import send_from_directory
 
@@ -581,6 +603,26 @@ def dashboard():
         .all()
     )
 
+    notif_pref = get_or_create_preference(g.user)
+    notif_logs = (
+        NotificationLog.query.filter_by(user_id=g.user.id)
+        .order_by(NotificationLog.created_at.desc())
+        .limit(12)
+        .all()
+    )
+    user_all_logs = NotificationLog.query.filter_by(user_id=g.user.id).all()
+    notif_stats = {
+        "total": len(user_all_logs),
+        "sms_sent": sum(1 for x in user_all_logs if x.channel == "sms"),
+        "whatsapp_sent": sum(1 for x in user_all_logs if x.channel == "whatsapp"),
+        "delivered": sum(1 for x in user_all_logs if x.delivery_status in {"delivered", "read", "sent"}),
+        "read": sum(1 for x in user_all_logs if x.delivery_status == "read"),
+        "failed": sum(1 for x in user_all_logs if x.delivery_status == "failed"),
+        "pending": sum(1 for x in user_all_logs if x.delivery_status in {"pending", "queued"}),
+        "en_count": sum(1 for x in user_all_logs if x.language == "en"),
+        "kn_count": sum(1 for x in user_all_logs if x.language == "kn"),
+    }
+
     return render_template(
         "dashboard.html",
         farms=farms,
@@ -608,6 +650,12 @@ def dashboard():
         latest_market=latest_market,
         crop_cards=crop_cards,
         notifications=notifications,
+        notif_pref=notif_pref,
+        notif_categories=get_preference_categories(notif_pref),
+        notif_logs=notif_logs,
+        notif_stats=notif_stats,
+        notif_providers=get_provider_readiness(),
+        masked_mobile=mask_mobile_number(g.user.mobile_number),
         live_weather_configured=bool(live_weather.get("available")),
     )
 
@@ -880,6 +928,15 @@ def recommend():
             save_history=True,
         )
         rec = out["recommendation"]
+        try:
+            notify_user_on_event(
+                g.user,
+                "crop_recommendation",
+                details=f"Top crop: {rec.top_crop_name} ({rec.district})",
+                event_uid=f"rec_{rec.id}",
+            )
+        except Exception:
+            current_app.logger.exception("Non-blocking notification trigger failed for rec %s", rec.id)
         return redirect(url_for("main.recommendation_results", rec_id=rec.id))
 
     return render_template(
@@ -2436,6 +2493,15 @@ def api_create_recommendation():
             save_history=True,
         )
         rec = out["recommendation"]
+        try:
+            notify_user_on_event(
+                g.user,
+                "crop_recommendation",
+                details=f"Top crop: {rec.top_crop_name} ({rec.district})",
+                event_uid=f"rec_{rec.id}",
+            )
+        except Exception:
+            current_app.logger.exception("Non-blocking API notification trigger failed for rec %s", rec.id)
         return jsonify(
             {
                 "recommendation_id": rec.id,
@@ -2914,3 +2980,448 @@ def api_voice_query():
         current_app.logger.exception("Voice query failed")
         db.session.rollback()
         return jsonify({"error": f"Voice query failed: {exc}"}), 500
+
+
+# =========================================================
+# 18. SMS & WHATSAPP NOTIFICATION ENGINE + ADMIN + WEBHOOKS
+# =========================================================
+
+def _serialize_notification_log(log_row: NotificationLog) -> dict:
+    return {
+        "id": log_row.id,
+        "message_id": log_row.message_id,
+        "farmer_name": log_row.user.full_name if log_row.user else "Farmer",
+        "recipient_masked": log_row.recipient_masked,
+        "channel": log_row.channel,
+        "language": log_row.language,
+        "category": log_row.category,
+        "message_body": log_row.message_body,
+        "delivery_status": log_row.delivery_status,
+        "provider_name": log_row.provider_name,
+        "retry_count": log_row.retry_count,
+        "created_at": log_row.created_at.isoformat() if log_row.created_at else None,
+        "delivered_at": log_row.delivered_at.isoformat() if log_row.delivered_at else None,
+    }
+
+
+@main_bp.route("/api/notifications")
+@login_required
+def api_notifications_overview():
+    try:
+        logs = NotificationLog.query.filter_by(user_id=g.user.id).all()
+        pref = get_or_create_preference(g.user)
+        return jsonify({
+            "overview": {
+                "total_sent": len(logs),
+                "sms_sent": sum(1 for x in logs if x.channel == "sms"),
+                "whatsapp_sent": sum(1 for x in logs if x.channel == "whatsapp"),
+                "delivered": sum(1 for x in logs if x.delivery_status in {"delivered", "read", "sent"}),
+                "read": sum(1 for x in logs if x.delivery_status == "read"),
+                "failed": sum(1 for x in logs if x.delivery_status == "failed"),
+                "pending": sum(1 for x in logs if x.delivery_status in {"pending", "queued"}),
+            },
+            "providers": get_provider_readiness(),
+            "preferences": {
+                "sms_enabled": pref.sms_enabled,
+                "whatsapp_enabled": pref.whatsapp_enabled,
+                "preferred_language": pref.preferred_language,
+                "mobile_verified": pref.mobile_verified,
+                "categories": get_preference_categories(pref),
+                "masked_mobile": mask_mobile_number(g.user.mobile_number),
+            },
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch notifications overview")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to load notifications: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/history")
+@login_required
+def api_notifications_history():
+    try:
+        channel = (request.args.get("channel") or "").strip().lower()
+        status = (request.args.get("status") or "").strip().lower()
+        q = NotificationLog.query
+        if not g.user.is_admin or request.args.get("scope") != "all":
+            q = q.filter_by(user_id=g.user.id)
+        if channel in {"sms", "whatsapp"}:
+            q = q.filter_by(channel=channel)
+        if status:
+            q = q.filter_by(delivery_status=status)
+        rows = q.order_by(NotificationLog.created_at.desc()).limit(50).all()
+        return jsonify({
+            "count": len(rows),
+            "history": [_serialize_notification_log(r) for r in rows],
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to fetch notification history")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to load notification history: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/preferences", methods=["GET", "PUT"])
+@login_required
+def api_notifications_preferences():
+    try:
+        pref = get_or_create_preference(g.user)
+        if request.method == "GET":
+            return jsonify({
+                "farmer_name": g.user.full_name,
+                "masked_mobile": mask_mobile_number(g.user.mobile_number),
+                "district": g.user.district,
+                "sms_enabled": pref.sms_enabled,
+                "whatsapp_enabled": pref.whatsapp_enabled,
+                "preferred_language": pref.preferred_language,
+                "mobile_verified": pref.mobile_verified,
+                "categories": get_preference_categories(pref),
+                "preferred_crops": get_preference_crops(pref),
+                "unsubscribed_at": pref.unsubscribed_at.isoformat() if pref.unsubscribed_at else None,
+            })
+
+        payload = request.get_json(silent=True) or {}
+        if "preferred_language" in payload and payload["preferred_language"] in {"en", "kn"}:
+            pref.preferred_language = payload["preferred_language"]
+            g.user.preferred_language = payload["preferred_language"]
+            session["lang"] = payload["preferred_language"]
+        if "categories" in payload and isinstance(payload["categories"], list):
+            clean_cats = [c for c in payload["categories"] if c in ALL_CATEGORIES]
+            pref.categories_json = json.dumps(clean_cats)
+        if "preferred_crops" in payload and isinstance(payload["preferred_crops"], list):
+            pref.preferred_crops_json = json.dumps([str(c).strip() for c in payload["preferred_crops"] if str(c).strip()])
+        if "sms_enabled" in payload:
+            record_consent(
+                g.user,
+                "sms",
+                bool(payload["sms_enabled"]),
+                source="preferences_api",
+                ip_address=request.remote_addr,
+                verify_mobile=bool(payload.get("verify_mobile")),
+            )
+        if "whatsapp_enabled" in payload:
+            record_consent(
+                g.user,
+                "whatsapp",
+                bool(payload["whatsapp_enabled"]),
+                source="preferences_api",
+                ip_address=request.remote_addr,
+                verify_mobile=bool(payload.get("verify_mobile")),
+            )
+        db.session.commit()
+        return jsonify({
+            "status": "updated",
+            "sms_enabled": pref.sms_enabled,
+            "whatsapp_enabled": pref.whatsapp_enabled,
+            "preferred_language": pref.preferred_language,
+            "mobile_verified": pref.mobile_verified,
+            "categories": get_preference_categories(pref),
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to update notification preferences")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to update preferences: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/consent", methods=["POST"])
+@login_required
+def api_notifications_consent():
+    try:
+        payload = request.get_json(silent=True) or {}
+        channel = (payload.get("channel") or "").strip().lower()
+        if channel not in {"sms", "whatsapp"}:
+            return jsonify({"error": "channel must be 'sms' or 'whatsapp'"}), 400
+        consented = bool(payload.get("consented", True))
+        verify_mobile = bool(payload.get("verify_mobile", False))
+        pref = record_consent(
+            user=g.user,
+            channel=channel,
+            consented=consented,
+            source=(payload.get("source") or "dashboard_consent")[:80],
+            ip_address=request.remote_addr,
+            verify_mobile=verify_mobile,
+        )
+        return jsonify({
+            "status": "recorded",
+            "channel": channel,
+            "consented": consented,
+            "mobile_verified": pref.mobile_verified,
+            "sms_enabled": pref.sms_enabled,
+            "whatsapp_enabled": pref.whatsapp_enabled,
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to record consent")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to record consent: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/unsubscribe", methods=["POST"])
+@login_required
+def api_notifications_unsubscribe():
+    try:
+        payload = request.get_json(silent=True) or {}
+        channels = payload.get("channels")
+        if channels is not None and not isinstance(channels, list):
+            return jsonify({"error": "channels must be a list"}), 400
+        pref = unsubscribe_user(
+            g.user,
+            channels=[c for c in channels if c in {"sms", "whatsapp"}] if channels else None,
+            ip_address=request.remote_addr,
+        )
+        return jsonify({
+            "status": "unsubscribed",
+            "sms_enabled": pref.sms_enabled,
+            "whatsapp_enabled": pref.whatsapp_enabled,
+            "unsubscribed_at": pref.unsubscribed_at.isoformat() if pref.unsubscribed_at else None,
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to unsubscribe")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to unsubscribe: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/test", methods=["POST"])
+@login_required
+def api_notifications_test():
+    try:
+        payload = request.get_json(silent=True) or {}
+        channel = (payload.get("channel") or "sms").strip().lower()
+        lang = (payload.get("language") or g.user.preferred_language or "en").strip().lower()
+        template_key = (payload.get("template_key") or "crop_recommendation").strip()
+        if channel not in {"sms", "whatsapp"}:
+            return jsonify({"error": "channel must be 'sms' or 'whatsapp'"}), 400
+        res = send_farmer_notification(
+            user=g.user,
+            channel=channel,
+            template_key=template_key,
+            category=template_key,
+            language="kn" if lang == "kn" else "en",
+            custom_body=payload.get("message"),
+            idempotency_key=payload.get("idempotency_key"),
+        )
+        if res.get("skipped"):
+            return jsonify({"ok": False, "skipped": True, "reason": res.get("reason")}), 400
+        log_row = res["log"]
+        return jsonify({"ok": res["ok"], "log": _serialize_notification_log(log_row)}), 201 if res["ok"] else 502
+    except Exception as exc:
+        current_app.logger.exception("Test notification failed")
+        db.session.rollback()
+        return jsonify({"error": f"Test notification failed: {exc}"}), 500
+
+
+@main_bp.route("/api/notifications/send", methods=["POST"])
+@admin_required
+def api_notifications_send():
+    try:
+        payload = request.get_json(silent=True) or {}
+        channel = (payload.get("channel") or "sms").strip().lower()
+        lang = (payload.get("language") or "en").strip().lower()
+        template_key = (payload.get("template_key") or "announcement").strip()
+        custom_body = (payload.get("message") or "").strip() or None
+        user_ids = payload.get("user_ids") or []
+        confirm_bulk = bool(payload.get("confirm_bulk", False))
+        scheduled_at = None
+        if payload.get("scheduled_for"):
+            try:
+                scheduled_at = datetime.fromisoformat(str(payload["scheduled_for"]).replace("Z", ""))
+            except ValueError:
+                return jsonify({"error": "Invalid scheduled_for ISO timestamp"}), 400
+
+        if channel not in {"sms", "whatsapp"}:
+            return jsonify({"error": "channel must be 'sms' or 'whatsapp'"}), 400
+
+        if user_ids:
+            targets = User.query.filter(User.id.in_(user_ids)).all()
+        else:
+            targets = User.query.filter_by(is_active=True).all()
+
+        if len(targets) > 1 and not confirm_bulk:
+            return jsonify({"error": "Bulk announcement requires confirm_bulk=true confirmation."}), 400
+
+        sent_count = 0
+        skipped_count = 0
+        failed_count = 0
+        batch_stamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+        for u in targets:
+            idem = payload.get("idempotency_key")
+            if idem and len(targets) > 1:
+                idem = f"{idem}:{u.id}"
+            elif not idem:
+                idem = f"admin:{template_key}:{channel}:{u.id}:{batch_stamp}" if len(targets) > 1 else None
+            r = send_farmer_notification(
+                user=u,
+                channel=channel,
+                template_key=template_key,
+                category=template_key,
+                language=lang,
+                custom_body=custom_body,
+                idempotency_key=idem,
+                scheduled_for=scheduled_at,
+            )
+            if r.get("skipped"):
+                skipped_count += 1
+            elif r.get("ok"):
+                sent_count += 1
+            else:
+                failed_count += 1
+
+        return jsonify({
+            "ok": True,
+            "targeted": len(targets),
+            "sent": sent_count,
+            "skipped": skipped_count,
+            "failed": failed_count,
+        })
+    except Exception as exc:
+        current_app.logger.exception("Admin notification send failed")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to send notifications: {exc}"}), 500
+
+
+@main_bp.route("/api/webhooks/sms", methods=["POST"])
+def api_webhook_sms():
+    try:
+        raw_body = request.get_data() or b""
+        sig = request.headers.get("X-SMS-Signature") or request.headers.get("X-Webhook-Signature")
+        sig_ok = verify_sms_signature(raw_body, sig)
+        payload = request.get_json(silent=True) or request.form.to_dict() or {}
+        ext_id = str(payload.get("message_id") or payload.get("MessageSid") or payload.get("request_id") or "")
+        status = str(payload.get("status") or payload.get("MessageStatus") or "delivered")
+        if not sig_ok:
+            process_webhook_status("sms", ext_id, status, payload, signature_valid=False)
+            return jsonify({"error": "Invalid webhook signature"}), 403
+        updated = process_webhook_status("sms", ext_id, status, payload, signature_valid=True)
+        return jsonify({"ok": True, "matched": bool(updated), "status": status})
+    except Exception as exc:
+        current_app.logger.exception("SMS webhook processing error")
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 500
+
+
+@main_bp.route("/api/webhooks/whatsapp", methods=["GET", "POST"])
+def api_webhook_whatsapp():
+    if request.method == "GET":
+        mode = request.args.get("hub.mode")
+        token = request.args.get("hub.verify_token")
+        challenge = request.args.get("hub.challenge", "")
+        expected = current_app.config.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "")
+        if mode == "subscribe" and expected and token == expected:
+            return Response(challenge, status=200, mimetype="text/plain")
+        return jsonify({"error": "Webhook verification failed"}), 403
+
+    try:
+        raw_body = request.get_data() or b""
+        sig = request.headers.get("X-Hub-Signature-256")
+        sig_ok = verify_whatsapp_signature(raw_body, sig)
+        payload = request.get_json(silent=True) or {}
+        if not sig_ok:
+            process_webhook_status("whatsapp", "", "failed", payload, signature_valid=False)
+            return jsonify({"error": "Invalid X-Hub-Signature-256"}), 403
+
+        # Parse Meta Cloud API status update or direct test payload
+        ext_id = str(payload.get("message_id") or "")
+        status = str(payload.get("status") or "")
+        if not ext_id and isinstance(payload.get("entry"), list):
+            for ent in payload["entry"]:
+                for chg in ent.get("changes", []):
+                    for st in (chg.get("value") or {}).get("statuses", []):
+                        ext_id = str(st.get("id") or "")
+                        status = str(st.get("status") or "delivered")
+                        process_webhook_status("whatsapp", ext_id, status, payload, signature_valid=True)
+            return jsonify({"ok": True})
+
+        updated = process_webhook_status("whatsapp", ext_id, status or "delivered", payload, signature_valid=True)
+        return jsonify({"ok": True, "matched": bool(updated), "status": status or "delivered"})
+    except Exception as exc:
+        current_app.logger.exception("WhatsApp webhook processing error")
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 500
+
+
+@main_bp.route("/admin/notifications", methods=["GET", "POST"])
+@admin_required
+def admin_notifications():
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if action == "create_template":
+            t_key = (request.form.get("template_key") or "").strip().lower().replace(" ", "_")
+            body_en = (request.form.get("body_en") or "").strip()
+            body_kn = (request.form.get("body_kn") or "").strip()
+            if not t_key or not body_en or not body_kn:
+                flash("Template key, English body, and Kannada body are required.", "danger")
+            elif NotificationTemplate.query.filter_by(template_key=t_key).first():
+                flash("Template key already exists.", "warning")
+            else:
+                db.session.add(
+                    NotificationTemplate(
+                        template_key=t_key,
+                        category=request.form.get("category") or "announcement",
+                        channel=request.form.get("channel") or "both",
+                        dlt_template_id=(request.form.get("dlt_template_id") or "").strip() or None,
+                        meta_template_name=(request.form.get("meta_template_name") or "").strip() or None,
+                        body_en=body_en,
+                        body_kn=body_kn,
+                        is_approved=True,
+                    )
+                )
+                db.session.commit()
+                flash(f"Template '{t_key}' created.", "success")
+        elif action == "retry_failed":
+            out = retry_failed_notifications()
+            flash(f"Retried {out['retried']} failed messages ({out['succeeded']} succeeded).", "info")
+        return redirect(url_for("main.admin_notifications"))
+
+    templates = NotificationTemplate.query.order_by(NotificationTemplate.created_at.desc()).all()
+    logs = NotificationLog.query.order_by(NotificationLog.created_at.desc()).limit(50).all()
+    farmers = User.query.order_by(User.full_name.asc()).all()
+    prefs_map = {p.user_id: p for p in NotificationPreference.query.all()}
+    all_logs = NotificationLog.query.all()
+    stats = {
+        "total": len(all_logs),
+        "sms_sent": sum(1 for x in all_logs if x.channel == "sms"),
+        "whatsapp_sent": sum(1 for x in all_logs if x.channel == "whatsapp"),
+        "delivered": sum(1 for x in all_logs if x.delivery_status in {"delivered", "read", "sent"}),
+        "read": sum(1 for x in all_logs if x.delivery_status == "read"),
+        "failed": sum(1 for x in all_logs if x.delivery_status == "failed"),
+        "pending": sum(1 for x in all_logs if x.delivery_status in {"pending", "queued"}),
+    }
+    return render_template(
+        "admin_notifications.html",
+        templates=templates,
+        logs=logs,
+        farmers=farmers,
+        prefs_map=prefs_map,
+        stats=stats,
+        providers=get_provider_readiness(),
+        mask_mobile=mask_mobile_number,
+    )
+
+
+@main_bp.route("/admin/notifications/export.csv")
+@admin_required
+def admin_notifications_export_csv():
+    import csv
+    import io
+
+    rows = NotificationLog.query.order_by(NotificationLog.created_at.desc()).all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["ID", "Message_ID", "Farmer", "Masked_Mobile", "Channel", "Language", "Category", "Status", "Provider", "Created_At", "Delivered_At"])
+    for r in rows:
+        writer.writerow([
+            r.id,
+            r.message_id,
+            r.user.full_name if r.user else "",
+            r.recipient_masked,
+            r.channel,
+            r.language,
+            r.category,
+            r.delivery_status,
+            r.provider_name,
+            r.created_at.isoformat() if r.created_at else "",
+            r.delivered_at.isoformat() if r.delivered_at else "",
+        ])
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=notification_delivery_report.csv"},
+    )

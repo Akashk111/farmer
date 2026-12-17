@@ -141,6 +141,7 @@
     <a class="side-link {% if request.endpoint == 'main.admin_dashboard' %}active{% endif %}" href="{{ url_for('main.admin_dashboard') }}"><i class="bi bi-sliders"></i><span>{{ t('nav_admin') }} Dashboard</span></a>
     <a class="side-link {% if request.endpoint == 'main.admin_crops' %}active{% endif %}" href="{{ url_for('main.admin_crops') }}"><i class="bi bi-database-gear"></i><span>Crop Database</span></a>
     <a class="side-link {% if request.endpoint == 'main.admin_data' %}active{% endif %}" href="{{ url_for('main.admin_data') }}"><i class="bi bi-file-earmark-spreadsheet"></i><span>Agri Data &amp; CSV</span></a>
+    <a class="side-link {% if request.endpoint == 'main.admin_notifications' %}active{% endif %}" href="{{ url_for('main.admin_notifications') }}"><i class="bi bi-chat-dots"></i><span>SMS &amp; WhatsApp Admin</span></a>
     {% endif %}
   </aside>
 

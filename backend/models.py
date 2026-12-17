@@ -397,3 +397,106 @@ class CommunityReport(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     post = db.relationship("CommunityPost")
+
+
+class NotificationPreference(db.Model):
+    __tablename__ = "notification_preferences"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    sms_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    whatsapp_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    preferred_language = db.Column(db.String(10), nullable=False, default="en")
+    categories_json = db.Column(db.Text, nullable=False, default='["crop_recommendation","weather_alert","market_alert","farming_reminder","announcement"]')
+    preferred_crops_json = db.Column(db.Text, nullable=False, default="[]")
+    mobile_verified = db.Column(db.Boolean, nullable=False, default=False)
+    verified_at = db.Column(db.DateTime, nullable=True)
+    unsubscribed_at = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = db.relationship("User", backref=db.backref("notification_preference", uselist=False, cascade="all, delete-orphan"))
+
+
+class NotificationTemplate(db.Model):
+    __tablename__ = "notification_templates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    template_key = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    category = db.Column(db.String(50), nullable=False, default="announcement")
+    channel = db.Column(db.String(20), nullable=False, default="both")  # sms / whatsapp / both
+    dlt_template_id = db.Column(db.String(80), nullable=True)
+    meta_template_name = db.Column(db.String(100), nullable=True)
+    body_en = db.Column(db.Text, nullable=False)
+    body_kn = db.Column(db.Text, nullable=False)
+    is_approved = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class NotificationConsent(db.Model):
+    __tablename__ = "notification_consents"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel = db.Column(db.String(20), nullable=False)  # sms / whatsapp
+    consented = db.Column(db.Boolean, nullable=False, default=False)
+    consent_source = db.Column(db.String(80), nullable=False, default="dashboard_settings")
+    ip_address = db.Column(db.String(64), nullable=True)
+    recorded_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    withdrawn_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User")
+
+
+class NotificationLog(db.Model):
+    __tablename__ = "notification_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    message_id = db.Column(db.String(120), nullable=False, index=True)
+    idempotency_key = db.Column(db.String(160), unique=True, nullable=True, index=True)
+    channel = db.Column(db.String(20), nullable=False, index=True)  # sms / whatsapp
+    language = db.Column(db.String(10), nullable=False, default="en")
+    category = db.Column(db.String(50), nullable=False, default="advisory")
+    template_id = db.Column(db.Integer, db.ForeignKey("notification_templates.id", ondelete="SET NULL"), nullable=True)
+    recipient_masked = db.Column(db.String(30), nullable=False)
+    message_body = db.Column(db.Text, nullable=False)
+    delivery_status = db.Column(db.String(30), nullable=False, default="pending", index=True)  # pending/queued/sent/delivered/read/failed
+    provider_name = db.Column(db.String(50), nullable=False, default="unconfigured")
+    provider_response = db.Column(db.Text, nullable=True)
+    retry_count = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, index=True)
+    delivered_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User")
+    template = db.relationship("NotificationTemplate")
+
+
+class NotificationQueue(db.Model):
+    __tablename__ = "notification_queue"
+
+    id = db.Column(db.Integer, primary_key=True)
+    log_id = db.Column(db.Integer, db.ForeignKey("notification_logs.id", ondelete="CASCADE"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    channel = db.Column(db.String(20), nullable=False)
+    payload_json = db.Column(db.Text, nullable=False, default="{}")
+    status = db.Column(db.String(30), nullable=False, default="pending", index=True)  # pending/processing/completed/failed
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    max_attempts = db.Column(db.Integer, nullable=False, default=3)
+    scheduled_for = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    next_retry_at = db.Column(db.DateTime, nullable=True)
+    last_error = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    log = db.relationship("NotificationLog")
+
+
+class ProviderWebhookEvent(db.Model):
+    __tablename__ = "provider_webhook_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    provider = db.Column(db.String(40), nullable=False)
+    event_type = db.Column(db.String(60), nullable=False)
+    external_message_id = db.Column(db.String(120), nullable=True, index=True)
+    signature_valid = db.Column(db.Boolean, nullable=False, default=False)
+    payload_json = db.Column(db.Text, nullable=False, default="{}")
+    received_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

@@ -72,6 +72,20 @@ class Config:
     PLANT_ID_API_KEY = os.environ.get("PLANT_ID_API_KEY", "")
     ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
+    # SMS & WhatsApp Messaging Configuration (server-side secrets only)
+    MESSAGING_TEST_MODE = os.environ.get("MESSAGING_TEST_MODE", "false").lower() == "true"
+    MSG91_AUTH_KEY = os.environ.get("MSG91_AUTH_KEY", "")
+    MSG91_SENDER_ID = os.environ.get("MSG91_SENDER_ID", "CRPPLN")
+    MSG91_DLT_ENTITY_ID = os.environ.get("MSG91_DLT_ENTITY_ID", "")
+    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    TWILIO_SMS_FROM = os.environ.get("TWILIO_SMS_FROM", "")
+    WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
+    WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN = os.environ.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "")
+    WHATSAPP_APP_SECRET = os.environ.get("WHATSAPP_APP_SECRET", "")
+    SMS_WEBHOOK_SECRET = os.environ.get("SMS_WEBHOOK_SECRET", "")
+
     # Admin Bootstrap (only created if explicitly provided via environment or CLI seed)
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "")
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")

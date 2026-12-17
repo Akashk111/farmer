@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Admin SMS &amp; WhatsApp Notifications — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-chat-dots me-2"></i>SMS &amp; WhatsApp Notification Manager</h2>
+    <small class="text-muted">
+      SMS: <strong>{{ providers.sms_provider }}</strong> &bull;
+      WhatsApp: <strong>{{ providers.whatsapp_provider }}</strong>
+      {% if providers.test_mode %}<span class="badge bg-info-subtle text-dark ms-1">TEST MODE</span>{% endif %}
+    </small>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('main.admin_notifications') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="retry_failed">
+      <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-clockwise me-1"></i>Retry Failed</button>
+    </form>
+    <a href="{{ url_for('main.admin_notifications_export_csv') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i>Export CSV</a>
+  </div>
+</div>
+
+<!-- Overview Stats -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">Total</small><strong class="fs-4">{{ stats.total }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">SMS</small><strong class="fs-4 text-success">{{ stats.sms_sent }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">WhatsApp</small><strong class="fs-4 text-success">{{ stats.whatsapp_sent }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">Delivered</small><strong class="fs-4 text-primary">{{ stats.delivered }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">Failed</small><strong class="fs-4 text-danger">{{ stats.failed }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="ag-card p-3 text-center"><small class="text-muted d-block">Pending</small><strong class="fs-4 text-warning">{{ stats.pending }}</strong></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Send / Schedule Announcement -->
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Send / Schedule Farmer Notification</h5>
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Channel</label>
+          <select id="admChannel" class="form-select form-select-sm">
+            <option value="sms">SMS (DLT)</option>
+            <option value="whatsapp">WhatsApp Business</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Language</label>
+          <select id="admLang" class="form-select form-select-sm">
+            <option value="en">English</option>
+            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Template</label>
+          <select id="admTemplate" class="form-select form-select-sm">
+            {% for tpl in templates %}
+            <option value="{{ tpl.template_key }}">{{ tpl.template_key }} ({{ tpl.category }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Custom Message (optional)</label>
+          <textarea id="admMessage" class="form-control form-control-sm" rows="2" placeholder="Leave blank to use selected template"></textarea>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Schedule (optional)</label>
+          <input type="datetime-local" id="admSchedule" class="form-control form-control-sm">
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="admConfirmBulk">
+            <label class="form-check-label small fw-semibold" for="admConfirmBulk">Confirm sending to all consented subscribed farmers</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="button" id="admSendBtn" class="btn btn-ag-primary btn-sm w-100">Send Announcement</button>
+          <div id="admSendStatus" class="small mt-2 fw-semibold"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Bilingual Template -->
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Create Bilingual Template</h5>
+      <form method="POST" action="{{ url_for('main.admin_notifications') }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create_template">
+        <div class="col-6"><input type="text" name="template_key" class="form-control form-control-sm" placeholder="template_key" required></div>
+        <div class="col-6">
+          <select name="category" class="form-select form-select-sm">
+            <option value="announcement">announcement</option>
+            <option value="crop_recommendation">crop_recommendation</option>
+            <option value="weather_alert">weather_alert</option>
+            <option value="market_alert">market_alert</option>
+            <option value="farming_reminder">farming_reminder</option>
+          </select>
+        </div>
+        <div class="col-6"><input type="text" name="dlt_template_id" class="form-control form-control-sm" placeholder="DLT Template ID (optional)"></div>
+        <div class="col-6"><input type="text" name="meta_template_name" class="form-control form-control-sm" placeholder="Meta Template Name (optional)"></div>
+        <div class="col-12"><textarea name="body_en" class="form-control form-control-sm" rows="2" placeholder="English message body" required></textarea></div>
+        <div class="col-12"><textarea name="body_kn" class="form-control form-control-sm" rows="2" placeholder="ಕನ್ನಡ ಸಂದೇಶ (Kannada body)" required></textarea></div>
+        <div class="col-12"><button type="submit" class="btn btn-ag-secondary btn-sm w-100">Save Template</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delivery Logs -->
+<div class="ag-card mb-3">
+  <h5 class="fw-bold mb-2">Recent Delivery Reports</h5>
+  <div class="table-responsive">
+    <table class="table table-sm table-ag small align-middle mb-0">
+      <thead><tr><th>Farmer</th><th>Mobile</th><th>Channel</th><th>Lang</th><th>Status</th><th>Provider</th><th>Message</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td>{{ l.user.full_name if l.user else '-' }}</td>
+          <td>{{ l.recipient_masked }}</td>
+          <td>{{ l.channel|upper }}</td>
+          <td>{{ l.language|upper }}</td>
+          <td><span class="badge {% if l.delivery_status in ['delivered','read','sent'] %}bg-success-subtle text-success{% elif l.delivery_status == 'failed' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-dark{% endif %}">{{ l.delivery_status }}</span></td>
+          <td>{{ l.provider_name }}</td>
+          <td class="text-truncate" style="max-width: 240px;">{{ l.message_body }}</td>
+          <td>{{ l.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('admSendBtn')?.addEventListener('click', async () => {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const statusEl = document.getElementById('admSendStatus');
+  const confirmBulk = document.getElementById('admConfirmBulk')?.checked;
+  if (!confirmBulk) {
+    statusEl.className = 'small mt-2 fw-semibold text-danger';
+    statusEl.textContent = 'Please check the bulk confirmation box before sending.';
+    return;
+  }
+  const resp = await fetch('/api/notifications/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+    body: JSON.stringify({
+      channel: document.getElementById('admChannel')?.value,
+      language: document.getElementById('admLang')?.value,
+      template_key: document.getElementById('admTemplate')?.value,
+      message: document.getElementById('admMessage')?.value,
+      scheduled_for: document.getElementById('admSchedule')?.value || null,
+      confirm_bulk: true
+    })
+  });
+  const data = await resp.json();
+  if (resp.ok) {
+    statusEl.className = 'small mt-2 fw-semibold text-success';
+    statusEl.textContent = `Processed ${data.targeted} farmers: ${data.sent} sent, ${data.skipped} skipped (no consent), ${data.failed} failed.`;
+  } else {
+    statusEl.className = 'small mt-2 fw-semibold text-danger';
+    statusEl.textContent = data.error || 'Send failed.';
+  }
+});
+</script>
+{% endblock %}
