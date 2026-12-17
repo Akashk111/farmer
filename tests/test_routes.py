@@ -154,16 +154,15 @@ def test_market_data_unavailable_and_weather_and_kannada_and_responsive(client, 
     assert home.status_code == 200
     assert b'name="viewport"' in home.data
     assert b"navbar-toggler" in home.data
-    assert b"Grow Smarter. Choose Better. Harvest More." in home.data
-    assert b"Find My Best Crop" in home.data
-    assert b"Explore Karnataka Districts" in home.data
+    assert b"THE FUTURE OF FARMING" in home.data
+    assert b"GROW" in home.data
+    assert b"NATURE" in home.data
+    assert b"EXPLORE YOUR FARM" in home.data
     assert b"homeNpkChart" in home.data
     assert b"Soil Testing Progress" in home.data
     assert b"Crop Recommendation" in home.data
     assert b"Weather &amp; Rainfall" in home.data
-    assert b"hero3dCanvas" in home.data
     assert b"farm3dCanvas" in home.data
-    assert b"three_hero.js" in home.data
     assert b"three_farm.js" in home.data
 
     # Public routes check including new /soil-health & /districts

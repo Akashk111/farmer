@@ -1357,3 +1357,153 @@ html[data-theme="dark"] .ag-hero-wave path {
   top: 5px;
   box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
 }
+
+/* =========================================================
+   Luxury Cinematic Nature + Apple-Inspired Opening Hero
+   ========================================================= */
+.cin-hero {
+  position: relative;
+  min-height: 92vh;
+  background: #030906;
+  color: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4.5rem 1.25rem 5rem;
+}
+
+.cin-media-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.cin-media-img,
+.cin-media-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  filter: brightness(0.48) saturate(1.12);
+  animation: cinKenBurns 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes cinKenBurns {
+  0% { transform: scale(1.06) translate3d(0, 0, 0); }
+  100% { transform: scale(1.15) translate3d(-1.5%, -1.5%, 0); }
+}
+
+.cin-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(16, 185, 129, 0.22) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(3, 9, 6, 0.65) 0%, rgba(7, 26, 17, 0.42) 45%, rgba(3, 9, 6, 0.94) 100%);
+  z-index: 1;
+}
+
+.cin-sunrays {
+  position: absolute;
+  top: -25%;
+  left: 50%;
+  width: 90vw;
+  height: 90vw;
+  max-width: 900px;
+  max-height: 900px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.16) 0%, rgba(16, 185, 129, 0.14) 38%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cin-word-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.4rem;
+  font-size: clamp(2.4rem, 7vw, 5.2rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cin-word {
+  display: inline-block;
+  opacity: 0;
+}
+
+.cin-word-left { animation: cinFromLeft 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards; }
+.cin-word-center { animation: cinScaleIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards; }
+.cin-word-right { animation: cinFromRight 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards; }
+.cin-word-sub {
+  display: block;
+  width: 100%;
+  font-size: clamp(1.1rem, 2.8vw, 1.9rem);
+  letter-spacing: 0.32em;
+  color: #34D399;
+  opacity: 0;
+  animation: cinFadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+}
+
+@keyframes cinFromLeft {
+  from { opacity: 0; transform: translateX(-48px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cinFromRight {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cinScaleIn {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes cinFadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cin-chapter-card {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  height: 260px;
+  background: #06140D;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  box-shadow: 0 18px 40px rgba(3, 9, 6, 0.22);
+}
+
+.cin-chapter-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.68);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+}
+
+.cin-chapter-card:hover img {
+  transform: scale(1.06);
+  filter: brightness(0.82);
+}
+
+.cin-chapter-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(3, 9, 6, 0.88) 100%);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: #F8FAFC;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cin-media-img, .cin-media-video, .cin-word, .cin-word-sub {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

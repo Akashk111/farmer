@@ -2,143 +2,133 @@
 {% block title %}{{ t('app_name') }} — {{ t('app_tagline') }}{% endblock %}
 
 {% block full_bleed_hero %}
-<!-- Ultra-Premium 4-Scene Cinematic 3D Opening Experience (once per browser session) -->
-<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Cinematic Launch">
-  <div id="introBgVisual" class="ag-intro-bg-wrap" aria-hidden="true">
-    <img src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="" class="ag-intro-bg-img">
-    <div class="ag-intro-bg-scrim"></div>
+<!-- Luxury Cinematic Nature + Apple-Inspired Opening Hero -->
+<section class="cin-hero">
+  <div class="cin-media-wrap" aria-hidden="true">
+    <video class="cin-media-video d-none d-md-block" autoplay muted loop playsinline poster="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}">
+    </video>
+    <img src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="Karnataka Farmland Morning Sunlight" class="cin-media-img">
+    <div class="cin-scrim"></div>
   </div>
-  <div class="ag-intro-sunlight" aria-hidden="true"></div>
-  <div id="intro3dCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></div>
+  <div class="cin-sunrays" aria-hidden="true"></div>
 
-  <button type="button" id="skipIntroBtn" class="ag-intro-skip">
-    Skip Intro <i class="bi bi-skip-forward-fill ms-1"></i>
-  </button>
-
-  <!-- SCENE 2: Brand Reveal -->
-  <div id="introSceneBrand" class="ag-intro-scene ag-intro-logo-stage text-center" style="z-index: 3;">
-    <div class="ag-intro-logo-glass mb-3" aria-hidden="true">
-      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22V10"/>
-        <path d="M12 14C7 14 4 10 4 5c5 0 8 3 8 9Z" fill="rgba(16,185,129,0.28)"/>
-        <path d="M12 11c5 0 8-4 8-8-5 0-8 3-8 8Z" fill="rgba(52,211,153,0.28)"/>
-      </svg>
+  <div class="container position-relative text-center" style="z-index: 2; max-width: 980px;">
+    <div class="mb-3">
+      <span class="badge rounded-pill px-3 py-2" style="background: rgba(16,185,129,0.18); color: #A7F3D0; border: 1px solid rgba(167,243,208,0.3); letter-spacing: 0.16em; font-size: 0.72rem;">
+        CROP CHOICE PLANNER &bull; KARNATAKA
+      </span>
     </div>
-    <h1 class="display-4 fw-extrabold mb-2" style="color: #FFFFFF; letter-spacing: 0.14em; text-shadow: 0 10px 36px rgba(0,0,0,0.7);">
-      CROP CHOICE PLANNER
+
+    <!-- Huge Animated Typography -->
+    <div class="cin-word-grid mb-4" aria-label="Grow With Nature Smart Farming">
+      <span class="cin-word cin-word-left">GROW</span>
+      <span class="cin-word cin-word-center">WITH</span>
+      <span class="cin-word cin-word-right">NATURE</span>
+      <span class="cin-word-sub">SMART FARMING</span>
+    </div>
+
+    <!-- Hero Headline & CTAs -->
+    <h1 class="display-5 fw-bold text-white mb-3" style="letter-spacing: -0.02em;">
+      THE FUTURE OF FARMING
     </h1>
-    <p class="lead mb-0" style="color: #FDE68A; font-weight: 400; letter-spacing: 0.05em;">
-      The Future of Smart Farming Starts Here.
+    <p class="lead mb-4 mx-auto" style="color: #D1FAE5; max-width: 640px;">
+      Intelligent Agriculture. Smarter Decisions. Better Harvests.
     </p>
-  </div>
 
-  <!-- SCENE 3: Smart Farming Experience (Floating 3D Glass Cards) -->
-  <div id="introSceneFeatures" class="ag-intro-scene text-center px-3" style="z-index: 3; max-width: 920px; opacity: 0; pointer-events: none;">
-    <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(16,185,129,0.22); color: #A7F3D0; border: 1px solid rgba(167,243,208,0.3); letter-spacing: 0.12em;">
-      SMART FARMING EXPERIENCE
-    </span>
-    <div class="row g-3 justify-content-center">
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-layers me-2 text-warning"></i>Soil Intelligence</div></div>
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-cloud-sun me-2 text-warning"></i>Weather Forecasting</div></div>
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-magic me-2 text-warning"></i>AI Crop Recommendations</div></div>
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-graph-up-arrow me-2 text-warning"></i>Live Market Prices</div></div>
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-map me-2 text-warning"></i>Karnataka Agri Map</div></div>
-      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-cpu me-2 text-warning"></i>Smart Farming Tech</div></div>
+    <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
+      <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-lg px-4 fw-bold" style="background: #16A34A; color: #FFFFFF; border-radius: 999px;">
+        <i class="bi bi-magic me-2"></i>EXPLORE YOUR FARM
+      </a>
+      <a href="#cinematic-showcase" class="btn btn-lg btn-outline-light px-4" style="border-radius: 999px;">
+        DISCOVER SMART FARMING <i class="bi bi-arrow-down-short ms-1"></i>
+      </a>
+    </div>
+
+    <!-- Subtle Reference Counters -->
+    <div class="row g-3 pt-4 border-top justify-content-center" style="border-color: rgba(167,243,208,0.18) !important; max-width: 640px; margin: 0 auto;">
+      <div class="col-4">
+        <div class="fw-bold fs-3 text-white" data-countup="{{ total_crops }}">{{ total_crops }}</div>
+        <small style="color: #A7F3D0;">Recorded Crops</small>
+      </div>
+      <div class="col-4">
+        <div class="fw-bold fs-3 text-warning" data-countup="{{ total_districts }}">{{ total_districts }}</div>
+        <small style="color: #A7F3D0;">Karnataka Districts</small>
+      </div>
+      <div class="col-4">
+        <div class="fw-bold fs-3 text-white" data-countup="{{ total_sources }}">{{ total_sources }}</div>
+        <small style="color: #A7F3D0;">Data References</small>
+      </div>
     </div>
   </div>
+</section>
 
-  <!-- SCENE 4: Final Landing -->
-  <div id="introSceneFinal" class="ag-intro-scene text-center px-3" style="z-index: 3; max-width: 760px; opacity: 0; pointer-events: none;">
-    <h2 class="display-4 fw-bold mb-3" style="color: #FFFFFF; letter-spacing: -0.02em; text-shadow: 0 10px 36px rgba(0,0,0,0.65);">
-      Grow Smarter. Harvest Better.
-    </h2>
-    <p class="lead mb-4" style="color: #D1FAE5; font-weight: 400;">
-      Your intelligent farming companion for better crop decisions.
-    </p>
-    <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min" style="opacity: 1; transform: none; animation: none;">
-      EXPLORE YOUR FARM &rarr;
-    </button>
-  </div>
-</div>
-<script>
-// Synchronously hide intro before paint if already seen in this browser session or reduced-motion
-(function () {
-  try {
-    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('ccp_launch_intro_v8') === '1';
-    if (rm || seen) {
-      document.getElementById('openingIntroOverlay').classList.add('hidden-intro');
-    }
-  } catch (e) {}
-})();
-</script>
-
-<!-- Clean White Hero Section with Curved Organic Green 3D Agricultural Landscape -->
-<section class="ag-hero-white">
+<!-- 6 Cinematic Agricultural Chapters -->
+<section id="cinematic-showcase" class="py-5" style="background: #06140D;">
   <div class="container">
-    <div class="row align-items-center g-4 g-lg-5">
-      <div class="col-lg-6">
-        <div class="d-flex align-items-center gap-2 mb-3 hero-anim-ltr">
-          <span class="badge rounded-pill px-3 py-2" style="background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; font-weight: 700;">
-            <i class="bi bi-geo-alt-fill me-1 text-success"></i>Karnataka Smart Agriculture &bull; {{ total_districts }} Districts
-          </span>
-          <button type="button" id="replayIntroBtn" class="btn btn-sm btn-link text-muted p-0 small" title="Replay Opening Animation">
-            <i class="bi bi-play-circle me-1"></i>Replay Intro
-          </button>
-        </div>
-
-        <h1 class="mb-3 hero-anim-ltr">{{ t('hero_title') }}</h1>
-        <p class="lead text-muted mb-4 hero-anim-ltr">{{ t('hero_subtitle') }}</p>
-
-        <div class="d-flex flex-wrap gap-3 mb-4 hero-anim-ltr">
-          <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-ag-primary btn-lg px-4">
-            <i class="bi bi-magic me-2"></i>{{ t('btn_start_planning') }}
-          </a>
-          <a href="{{ url_for('main.districts_explorer') }}" class="btn btn-ag-secondary btn-lg px-4">
-            <i class="bi bi-geo-alt-fill me-2"></i>{{ t('btn_explore_districts') }}
-          </a>
-          <button type="button" id="heroExplore3dBtn" class="btn btn-ag-accent btn-lg px-3">
-            <i class="bi bi-box me-1"></i>Explore 3D Farm
-          </button>
-        </div>
-
-        <!-- Animated Statistics Counters (explicitly tagged as Reference/Demo counts) -->
-        <div class="row g-3 pt-3 border-top hero-anim-ltr">
-          <div class="col-4">
-            <div class="fw-bold fs-3 text-success" data-countup="{{ total_crops }}">{{ total_crops }}</div>
-            <small class="text-muted d-block">Recorded Crops</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">Demo Dataset</span>
-          </div>
-          <div class="col-4">
-            <div class="fw-bold fs-3 text-success" data-countup="{{ total_districts }}">{{ total_districts }}</div>
-            <small class="text-muted d-block">Karnataka Districts</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">KGIS Mapped</span>
-          </div>
-          <div class="col-4">
-            <div class="fw-bold fs-3 text-success" data-countup="{{ total_sources }}">{{ total_sources }}</div>
-            <small class="text-muted d-block">Data References</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">ICAR/IMD/LRI</span>
-          </div>
-        </div>
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+      <div>
+        <small class="text-uppercase fw-bold" style="color: #34D399; letter-spacing: 0.14em;">Karnataka Agriculture in Motion</small>
+        <h2 class="fw-bold text-white mb-0">From Coastal Plantations to Irrigated Plains</h2>
       </div>
-
-      <div class="col-lg-6">
-        <div class="ag-hero-organic-wrap">
-          <canvas id="hero3dCanvas" class="ag-hero-canvas" aria-label="3D Rice Fields, Coconut Trees, Irrigation Channels, and Farmers Working"></canvas>
-          <img id="heroFallbackImg" src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="Lush Green Agricultural Rice Fields Landscape" class="w-100 h-100 object-fit-cover d-none" loading="lazy">
-          <div class="position-absolute bottom-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="z-index: 2; background: linear-gradient(transparent, rgba(16,37,27,0.72)); color: #FFFFFF;">
-            <small class="fw-semibold"><i class="bi bi-brightness-high-fill text-warning me-1"></i>Live 3D Rice Fields, Coconut Palms &amp; Farmers</small>
-            <a href="#interactive-farm" class="badge bg-warning text-dark text-decoration-none px-2 py-1">Interactive 3D Farm &darr;</a>
+      <a href="{{ url_for('main.districts_explorer') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">Explore 31 Districts &rarr;</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.crops_catalog') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/crops/paddy.jpg') }}" alt="Paddy Farming" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">01 &bull; KHARIF &amp; RABI</small>
+            <h5 class="fw-bold mb-0">Paddy Farming</h5>
           </div>
-        </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.crops_catalog') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/crops/arecanut.jpg') }}" alt="Arecanut Plantations" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">02 &bull; MALNAD &amp; COASTAL</small>
+            <h5 class="fw-bold mb-0">Arecanut Plantations</h5>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.crops_catalog') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/crops/coconut.jpg') }}" alt="Coconut Farms" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">03 &bull; PERENNIAL GROVES</small>
+            <h5 class="fw-bold mb-0">Coconut Farms</h5>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.equipment_rental') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/districts/mandya.jpg') }}" alt="Tractor Working in Farmland" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">04 &bull; CUSTOM HIRING</small>
+            <h5 class="fw-bold mb-0">Tractor &amp; Farm Machinery</h5>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.weather') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/cards/card_weather_photo.jpg') }}" alt="Rain Falling on Agricultural Fields" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">05 &bull; MONSOON TELEMETRY</small>
+            <h5 class="fw-bold mb-0">Rain Falling on Fields</h5>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('main.districts_explorer') }}" class="cin-chapter-card d-block text-decoration-none">
+          <img src="{{ url_for('static', filename='images/cards/card_crop_photo.jpg') }}" alt="Farmers Working in Karnataka" loading="lazy">
+          <div class="cin-chapter-overlay">
+            <small class="text-warning fw-bold">06 &bull; COMMUNITY &amp; ADVISORY</small>
+            <h5 class="fw-bold mb-0">Farmers Working in Karnataka</h5>
+          </div>
+        </a>
       </div>
     </div>
   </div>
-
-  <!-- Curved Organic Bottom Wave -->
-  <svg class="ag-hero-wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,24 C320,68 1080,-12 1440,34 L1440,60 L0,60 Z" fill="#F8FAF2"></path>
-  </svg>
 </section>
 {% endblock %}
 
