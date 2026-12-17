@@ -1,577 +1,257 @@
 {% extends "base.html" %}
-{% block title %}{{ t('app_name') }} — A Smarter Way to Grow.{% endblock %}
+{% block title %}{{ t('app_name') }} — Agriculture Control Center{% endblock %}
 
-{% block full_bleed_hero %}
-<!-- Signature 4-Second Apple-Inspired Opening Experience (once per browser session) -->
-<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Opening Experience">
-  <div class="ag-intro-light-bloom" aria-hidden="true"></div>
-  <div class="ag-intro-visual-frame" aria-hidden="true">
-    <img src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="" class="ag-intro-visual-img">
-    <div class="ag-intro-visual-scrim"></div>
-  </div>
-
-  <button type="button" id="skipIntroBtn" class="ag-intro-skip">
-    Skip Intro <i class="bi bi-skip-forward-fill ms-1"></i>
-  </button>
-
-  <div class="ag-intro-logo-stage text-center position-relative" style="z-index: 2;">
-    <span class="ag-intro-eyebrow mb-3">Intelligent Agritech &bull; Karnataka</span>
-    <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.14em; text-shadow: 0 10px 36px rgba(0,0,0,0.65);">
-      CROP CHOICE PLANNER
-    </h1>
-    <p id="introBrandTagline" class="lead mb-4 ag-intro-tagline" style="color: #D1FAE5; font-weight: 400; letter-spacing: 0.04em; text-shadow: 0 2px 16px rgba(0,0,0,0.5);">
-      A Smarter Way to Grow.
-    </p>
-    <div>
-      <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min">
-        Explore <i class="bi bi-arrow-right ms-1"></i>
-      </button>
-    </div>
-  </div>
-</div>
-<script>
-// Synchronously hide intro before paint if already seen in this browser session or reduced-motion
-(function () {
-  try {
-    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('ccp_signature_intro_v1') === '1';
-    if (rm || seen) {
-      document.getElementById('openingIntroOverlay').classList.add('hidden-intro');
-    }
-  } catch (e) {}
-})();
-</script>
-
-<!-- Signature Editorial Hero Section -->
-<section class="ag-hero-white">
-  <div class="container">
-    <div class="row align-items-center g-4 g-lg-5">
-      <div class="col-lg-6">
-        <div class="d-flex align-items-center gap-3 mb-3 hero-anim-ltr">
-          <span class="badge rounded-pill px-3 py-2" style="background: #E6F4EE; color: #0B241A; border: 1px solid rgba(22, 134, 90, 0.25); font-weight: 700; letter-spacing: 0.1em; font-size: 0.72rem;">
-            SMART AGRICULTURE PLATFORM
-          </span>
-          <button type="button" id="replayIntroBtn" class="btn btn-sm btn-link text-muted p-0 small" title="Replay Opening Animation">
-            <i class="bi bi-play-circle me-1"></i>Replay Intro
-          </button>
-        </div>
-
-        <h1 class="display-3 fw-bold mb-3 hero-anim-ltr ag-editorial-title">
-          A Smarter Way<br><span style="color: #16865A;">to Grow.</span>
-        </h1>
-        <p class="lead mb-4 hero-anim-ltr" style="color: #526259; max-width: 520px; font-size: 1.15rem; line-height: 1.65;">
-          Discover intelligent crop recommendations, real agricultural market insights and data-driven farming decisions.
-        </p>
-
-        <div class="d-flex flex-wrap gap-3 mb-5 hero-anim-ltr">
-          <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-ag-primary btn-lg px-4">
-            <i class="bi bi-magic me-2"></i>Explore Crop Advisor
-          </a>
-          <a href="#section-ai-advisor" class="btn btn-ag-secondary btn-lg px-4">
-            Discover the Platform <i class="bi bi-arrow-down-short ms-1"></i>
-          </a>
-          <button type="button" id="heroExplore3dBtn" class="btn btn-ag-accent btn-lg px-3">
-            <i class="bi bi-box me-1"></i>3D Farm
-          </button>
-        </div>
-
-        <!-- Subtle Animated Statistics -->
-        <div class="row g-3 pt-4 border-top hero-anim-ltr">
-          <div class="col-4">
-            <div class="fw-bold fs-3" style="color: #0B241A;" data-countup="{{ total_crops }}">{{ total_crops }}</div>
-            <small class="text-muted d-block">Recorded Crops</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">Demo Dataset</span>
-          </div>
-          <div class="col-4">
-            <div class="fw-bold fs-3" style="color: #16865A;" data-countup="{{ total_districts }}">{{ total_districts }}</div>
-            <small class="text-muted d-block">Karnataka Districts</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">KGIS Mapped</span>
-          </div>
-          <div class="col-4">
-            <div class="fw-bold fs-3" style="color: #0B241A;" data-countup="{{ total_sources }}">{{ total_sources }}</div>
-            <small class="text-muted d-block">Data References</small>
-            <span class="badge bg-light text-muted border" style="font-size:0.65rem;">ICAR/IMD/LRI</span>
-          </div>
-        </div>
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <!-- Collapsible Left SaaS Sidebar on Homepage -->
+  <div class="col-lg-3 col-xl-2 d-none d-lg-block">
+    <aside class="ag-sidebar w-100 rounded-4 border shadow-sm p-3" id="homeSidebar" style="position: sticky; top: 84px; background: #FFFFFF;">
+      <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+        <span class="fw-bold small text-success">Crop Choice Planner</span>
+        <span class="badge bg-success-subtle text-success" style="font-size: 0.65rem;">SaaS</span>
       </div>
-
-      <div class="col-lg-6">
-        <div class="ag-hero-organic-wrap">
-          <canvas id="hero3dCanvas" class="ag-hero-canvas" aria-label="3D Rice Fields, Coconut Trees, Irrigation Channels, and Farmers Working"></canvas>
-          <img id="heroFallbackImg" src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="Lush Green Agricultural Rice Fields Landscape" class="w-100 h-100 object-fit-cover d-none" loading="lazy">
-          <div class="position-absolute bottom-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="z-index: 2; background: linear-gradient(transparent, rgba(11,36,26,0.78)); color: #FFFFFF;">
-            <small class="fw-semibold"><i class="bi bi-brightness-high-fill text-warning me-1"></i>Live 3D Karnataka Farmland &amp; Irrigation</small>
-            <a href="#interactive-farm" class="badge bg-warning text-dark text-decoration-none px-2 py-1">Interactive 3D Farm &darr;</a>
-          </div>
-        </div>
+      <div class="d-flex flex-column gap-1 small">
+        <a class="side-link active" href="{{ url_for('main.index') }}"><i class="bi bi-speedometer2"></i><span>Overview</span></a>
+        <a class="side-link" href="{{ url_for('main.farms') if current_user else url_for('main.login') }}"><i class="bi bi-geo-alt"></i><span>My Farm</span></a>
+        <a class="side-link" href="{{ url_for('main.crops_catalog') }}"><i class="bi bi-flower1"></i><span>Crop Library</span></a>
+        <a class="side-link" href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}"><i class="bi bi-magic"></i><span>AI Crop Advisor</span></a>
+        <a class="side-link" href="{{ url_for('main.soil_health') }}"><i class="bi bi-layers"></i><span>Soil Health</span></a>
+        <a class="side-link" href="{{ url_for('main.weather') }}"><i class="bi bi-cloud-rain"></i><span>Weather Intelligence</span></a>
+        <a class="side-link" href="{{ url_for('main.market') }}"><i class="bi bi-graph-up-arrow"></i><span>Live Market Prices</span></a>
+        <a class="side-link" href="{{ url_for('main.historical_data') }}"><i class="bi bi-clock-history"></i><span>Historical Analytics</span></a>
+        <a class="side-link" href="{{ url_for('main.districts_explorer') }}"><i class="bi bi-map"></i><span>Karnataka Districts</span></a>
+        <a class="side-link" href="{{ url_for('main.profit_calculator') }}"><i class="bi bi-calculator"></i><span>Profit Calculator</span></a>
+        <a class="side-link" href="{{ url_for('main.crop_calendar') }}"><i class="bi bi-calendar-check"></i><span>Farming Calendar</span></a>
+        <a class="side-link" href="{{ url_for('main.government_schemes') }}"><i class="bi bi-bank"></i><span>Govt Schemes</span></a>
+        <a class="side-link" href="{{ url_for('main.live_location_page') }}"><i class="bi bi-crosshair"></i><span>Live GPS</span></a>
+        <a class="side-link" href="{{ url_for('main.farm_monitoring_page') }}"><i class="bi bi-globe-asia-australia"></i><span>Satellite Monitor</span></a>
+        <a class="side-link" href="#" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open'); return false;"><i class="bi bi-mic"></i><span>AI Voice Assistant</span></a>
+        <a class="side-link" href="{{ url_for('main.reports') if current_user else url_for('main.login') }}"><i class="bi bi-file-earmark-pdf"></i><span>Reports</span></a>
+        <a class="side-link" href="{{ url_for('main.dashboard') if current_user else url_for('main.login') }}"><i class="bi bi-gear"></i><span>Settings</span></a>
       </div>
-    </div>
+    </aside>
   </div>
 
-  <!-- Curved Organic Bottom Wave -->
-  <svg class="ag-hero-wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,24 C320,68 1080,-12 1440,34 L1440,60 L0,60 Z" fill="#F7F8F3"></path>
-  </svg>
-</section>
-{% endblock %}
-
-{% block public_content %}
-<!-- SECTION 1: AI Crop Recommendations -->
-<section id="section-ai-advisor" class="ag-editorial-section reveal-up">
-  <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
-    <div>
-      <span class="ag-editorial-eyebrow">01 &bull; AI Crop Recommendations</span>
-      <h2 class="display-6 ag-editorial-title mb-1">The right crop starts with the right insight.</h2>
-      <p class="text-muted mb-0">Weighted agronomic scoring across soil pH, rainfall, water availability, and seasonal risk.</p>
-    </div>
-    <a href="{{ url_for('main.recommend') }}" class="btn btn-ag-primary">Open Crop Advisor &rarr;</a>
-  </div>
-  <div class="row g-4">
-    {% for c in preview_crops[:4] %}
-    <div class="col-sm-6 col-lg-3">
-      <a href="{{ url_for('main.crop_details', crop_id=c.id) }}" class="text-decoration-none">
-        <div class="ag-editorial-card h-100 overflow-hidden d-flex flex-column">
-          <div class="ag-photo-box" style="height: 180px;">
-            <img src="{{ url_for('static', filename=crop_img_rel(c.crop_name, c.image_filename)) }}" alt="{{ c.crop_name }}" class="w-100 h-100 object-fit-cover" loading="lazy">
-          </div>
-          <div class="p-4 flex-grow-1 d-flex flex-column justify-content-between">
-            <div>
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0" style="color: #0B241A;">{{ c.crop_name }}</h5>
-                <span class="badge rounded-pill" style="background: #E6F4EE; color: #16865A;">{{ c.water_requirement }} Water</span>
-              </div>
-              <small class="text-muted d-block mb-1">{{ c.growing_duration_days }} days &bull; pH {{ c.min_ph }}–{{ c.max_ph }}</small>
-            </div>
-            <div class="pt-2 border-top d-flex justify-content-between align-items-center small">
-              <span class="text-muted">Risk Index</span>
-              <strong style="color: #16865A;">{{ 'Low' if ((c.production_risk + c.market_risk)/2) < 0.30 else ('Moderate' if ((c.production_risk + c.market_risk)/2) < 0.45 else 'High') }}</strong>
-            </div>
-          </div>
+  <!-- Main SaaS Dashboard Content -->
+  <div class="col-lg-9 col-xl-10">
+    <!-- Dashboard Top Header + Global Search + District Selector -->
+    <div class="ag-card mb-4 p-4" style="border: 1px solid rgba(22, 134, 90, 0.16); background: #FFFFFF;">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-6">
+          <h1 class="h3 fw-bold mb-1" style="color: #0B241A; letter-spacing: -0.02em;">
+            Good morning, {{ current_user.full_name if current_user else 'Farmer' }}.
+          </h1>
+          <p class="small text-muted mb-0">Your intelligent farming control center.</p>
         </div>
-      </a>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- SECTION 2: Live Mandi Market Prices -->
-<section id="section-live-market" class="ag-editorial-section reveal-up">
-  <div class="ag-editorial-card p-4 p-lg-5">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-5">
-        <span class="ag-editorial-eyebrow">02 &bull; Live Mandi Market Prices</span>
-        <h2 class="display-6 ag-editorial-title mb-3">Understand the market before you harvest.</h2>
-        <p class="text-muted mb-4">
-          Verified Karnataka APMC mandi prices in &#8377;/quintal with minimum, maximum, and modal rates. Records are never fabricated and always display their true source and arrival date.
-        </p>
-        <div class="d-flex flex-wrap align-items-center gap-3">
-          <a href="{{ url_for('main.market') }}" class="btn btn-ag-primary">Open Live Market &rarr;</a>
-          <span class="badge badge-demo">{{ 'LIVE DATA' if market_preview and market_preview[0].is_live else 'SAMPLE DATA' }}</span>
-        </div>
-      </div>
-      <div class="col-lg-7">
-        {% if market_preview %}
-        <div class="table-responsive rounded-4 border">
-          <table class="table table-hover table-ag align-middle mb-0 small">
-            <thead style="background: #F7F8F3;">
-              <tr>
-                <th class="py-3 ps-3">Commodity</th>
-                <th class="py-3">APMC Market</th>
-                <th class="py-3">Min–Max (&#8377;/Qtl)</th>
-                <th class="py-3">Modal Price</th>
-                <th class="py-3 pe-3">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for m in market_preview %}
-              <tr>
-                <td class="ps-3 fw-bold" style="color: #0B241A;">{{ m.crop_name }}</td>
-                <td>{{ m.market_name }}</td>
-                <td class="text-muted">&#8377;{{ m.min_price_inr_qtl|int if m.min_price_inr_qtl else '-' }} – &#8377;{{ m.max_price_inr_qtl|int if m.max_price_inr_qtl else '-' }}</td>
-                <td class="fw-bold" style="color: #16865A;">&#8377;{{ m.modal_price_inr_qtl|int if m.modal_price_inr_qtl else '-' }}</td>
-                <td class="pe-3 text-muted">{{ m.recorded_date }}</td>
-              </tr>
+        <div class="col-lg-6">
+          <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+            <form action="{{ url_for('main.crops_catalog') }}" method="GET" class="input-group input-group-sm" style="max-width: 230px;">
+              <input type="text" name="q" class="form-control" placeholder="Search crops, tools...">
+              <button class="btn btn-outline-success" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+            </form>
+            <select id="homeDistrictSelect" class="form-select form-select-sm" style="max-width: 190px;" aria-label="Select Karnataka District">
+              {% for d in districts_list %}
+              <option value="{{ d.name }}" {% if selected_district_info and d.name == selected_district_info.name %}selected{% endif %}>{{ d.name }}</option>
               {% endfor %}
-            </tbody>
-          </table>
+            </select>
+            <a href="{{ url_for('main.live_location_page') }}" class="btn btn-sm btn-ag-secondary" title="Detect GPS Location">
+              <i class="bi bi-crosshair me-1"></i>GPS
+            </a>
+          </div>
         </div>
-        {% else %}
-        <div class="p-4 rounded-4 bg-light text-center text-muted">
-          Market price records unavailable. Open Live Market to query AGMARKNET / data.gov.in directly.
-        </div>
-        {% endif %}
       </div>
     </div>
-  </div>
-</section>
 
-<!-- SECTION 3: Karnataka District Explorer -->
-<section id="karnataka-districts" class="ag-editorial-section reveal-up">
-  <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
-    <div>
-      <span class="ag-editorial-eyebrow">03 &bull; Karnataka District Explorer</span>
-      <h2 class="display-6 ag-editorial-title mb-1">All 31 Karnataka districts, mapped in detail.</h2>
-      <p class="text-muted mb-0">Inspect regional soils, seasonal rainfall, irrigation coverage, and major crops across every district.</p>
+    <!-- 6 Professional Summary Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="ag-card h-100 p-3">
+          <small class="text-muted d-block">Districts Mapped</small>
+          <div class="fs-4 fw-bold" style="color: #0B241A;" data-countup="{{ total_districts }}">{{ total_districts }}</div>
+          <small class="text-success">Karnataka KGIS</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="ag-card h-100 p-3">
+          <small class="text-muted d-block">Selected Crops</small>
+          <div class="fs-4 fw-bold" style="color: #16865A;" data-countup="{{ total_crops }}">{{ total_crops }}</div>
+          <small class="text-muted">Agronomic Library</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="ag-card h-100 p-3">
+          <small class="text-muted d-block">Latest Market</small>
+          <div class="fs-5 fw-bold" style="color: #0B241A;">
+            {% if market_preview %}&#8377;{{ market_preview[0].modal_price_inr_qtl|int }}{% else %}N/A{% endif %}
+          </div>
+          <small class="text-muted">{{ market_preview[0].crop_name if market_preview else 'Unavailable' }}</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="ag-card h-100 p-3">
+          <small class="text-muted d-block">Current Weather</small>
+          <div class="fs-5 fw-bold" id="kpiLiveTemp" style="color: #16865A;">{{ weather_stats.temp_display }}</div>
+          <small class="text-muted" id="kpiLiveCond">{{ weather_stats.district }}</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="ag-card h-100 p-3">
+          <small class="text-muted d-block">Soil Health</small>
+          <div class="fs-4 fw-bold" style="color: #0B241A;">{{ soil_stats.tests_completed }}</div>
+          <small class="text-muted">{{ soil_stats.total_samples }} Samples</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <a href="{{ url_for('main.crop_calendar') }}" class="ag-card h-100 p-3 d-block text-decoration-none">
+          <small class="text-muted d-block">Farming Calendar</small>
+          <div class="fs-6 fw-bold text-success mt-1"><i class="bi bi-calendar-check me-1"></i>7-Stage Plan</div>
+          <small class="text-muted">View Schedule &rarr;</small>
+        </a>
+      </div>
     </div>
-    <a href="{{ url_for('main.districts_explorer') }}" class="btn btn-ag-secondary">Full-Page Map Explorer &rarr;</a>
-  </div>
-  {% include "_karnataka_explorer.html" %}
-</section>
 
-<!-- SECTION 4: Soil Intelligence -->
-<section id="section-soil-intelligence" class="ag-editorial-section reveal-up">
-  <div class="row align-items-center g-4 g-lg-5">
-    <div class="col-lg-6">
-      <div class="ag-editorial-img-frame position-relative" style="height: 390px;">
-        <img src="{{ url_for('static', filename='images/cards/card_soil_photo.jpg') }}" alt="Fertile Karnataka Soil Testing" class="w-100 h-100 object-fit-cover" loading="lazy">
-        <div class="position-absolute bottom-0 start-0 end-0 p-4 text-white" style="background: linear-gradient(transparent, rgba(11,36,26,0.86));">
-          <div class="row g-2 text-center">
-            <div class="col-4">
-              <div class="fw-bold fs-4">{{ soil_stats.total_samples }}</div>
-              <small class="opacity-75">Soil Samples</small>
+    <!-- Live Weather Widget + Live Market Widget -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="ag-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0" style="color: #0B241A;"><i class="bi bi-cloud-sun text-success me-2"></i>Live Weather</h5>
+              <span id="homeWeatherBadge" class="badge bg-light text-muted border">Syncing...</span>
             </div>
-            <div class="col-4">
-              <div class="fw-bold fs-4">{{ soil_stats.tests_completed }}</div>
-              <small class="opacity-75">Tests Completed</small>
-            </div>
-            <div class="col-4">
-              <div class="fw-bold fs-4">{{ soil_stats.cards_generated }}</div>
-              <small class="opacity-75">Health Reports</small>
+            <div id="homeWeatherWidget" class="small text-muted">
+              Loading live Open-Meteo conditions for selected Karnataka district...
             </div>
           </div>
+          <div class="pt-3 border-top d-flex justify-content-between align-items-center small mt-3">
+            <span class="text-muted" id="homeWeatherUpdated">Awaiting sync</span>
+            <a href="{{ url_for('main.weather') }}" class="text-success fw-semibold">7-Day Forecast &rarr;</a>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="col-lg-6">
-      <span class="ag-editorial-eyebrow">04 &bull; Soil Intelligence</span>
-      <h2 class="display-6 ag-editorial-title mb-3">Precision NPK &amp; pH diagnostics.</h2>
-      <p class="text-muted mb-4">
-        Baseline nutrient profile for <strong>{{ nutrient_summary.district }}</strong> (kg/ha) compiled from Land Resource Inventory references, paired with custom fertilizer guidance.
-      </p>
-      <div class="ag-editorial-card p-3 mb-4">
-        <canvas id="homeNpkChart" height="140"></canvas>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{{ url_for('main.soil_health') }}" class="btn btn-ag-primary">{{ t('btn_check_soil') }}</a>
-        <a href="{{ url_for('main.fertilizer_advisor') }}" class="btn btn-ag-secondary">Fertilizer &amp; Nutrient Advisor</a>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- SECTION 5: Weather Intelligence -->
-<section id="section-weather-intelligence" class="ag-editorial-section reveal-up">
-  <div class="row align-items-center g-4 g-lg-5 flex-lg-row-reverse">
-    <div class="col-lg-6">
-      <div class="ag-editorial-img-frame position-relative" style="height: 360px;">
-        <img src="{{ url_for('static', filename='images/cards/card_weather_photo.jpg') }}" alt="Karnataka Monsoon Clouds over Green Fields" class="w-100 h-100 object-fit-cover" loading="lazy">
-        <div class="position-absolute top-0 end-0 m-3">
-          <span class="badge rounded-pill px-3 py-2" style="background: rgba(11,36,26,0.82); color: #F7F8F3;">{{ weather_stats.district }}</span>
-        </div>
-      </div>
-    </div>
-    <div class="col-lg-6">
-      <span class="ag-editorial-eyebrow">05 &bull; Weather Intelligence</span>
-      <h2 class="display-6 ag-editorial-title mb-3">Live forecasts &amp; monsoon tracking.</h2>
-      <p class="text-muted mb-4">
-        Real-time Open-Meteo conditions, 7-day precipitation outlooks, and district-level agro-alerts designed for irrigation and sowing decisions.
-      </p>
-      <div class="row g-3 mb-4">
-        <div class="col-6">
-          <div class="ag-editorial-card p-3">
-            <small class="text-muted d-block">Recorded Temperature</small>
-            <strong class="fs-5" style="color: #0B241A;">{{ weather_stats.temp_display }}</strong>
-          </div>
-        </div>
-        <div class="col-6">
-          <div class="ag-editorial-card p-3">
-            <small class="text-muted d-block">Annual Rainfall</small>
-            <strong class="fs-5" style="color: #16865A;">{{ weather_stats.rainfall_display }}</strong>
-          </div>
-        </div>
-        <div class="col-6">
-          <div class="ag-editorial-card p-3">
-            <small class="text-muted d-block">Climate Region</small>
-            <strong class="small" style="color: #202A24;">{{ weather_stats.humidity_profile }}</strong>
-          </div>
-        </div>
-        <div class="col-6">
-          <div class="ag-editorial-card p-3">
-            <small class="text-muted d-block">Forecast Status</small>
-            <strong class="small" style="color: #16865A;">{{ weather_stats.forecast_status }}</strong>
-          </div>
-        </div>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{{ url_for('main.weather') }}" class="btn btn-ag-primary">Explore Weather &amp; Rainfall</a>
-        <a href="{{ url_for('main.smart_irrigation') }}" class="btn btn-ag-secondary">Smart Irrigation Planner</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SECTION 6: Five-Year Agricultural History -->
-<section id="section-historical-insights" class="ag-editorial-section reveal-up">
-  <div class="ag-dark-band">
-    <div class="row align-items-center g-4">
       <div class="col-lg-7">
-        <span class="ag-editorial-eyebrow" style="color: #A7F3D0;">06 &bull; Five-Year Agricultural History</span>
-        <h2 class="display-6 fw-bold text-white mb-3">2022–2026 &amp; Live Year Intelligence</h2>
-        <p class="mb-4" style="color: rgba(247, 248, 243, 0.8); max-width: 560px;">
-          Compare verified five-year rainfall observations, district crop production baselines, and APMC mandi price trajectories alongside live current-year observations.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="{{ url_for('main.historical_data', year='live') }}" class="btn btn-light fw-bold px-3" style="color: #0B241A;">LIVE YEAR</a>
+        <div class="ag-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0" style="color: #0B241A;"><i class="bi bi-graph-up-arrow text-success me-2"></i>Live Market Prices</h5>
+              <div class="d-flex align-items-center gap-2">
+                <span id="homeMarketBadge" class="badge badge-demo">{{ 'LIVE' if market_preview and market_preview[0].is_live else 'DEMO' }}</span>
+                <a href="{{ url_for('main.market') }}" class="btn btn-sm btn-ag-secondary">View All Markets</a>
+              </div>
+            </div>
+            {% if market_preview %}
+            <div class="table-responsive">
+              <table class="table table-sm table-ag align-middle small mb-0">
+                <thead>
+                  <tr><th>Crop</th><th>APMC Market</th><th>Min–Max</th><th>Modal</th><th>Date</th></tr>
+                </thead>
+                <tbody id="homeMarketTbody">
+                  {% for m in market_preview[:5] %}
+                  <tr>
+                    <td class="fw-semibold">{{ m.crop_name }}</td>
+                    <td>{{ m.market_name }}</td>
+                    <td>&#8377;{{ m.min_price_inr_qtl|int if m.min_price_inr_qtl else '-' }}–&#8377;{{ m.max_price_inr_qtl|int if m.max_price_inr_qtl else '-' }}</td>
+                    <td class="fw-bold text-success">&#8377;{{ m.modal_price_inr_qtl|int if m.modal_price_inr_qtl else '-' }}</td>
+                    <td class="text-muted">{{ m.recorded_date }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <p class="small text-muted">No verified market records available.</p>
+            {% endif %}
+          </div>
+          <small class="text-muted mt-2 d-block">Source: AGMARKNET / Reference Dataset &bull; Never fabricated</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Crop Recommendations Grid -->
+    <div class="ag-card mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0" style="color: #0B241A;">AI Crop Recommendations</h5>
+          <small class="text-muted">Connected to weighted soil, water, season &amp; risk scoring engine</small>
+        </div>
+        <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-sm btn-ag-primary">
+          <i class="bi bi-magic me-1"></i>Run Farm Advisor
+        </a>
+      </div>
+      <div class="row g-3">
+        {% for c in preview_crops[:4] %}
+        <div class="col-sm-6 col-xl-3">
+          <div class="border rounded-4 overflow-hidden h-100 d-flex flex-column bg-white">
+            <img src="{{ url_for('static', filename=crop_img_rel(c.crop_name, c.image_filename)) }}" alt="{{ c.crop_name }}" style="height: 135px; width: 100%; object-fit: cover;" loading="lazy">
+            <div class="p-3 flex-grow-1 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <strong style="color: #0B241A;">{{ c.crop_name }}</strong>
+                  <span class="badge bg-success-subtle text-success">{{ c.water_requirement }}</span>
+                </div>
+                <small class="text-muted d-block">pH {{ c.min_ph }}–{{ c.max_ph }} &bull; {{ c.growing_duration_days }}d</small>
+                <small class="text-muted d-block mb-2">Seasons: {{ c.suitable_seasons.replace('|', ', ') }}</small>
+              </div>
+              <a href="{{ url_for('main.crop_details', crop_id=c.id) }}" class="btn btn-sm btn-ag-secondary w-100">View Details</a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Farm Location & Karnataka District Map Widget -->
+    <div class="ag-card mb-4" id="karnataka-districts">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0" style="color: #0B241A;">Farm Location &amp; Karnataka District Explorer</h5>
+          <small class="text-muted">All 31 Karnataka districts with soils, rainfall, and nearby APMC access</small>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('main.live_location_page') }}" class="btn btn-sm btn-ag-primary"><i class="bi bi-crosshair me-1"></i>Detect GPS</a>
+          <a href="{{ url_for('main.districts_explorer') }}" class="btn btn-sm btn-ag-secondary">Full Map</a>
+        </div>
+      </div>
+      {% include "_karnataka_explorer.html" %}
+    </div>
+
+    <!-- Analytics Section with Year Filters -->
+    <div class="ag-card mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0" style="color: #0B241A;">Agricultural Analytics</h5>
+          <small class="text-muted">Soil NPK baseline for {{ nutrient_summary.district }} &amp; 2022–2026 historical comparison</small>
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+          <a href="{{ url_for('main.historical_data', year='live') }}" class="btn btn-sm btn-ag-primary">LIVE YEAR</a>
           {% for yr in [2026, 2025, 2024, 2023, 2022] %}
-          <a href="{{ url_for('main.historical_data', year=yr) }}" class="btn btn-outline-light px-3">{{ yr }}</a>
+          <a href="{{ url_for('main.historical_data', year=yr) }}" class="btn btn-sm btn-outline-success">{{ yr }}</a>
           {% endfor %}
         </div>
       </div>
-      <div class="col-lg-5 text-lg-end">
-        <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);">
-          <div class="small text-uppercase fw-bold mb-2" style="color: #A7F3D0; letter-spacing: 0.1em;">Multi-Crop Comparison</div>
-          <p class="small mb-3" style="color: rgba(247, 248, 243, 0.82);">Evaluate up to three crops side-by-side on water demand, yield stability, and risk.</p>
-          <a href="{{ url_for('main.compare') }}" class="btn btn-sm btn-outline-light w-100">Compare Crops Side-by-Side &rarr;</a>
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+          <canvas id="homeNpkChart" height="130"></canvas>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SECTION 7: Crop Profit Calculator -->
-<section id="section-profit-calculator" class="ag-editorial-section reveal-up">
-  <div class="ag-editorial-card p-4 p-lg-5">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-5">
-        <span class="ag-editorial-eyebrow">07 &bull; Crop Profit Calculator</span>
-        <h2 class="display-6 ag-editorial-title mb-3">Estimate ROI before you sow.</h2>
-        <p class="text-muted mb-4">
-          Run an instant acreage-based revenue and margin check, or open the full calculator for itemized seed, fertilizer, labor, and irrigation costing.
-        </p>
-        <a href="{{ url_for('main.profit_calculator') }}" class="btn btn-ag-primary">Open Full Profit Calculator &rarr;</a>
-      </div>
-      <div class="col-lg-7">
-        <div class="p-4 rounded-4" style="background: #F7F8F3; border: 1px solid rgba(11,36,26,0.08);">
-          <div class="row g-3 mb-3">
-            <div class="col-sm-4">
-              <label class="form-label small fw-semibold" for="quickProfitCrop">Crop</label>
-              <select id="quickProfitCrop" class="form-select form-select-sm">
-                <option value="24|2450|22000">Paddy (24 qtl/ac @ &#8377;2,450)</option>
-                <option value="12|4200|14000">Ragi (12 qtl/ac @ &#8377;4,200)</option>
-                <option value="28|2250|19500">Maize (28 qtl/ac @ &#8377;2,250)</option>
-                <option value="10|7100|24000">Cotton (10 qtl/ac @ &#8377;7,100)</option>
-                <option value="420|320|52000">Sugarcane (420 qtl/ac @ &#8377;320)</option>
-              </select>
-            </div>
-            <div class="col-sm-4">
-              <label class="form-label small fw-semibold" for="quickProfitAcres">Land Area (Acres)</label>
-              <input id="quickProfitAcres" type="number" class="form-control form-control-sm" value="2" min="0.5" max="100" step="0.5">
-            </div>
-            <div class="col-sm-4 d-flex align-items-end">
-              <button type="button" id="quickProfitBtn" class="btn btn-sm btn-ag-secondary w-100">Calculate Estimate</button>
-            </div>
-          </div>
-          <div class="row g-2 text-center">
-            <div class="col-4">
-              <div class="p-2 rounded-3 bg-white border">
-                <small class="text-muted d-block">Est. Revenue</small>
-                <strong id="qpRevenue" style="color: #0B241A;">&#8377;1,17,600</strong>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="p-2 rounded-3 bg-white border">
-                <small class="text-muted d-block">Est. Input Cost</small>
-                <strong id="qpCost" class="text-muted">&#8377;44,000</strong>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="p-2 rounded-3 bg-white border">
-                <small class="text-muted d-block">Est. Net Profit</small>
-                <strong id="qpNet" style="color: #16865A;">&#8377;73,600</strong>
-              </div>
-            </div>
-          </div>
-          <small class="text-muted d-block mt-2" style="font-size: 0.72rem;">Illustrative reference estimate only; actual returns depend on mandi grade and seasonal yield.</small>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SECTION 8: AI Farmer Assistant & Smart Tools -->
-<section id="section-ai-assistant" class="ag-editorial-section reveal-up">
-  <div class="row g-4 align-items-stretch">
-    <div class="col-lg-6">
-      <div class="ag-dark-band h-100 d-flex flex-column justify-content-between">
-        <div>
-          <span class="ag-editorial-eyebrow" style="color: #A7F3D0;">08 &bull; AI Farmer Assistant</span>
-          <h2 class="h2 fw-bold text-white mb-2">Voice &amp; Text Guidance in English &amp; ಕನ್ನಡ</h2>
-          <p class="small mb-4" style="color: rgba(247,248,243,0.82);">
-            Ask about suitable Kharif/Rabi crops, APMC prices, rainfall alerts, or soil correction anytime.
-          </p>
-          <div class="d-flex flex-wrap gap-2 mb-4">
-            <button type="button" class="btn btn-sm btn-outline-light rounded-pill" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open')">
-              "Best crop for Red Soil in Mysuru?"
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-light rounded-pill" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open')">
-              "ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಹೇಗಿದೆ?"
-            </button>
-          </div>
-        </div>
-        <button type="button" class="btn btn-light fw-bold" style="color: #0B241A;" onclick="document.getElementById('voiceAssistantPanel')?.classList.add('open')">
-          <i class="bi bi-mic-fill me-2 text-success"></i>Launch AI Farmer Assistant
-        </button>
-      </div>
-    </div>
-
-    <div class="col-lg-6">
-      <div class="ag-editorial-card p-4 h-100 d-flex flex-column justify-content-between">
-        <div>
-          <span class="ag-editorial-eyebrow">Featured Farming Tools</span>
-          <h4 class="ag-editorial-title mb-3">Everything else for the season.</h4>
-          <div class="row g-3">
-            <div class="col-6">
-              <a href="{{ url_for('main.disease_detection') }}" class="d-block p-3 rounded-4 border text-decoration-none h-100" style="background: #F7F8F3;">
-                <i class="bi bi-camera fs-4 text-success d-block mb-1"></i>
-                <strong class="small d-block" style="color: #0B241A;">Disease Screen</strong>
-                <small class="text-muted">Leaf photo check</small>
-              </a>
-            </div>
-            <div class="col-6">
-              <a href="{{ url_for('main.crop_calendar') }}" class="d-block p-3 rounded-4 border text-decoration-none h-100" style="background: #F7F8F3;">
-                <i class="bi bi-calendar-check fs-4 text-success d-block mb-1"></i>
-                <strong class="small d-block" style="color: #0B241A;">Crop Calendar</strong>
-                <small class="text-muted">7-stage planner</small>
-              </a>
-            </div>
-            <div class="col-6">
-              <a href="{{ url_for('main.government_schemes') }}" class="d-block p-3 rounded-4 border text-decoration-none h-100" style="background: #F7F8F3;">
-                <i class="bi bi-bank fs-4 text-success d-block mb-1"></i>
-                <strong class="small d-block" style="color: #0B241A;">Govt Schemes</strong>
-                <small class="text-muted">PM-KISAN &amp; PMFBY</small>
-              </a>
-            </div>
-            <div class="col-6">
-              <a href="{{ url_for('main.crops_catalog') }}" class="d-block p-3 rounded-4 border text-decoration-none h-100" style="background: #F7F8F3;">
-                <i class="bi bi-flower1 fs-4 text-success d-block mb-1"></i>
-                <strong class="small d-block" style="color: #0B241A;">Crop Explorer</strong>
-                <small class="text-muted">All {{ total_crops }} crops</small>
-              </a>
+        <div class="col-lg-5">
+          <div class="p-3 rounded-4 bg-light border small">
+            <h6 class="fw-bold text-success mb-2">Quick Actions</h6>
+            <div class="d-grid gap-2">
+              <a href="{{ url_for('main.soil_health') }}" class="btn btn-sm btn-outline-success text-start"><i class="bi bi-layers me-2"></i>Upload Soil Report &amp; Analyze NPK</a>
+              <a href="{{ url_for('main.profit_calculator') }}" class="btn btn-sm btn-outline-success text-start"><i class="bi bi-calculator me-2"></i>Estimate Farm Profit &amp; Expenses</a>
+              <a href="{{ url_for('main.compare') }}" class="btn btn-sm btn-outline-success text-start"><i class="bi bi-columns-gap me-2"></i>Compare Crop Suitability</a>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-</section>
-
-<!-- Interactive 3D Farm Visualization (Inline + Full-Screen Mode) -->
-<section id="interactive-farm" class="my-5 reveal-up">
-  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
-    <div>
-      <span class="ag-editorial-eyebrow">Interactive Three.js Field Explorer</span>
-      <h2 class="fw-bold mb-0 ag-editorial-title">Explore the 3D Multi-Crop Farm</h2>
-      <small class="text-muted">Drag to orbit, scroll to zoom, and click any 3D crop field or marker (Paddy, Ragi, Maize, Groundnut).</small>
-    </div>
-    <button type="button" id="enterFullscreenFarmBtn" class="btn btn-ag-primary">
-      <i class="bi bi-arrows-fullscreen me-1"></i>Explore 3D Farm
-    </button>
-  </div>
-
-  <div class="row g-4 align-items-stretch">
-    <div class="col-lg-8">
-      <div class="ag-farm-3d-shell" id="farm3dShell">
-        <div class="ag-farm-hud-top">
-          <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="ag-plot-pill active" data-plot="Overview">Overview</button>
-            <button type="button" class="ag-plot-pill" data-plot="Paddy">Paddy Field</button>
-            <button type="button" class="ag-plot-pill" data-plot="Ragi">Ragi Field</button>
-            <button type="button" class="ag-plot-pill" data-plot="Maize">Maize Field</button>
-            <button type="button" class="ag-plot-pill" data-plot="Groundnut">Groundnut Field</button>
-          </div>
-          <div class="d-flex align-items-center gap-2">
-            <span class="badge rounded-pill px-3 py-2" style="background: rgba(11, 36, 26, 0.78); color: #DCFCE7; border: 1px solid rgba(220, 252, 231, 0.25);">
-              <i class="bi bi-arrows-move me-1"></i>Drag to Rotate &bull; Scroll to Zoom
-            </span>
-            <button type="button" id="exitFullscreenFarmBtn" class="btn btn-sm btn-ag-accent d-none">
-              <i class="bi bi-arrow-left me-1"></i>Return to Homepage
-            </button>
-          </div>
-        </div>
-
-        <canvas id="farm3dCanvas" class="ag-farm-canvas" aria-label="Interactive 3D Farm Diorama"></canvas>
-
-        <div class="ag-card ag-farm-fullscreen-card shadow-lg">
-          <h6 class="fw-bold text-success mb-2" id="farmFullscreenTitle">Interactive 3D Multi-Crop Farm</h6>
-          <div id="farmFullscreenMeta" class="small">
-            Click any 3D marker or crop plot to inspect soil, water, and seasonal requirements.
-          </div>
-          <a href="#" id="farmFullscreenLink" class="btn btn-sm btn-ag-primary w-100 mt-2 d-none">{{ t('btn_view_details') }}</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-4">
-      <div class="ag-editorial-card p-4 h-100 d-flex flex-column justify-content-between">
-        <div>
-          <span class="badge badge-demo mb-2" id="farm3dBadge">4 Field Sections &bull; Farmers &amp; Irrigation</span>
-          <h4 class="fw-bold mb-3" id="farm3dTitle" style="color: #0B241A;">Interactive 3D Multi-Crop Farm</h4>
-          <div id="farm3dMeta">
-            <p class="small mb-2 text-muted">
-              Click any 3D crop plot or golden marker (<strong>Paddy</strong>, <strong>Ragi</strong>, <strong>Maize</strong>, or <strong>Groundnut</strong>) to inspect live agronomic requirements from our database.
-            </p>
-          </div>
-        </div>
-        <div class="d-flex flex-column gap-2 mt-3">
-          <a href="#" id="farm3dDetailLink" class="btn btn-ag-secondary d-none">{{ t('btn_view_details') }}</a>
-          <a href="{{ url_for('main.recommend') if current_user else url_for('main.register') }}" class="btn btn-ag-primary">
-            <i class="bi bi-magic me-1"></i>Evaluate My Own Farm
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Data Sources -->
-<section class="ag-editorial-card p-4 reveal-up mb-4">
-  <h4 class="fw-bold mb-2" style="color: #0B241A;">Agricultural Data References &amp; Transparency</h4>
-  <p class="small text-muted mb-3">
-    Demonstration datasets are compiled from published reference ranges of ICAR, Karnataka Agriculture Department, Karnataka Land Resource Inventory (LRI), IMD, and AGMARKNET. Live external feeds require API configuration.
-  </p>
-  <div class="table-responsive">
-    <table class="table table-sm table-ag mb-0">
-      <thead>
-        <tr>
-          <th>Dataset</th>
-          <th>Reference Organization</th>
-          <th>Coverage</th>
-          <th>Last Updated</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in sources %}
-        <tr>
-          <td class="fw-semibold">{{ s.dataset_name }}</td>
-          <td>{{ s.source_organization }}</td>
-          <td>{{ s.geographic_coverage }}</td>
-          <td>{{ s.last_updated }}</td>
-          <td><span class="badge badge-demo">{{ s.quality_status }}</span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/build/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="{{ url_for('static', filename='js/opening_intro.js') }}"></script>
-<script src="{{ url_for('static', filename='js/three_hero.js') }}"></script>
-<script src="{{ url_for('static', filename='js/three_farm.js') }}"></script>
 <script src="{{ url_for('static', filename='js/karnataka_map.js') }}"></script>
 <script>
 const npkData = {{ nutrient_summary | tojson }};
@@ -587,32 +267,45 @@ if (document.getElementById('homeNpkChart') && typeof Chart !== 'undefined') {
         borderRadius: 8
       }]
     },
-    options: {
-      scales: { y: { beginAtZero: true } },
-      plugins: { legend: { display: false } }
-    }
+    options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
   });
 }
 
 (function () {
-  const cropSel = document.getElementById('quickProfitCrop');
-  const acresIn = document.getElementById('quickProfitAcres');
-  const btn = document.getElementById('quickProfitBtn');
-  function updateQuickProfit() {
-    if (!cropSel || !acresIn) return;
-    const parts = cropSel.value.split('|').map(Number);
-    const acres = Math.max(0.5, parseFloat(acresIn.value) || 1);
-    const rev = Math.round(parts[0] * parts[1] * acres);
-    const cost = Math.round(parts[2] * acres);
-    const net = rev - cost;
-    const fmt = (n) => '₹' + n.toLocaleString('en-IN');
-    document.getElementById('qpRevenue').textContent = fmt(rev);
-    document.getElementById('qpCost').textContent = fmt(cost);
-    document.getElementById('qpNet').textContent = fmt(net);
+  const distSel = document.getElementById('homeDistrictSelect');
+  async function loadHomeLive(dist) {
+    try {
+      const resp = await fetch(`/api/live/snapshot?district=${encodeURIComponent(dist)}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const lw = data.live_weather || {};
+      const st = data.status_labels || {};
+      const badge = document.getElementById('homeWeatherBadge');
+      if (badge) {
+        badge.textContent = st.weather || 'OFFLINE';
+        badge.className = `badge ${st.weather === 'LIVE' ? 'bg-success text-white' : 'bg-secondary text-white'}`;
+      }
+      if (lw.available) {
+        document.getElementById('kpiLiveTemp').textContent = `${lw.temperature_c} °C`;
+        document.getElementById('kpiLiveCond').textContent = lw.condition || dist;
+        document.getElementById('homeWeatherUpdated').textContent = `Updated: ${lw.last_sync_at || lw.observation_time || ''}`;
+        document.getElementById('homeWeatherWidget').innerHTML = `
+          <div class="row g-2 text-center">
+            <div class="col-4"><div class="p-2 rounded bg-light"><small class="d-block text-muted">Temp</small><strong class="fs-5 text-dark">${lw.temperature_c}&deg;C</strong></div></div>
+            <div class="col-4"><div class="p-2 rounded bg-light"><small class="d-block text-muted">Humidity</small><strong class="fs-5 text-dark">${lw.humidity_pct}%</strong></div></div>
+            <div class="col-4"><div class="p-2 rounded bg-light"><small class="d-block text-muted">Wind</small><strong class="fs-5 text-dark">${lw.wind_speed_kmh} km/h</strong></div></div>
+          </div>
+          <div class="mt-2">Condition: <strong>${lw.condition}</strong> &bull; Precip: <strong>${lw.precipitation_mm} mm</strong></div>
+        `;
+      } else {
+        document.getElementById('homeWeatherWidget').textContent = lw.error || 'Live weather unavailable.';
+      }
+    } catch (e) {}
   }
-  if (btn) btn.addEventListener('click', updateQuickProfit);
-  if (cropSel) cropSel.addEventListener('change', updateQuickProfit);
-  if (acresIn) acresIn.addEventListener('input', updateQuickProfit);
+  if (distSel) {
+    loadHomeLive(distSel.value);
+    distSel.addEventListener('change', () => loadHomeLive(distSel.value));
+  }
 })();
 </script>
 {% endblock %}
