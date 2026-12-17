@@ -2,33 +2,39 @@
 {% block title %}{{ t('app_name') }} — {{ t('app_tagline') }}{% endblock %}
 
 {% block full_bleed_hero %}
-<!-- 4.5-Second Cinematic 3D Leaf Logo Intro Overlay (once per browser session) -->
-<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Logo Intro">
-  <div id="intro3dCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></div>
-  <div class="ag-intro-glow" aria-hidden="true"></div>
+<!-- Apple-Inspired Cinematic Opening Experience (once per browser session) -->
+<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Opening Experience">
+  <div id="introBgVisual" class="ag-intro-bg-wrap" aria-hidden="true">
+    <img src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="" class="ag-intro-bg-img">
+    <div class="ag-intro-bg-scrim"></div>
+  </div>
+  <div class="ag-intro-sunlight" aria-hidden="true"></div>
+  <canvas id="introParticlesCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></canvas>
 
   <button type="button" id="skipIntroBtn" class="ag-intro-skip">
     Skip Intro <i class="bi bi-skip-forward-fill ms-1"></i>
   </button>
 
-  <div class="ag-intro-logo-stage text-center position-relative" style="z-index: 2;">
-    <!-- Fallback 2D Leaf Emblem (hidden when 3D WebGL succeeds) -->
-    <svg id="introFallbackSvg" width="120" height="120" viewBox="0 0 120 120" class="mb-3 d-none" aria-hidden="true">
-      <ellipse cx="60" cy="105" rx="34" ry="6.5" fill="#052e16" opacity="0.85"/>
-      <path id="introLeafStem" class="ag-intro-stem" d="M60 103 L60 42" stroke="#86EFAC" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path id="introLeafLeft" class="ag-intro-leaf-l" d="M60 72 C34 72 22 54 24 36 C42 36 56 48 60 72 Z" fill="#16A34A" stroke="#DCFCE7" stroke-width="2"/>
-      <path id="introLeafRight" class="ag-intro-leaf-r" d="M60 56 C86 56 98 38 96 20 C78 20 64 32 60 56 Z" fill="#22C55E" stroke="#DCFCE7" stroke-width="2"/>
-      <circle cx="60" cy="36" r="4.5" fill="#FACC15"/>
-    </svg>
+  <div class="ag-intro-logo-stage text-center position-relative" style="z-index: 3;">
+    <div class="ag-intro-logo-glass mb-3" aria-hidden="true">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22V10"/>
+        <path d="M12 14C7 14 4 10 4 5c5 0 8 3 8 9Z" fill="rgba(16,185,129,0.28)"/>
+        <path d="M12 11c5 0 8-4 8-8-5 0-8 3-8 8Z" fill="rgba(52,211,153,0.28)"/>
+      </svg>
+    </div>
 
-    <div class="ag-intro-spacer" aria-hidden="true"></div>
-
-    <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.08em; text-shadow: 0 6px 26px rgba(0,0,0,0.55);">
+    <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.14em; text-shadow: 0 10px 36px rgba(0,0,0,0.65);">
       CROP CHOICE PLANNER
     </h1>
-    <p id="introBrandTagline" class="lead mb-0 ag-intro-tagline" style="color: #BBF7D0; font-weight: 500; letter-spacing: 0.04em; text-shadow: 0 2px 14px rgba(0,0,0,0.45);">
-      Smart Farming. Smarter Decisions.
+    <p id="introBrandTagline" class="lead mb-4 ag-intro-tagline" style="color: #D1FAE5; font-weight: 400; letter-spacing: 0.05em; text-shadow: 0 2px 16px rgba(0,0,0,0.5);">
+      Smart Decisions. Better Farming. Brighter Future.
     </p>
+    <div>
+      <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min">
+        Explore Your Farm <i class="bi bi-arrow-right ms-2"></i>
+      </button>
+    </div>
   </div>
 </div>
 <script>
@@ -36,7 +42,7 @@
 (function () {
   try {
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('ccp_logo_intro_v5') === '1';
+    var seen = sessionStorage.getItem('ccp_cinematic_intro_v7') === '1';
     if (rm || seen) {
       document.getElementById('openingIntroOverlay').classList.add('hidden-intro');
     }
