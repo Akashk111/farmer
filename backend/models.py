@@ -515,3 +515,22 @@ class SyncStatus(db.Model):
     latest_record_date = db.Column(db.String(40), nullable=True)
     error_message = db.Column(db.Text, nullable=True)
     payload_json = db.Column(db.Text, nullable=False, default="{}")
+
+
+class EquipmentListing(db.Model):
+    __tablename__ = "equipment_listings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    equipment_name = db.Column(db.String(120), nullable=False)
+    category = db.Column(db.String(60), nullable=False, default="Tractor")  # Tractor, Harvester, Sprayer, Tillers, Irrigation
+    district = db.Column(db.String(80), nullable=False, index=True)
+    taluk = db.Column(db.String(80), nullable=True)
+    hourly_rate_inr = db.Column(db.Float, nullable=True)
+    daily_rate_inr = db.Column(db.Float, nullable=False)
+    owner_name = db.Column(db.String(100), nullable=False)
+    contact_phone = db.Column(db.String(20), nullable=False)
+    availability_status = db.Column(db.String(30), nullable=False, default="Available")
+    description = db.Column(db.Text, nullable=True)
+    is_demo = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

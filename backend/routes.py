@@ -3434,7 +3434,7 @@ def api_live_snapshot():
 
     district = (request.args.get("district") or "").strip()
     if not district:
-        user = current_user_obj()
+        user = getattr(g, "user", None)
         district = user.district if user and user.district else "Bengaluru Urban"
     force = request.args.get("force") == "1"
 
@@ -3457,7 +3457,7 @@ def api_live_sync_now():
     payload = request.get_json(silent=True) or {}
     district = (payload.get("district") or request.form.get("district") or "").strip()
     if not district:
-        user = current_user_obj()
+        user = getattr(g, "user", None)
         district = user.district if user and user.district else "Bengaluru Urban"
 
     snap = get_live_dashboard_snapshot(
@@ -3516,3 +3516,228 @@ def api_live_stream():
         yield f"event: live_update\ndata: {_json.dumps(snap)}\n\n"
 
     return Response(_generate(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+def _ensure_demo_equipment():
+    from backend.models import EquipmentListing
+
+    if EquipmentListing.query.count() > 0:
+        return
+    samples = [
+        EquipmentListing(
+            equipment_name="Mahindra 575 DI Tractor (45 HP) + Rotavator",
+            category="Tractor",
+            district="Mysuru",
+            taluk="Nanjangud",
+            hourly_rate_inr=750.0,
+            daily_rate_inr=4500.0,
+            owner_name="Basavaraj CHC (Demo)",
+            contact_phone="9845001101",
+            availability_status="Available",
+            description="Includes 6-feet rotavator attachment and driver for Kharif/Rabi land preparation.",
+            is_demo=True,
+        ),
+        EquipmentListing(
+            equipment_name="Kubota Paddy Combine Harvester",
+            category="Harvester",
+            district="Mandya",
+            taluk="Maddur",
+            hourly_rate_inr=1800.0,
+            daily_rate_inr=9500.0,
+            owner_name="Kaveri Custom Hiring Centre (Demo)",
+            contact_phone="9845001102",
+            availability_status="Available",
+            description="Self-propelled tracked paddy harvester suitable for wet wetland plots.",
+            is_demo=True,
+        ),
+        EquipmentListing(
+            equipment_name="Battery Boom Sprayer & Mist Blower",
+            category="Sprayer",
+            district="Dakshina Kannada",
+            taluk="Puttur",
+            hourly_rate_inr=250.0,
+            daily_rate_inr=1200.0,
+            owner_name="Malnad Agro Tools (Demo)",
+            contact_phone="9845001103",
+            availability_status="Available",
+            description="High-pressure sprayer suitable for arecanut, pepper, and paddy pest management.",
+            is_demo=True,
+        ),
+        EquipmentListing(
+            equipment_name="John Deere 5050D + Seed Drill",
+            category="Tractor",
+            district="Belagavi",
+            taluk="Gokak",
+            hourly_rate_inr=800.0,
+            daily_rate_inr=4800.0,
+            owner_name="krishi Yantra Dhare (Demo)",
+            contact_phone="9845001104",
+            availability_status="Available",
+            description="Precision multi-crop seed drill for maize, soybean, and cotton sowing.",
+            is_demo=True,
+        ),
+        EquipmentListing(
+            equipment_name="9 HP Power Tiller & Weeder",
+            category="Tillers",
+            district="Chikkamagaluru",
+            taluk="Mudigere",
+            hourly_rate_inr=400.0,
+            daily_rate_inr=2100.0,
+            owner_name="Sahyadri Farm Equipments (Demo)",
+            contact_phone="9845001105",
+            availability_status="Available",
+            description="Compact power tiller ideal for coffee estates and inter-row cultivation.",
+            is_demo=True,
+        ),
+    ]
+    db.session.add_all(samples)
+    db.session.commit()
+
+
+@main_bp.route("/equipment", methods=["GET", "POST"])
+def equipment_rental():
+    from backend.models import EquipmentListing
+
+    _ensure_demo_equipment()
+    user = getattr(g, "user", None)
+
+    if request.method == "POST":
+        if not user:
+            flash("Please login to post an equipment rental listing.", "warning")
+            return redirect(url_for("main.login"))
+        name = (request.form.get("equipment_name") or "").strip()
+        category = (request.form.get("category") or "Tractor").strip()
+        district = (request.form.get("district") or user.district or "Mysuru").strip()
+        taluk = (request.form.get("taluk") or "").strip()
+        contact_phone = (request.form.get("contact_phone") or user.mobile_number or "").strip()
+        description = (request.form.get("description") or "").strip()
+        try:
+            daily_rate = float(request.form.get("daily_rate_inr") or 0)
+            hourly_rate = float(request.form.get("hourly_rate_inr") or 0) or None
+        except ValueError:
+            daily_rate = 0
+            hourly_rate = None
+
+        if not name or daily_rate <= 0 or not contact_phone:
+            flash("Equipment name, valid daily rate, and contact phone are required.", "danger")
+        else:
+            db.session.add(
+                EquipmentListing(
+                    user_id=user.id,
+                    equipment_name=name,
+                    category=category,
+                    district=district,
+                    taluk=taluk,
+                    hourly_rate_inr=hourly_rate,
+                    daily_rate_inr=daily_rate,
+                    owner_name=user.full_name,
+                    contact_phone=contact_phone,
+                    availability_status="Available",
+                    description=description,
+                    is_demo=False,
+                )
+            )
+            db.session.commit()
+            flash("Equipment rental listing published.", "success")
+            return redirect(url_for("main.equipment_rental", district=district))
+
+    selected_district = (request.args.get("district") or "").strip()
+    selected_category = (request.args.get("category") or "").strip()
+    search_q = (request.args.get("q") or "").strip()
+
+    query = EquipmentListing.query
+    if selected_district:
+        query = query.filter(EquipmentListing.district == selected_district)
+    if selected_category:
+        query = query.filter(EquipmentListing.category == selected_category)
+    if search_q:
+        like_q = f"%{search_q}%"
+        query = query.filter(
+            EquipmentListing.equipment_name.ilike(like_q) | EquipmentListing.description.ilike(like_q)
+        )
+
+    listings = query.order_by(EquipmentListing.created_at.desc()).all()
+    all_districts = [d["name"] for d in load_karnataka_districts()]
+    return render_template(
+        "equipment.html",
+        listings=listings,
+        all_districts=all_districts,
+        selected_district=selected_district,
+        selected_category=selected_category,
+        search_q=search_q,
+        categories=["Tractor", "Harvester", "Sprayer", "Tillers", "Irrigation"],
+    )
+
+
+@main_bp.route("/offline")
+def offline_mode():
+    return render_template("offline.html")
+
+
+@main_bp.route("/api/offline/bundle")
+def api_offline_bundle():
+    user = getattr(g, "user", None)
+    recs_out = []
+    cal_out = []
+    if user:
+        recs = Recommendation.query.filter_by(user_id=user.id).order_by(Recommendation.created_at.desc()).limit(10).all()
+        for r in recs:
+            recs_out.append({
+                "id": r.id,
+                "district": r.district,
+                "season": r.season,
+                "soil_type": r.soil_type,
+                "top_crop": r.top_crop_name,
+                "top_score": r.top_score,
+                "created_at": r.created_at.strftime("%Y-%m-%d %H:%M") if r.created_at else "",
+            })
+        cals = CropCalendarPlan.query.filter_by(user_id=user.id).order_by(CropCalendarPlan.created_at.desc()).limit(10).all()
+        for c in cals:
+            cal_out.append({
+                "id": c.id,
+                "crop_name": c.crop_name,
+                "district": c.district,
+                "sowing_date": c.start_date.isoformat() if c.start_date else "",
+            })
+    crops = Crop.query.order_by(Crop.crop_name).limit(20).all()
+    return jsonify({
+        "saved_at_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+        "authenticated": bool(user),
+        "farmer_name": user.full_name if user else "Guest Farmer",
+        "recommendations": recs_out,
+        "calendar_plans": cal_out,
+        "crops_reference": [
+            {"crop_name": c.crop_name, "water_requirement": c.water_requirement, "duration_days": c.growing_duration_days}
+            for c in crops
+        ],
+    })
+
+
+@main_bp.route("/api/offline/sync", methods=["POST"])
+def api_offline_sync():
+    user = getattr(g, "user", None)
+    if not user:
+        return jsonify({"error": "Login required to synchronize offline actions."}), 401
+    payload = request.get_json(silent=True) or {}
+    queued = payload.get("queued_plans") or []
+    synced = 0
+    for item in queued:
+        crop_name = (item.get("crop_name") or "").strip()
+        sow_str = (item.get("sowing_date") or "").strip()
+        if not crop_name or not sow_str:
+            continue
+        try:
+            sow_dt = date.fromisoformat(sow_str[:10])
+        except ValueError:
+            continue
+        db.session.add(
+            CropCalendarPlan(
+                user_id=user.id,
+                crop_name=crop_name,
+                district=(item.get("district") or user.district or "Mysuru").strip(),
+                start_date=sow_dt,
+            )
+        )
+        synced += 1
+    db.session.commit()
+    return jsonify({"ok": True, "synced_count": synced})

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Offline Farming Mode — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 mb-1">Field-Ready Local Cache &amp; Sync</span>
+    <h2 class="fw-bold mb-0" style="color: #0B241A;">Offline Farming Mode</h2>
+    <small class="text-muted">Save crop recommendations and your farming calendar locally for low-connectivity fields, and sync updates when online.</small>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span id="offlineNetBadge" class="badge rounded-pill px-3 py-2 bg-success">Checking Network...</span>
+    <button type="button" id="offlineSaveBundleBtn" class="btn btn-ag-primary">
+      <i class="bi bi-cloud-download me-1"></i>Save Offline Bundle Now
+    </button>
+    <button type="button" id="offlineSyncQueueBtn" class="btn btn-ag-secondary">
+      <i class="bi bi-arrow-repeat me-1"></i>Sync Queued (<span id="offlineQueueCount">0</span>)
+    </button>
+  </div>
+</div>
+
+<div id="offlineAlertBox" class="alert alert-info small d-none"></div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Saved Crop Recommendations</h5>
+        <small class="text-muted" id="offlineBundleTimestamp">Not cached yet</small>
+      </div>
+      <div id="offlineRecsList" class="small text-muted">
+        Click "Save Offline Bundle Now" while connected to store your latest crop recommendations locally.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-3">Saved Farming Calendar &amp; Offline Queue</h5>
+      <div id="offlineCalList" class="small text-muted mb-3">
+        No calendar plans cached yet.
+      </div>
+      <hr>
+      <h6 class="fw-bold small mb-2">Add Calendar Plan (Works Offline &amp; Auto-Syncs Online)</h6>
+      <div class="row g-2">
+        <div class="col-sm-4">
+          <input type="text" id="offCropInput" class="form-control form-control-sm" placeholder="Crop (e.g. Ragi)">
+        </div>
+        <div class="col-sm-4">
+          <input type="text" id="offDistInput" class="form-control form-control-sm" value="{{ current_user.district if current_user else 'Mysuru' }}" placeholder="District">
+        </div>
+        <div class="col-sm-4">
+          <input type="date" id="offDateInput" class="form-control form-control-sm">
+        </div>
+        <div class="col-12">
+          <button type="button" id="offQueueAddBtn" class="btn btn-sm btn-ag-secondary w-100">
+            Save Plan (Queues Offline / Syncs Online)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const BUNDLE_KEY = 'ccp_offline_bundle_v1';
+  const QUEUE_KEY = 'ccp_offline_queue_v1';
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  function updateNetBadge() {
+    const b = document.getElementById('offlineNetBadge');
+    if (!b) return;
+    if (navigator.onLine) {
+      b.textContent = 'ONLINE';
+      b.className = 'badge rounded-pill px-3 py-2 bg-success';
+    } else {
+      b.textContent = 'OFFLINE (Using Local Cache)';
+      b.className = 'badge rounded-pill px-3 py-2 bg-warning text-dark';
+    }
+  }
+
+  function showMsg(msg, isErr) {
+    const box = document.getElementById('offlineAlertBox');
+    if (!box) return;
+    box.textContent = msg;
+    box.className = `alert small ${isErr ? 'alert-warning' : 'alert-success'}`;
+  }
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; }
+  }
+
+  function renderBundle() {
+    const queue = getQueue();
+    document.getElementById('offlineQueueCount').textContent = queue.length;
+    let bundle = null;
+    try { bundle = JSON.parse(localStorage.getItem(BUNDLE_KEY) || 'null'); } catch (e) {}
+    if (!bundle) return;
+
+    document.getElementById('offlineBundleTimestamp').textContent = `Cached: ${bundle.saved_at_utc || ''}`;
+    const recsEl = document.getElementById('offlineRecsList');
+    if (bundle.recommendations && bundle.recommendations.length) {
+      recsEl.innerHTML = bundle.recommendations.map(r =>
+        `<div class="p-2 mb-2 rounded bg-light border"><strong>${r.top_crop || 'Plan #' + r.id}</strong> (${r.top_score || '-'} / 100) &bull; ${r.district} &bull; ${r.season}</div>`
+      ).join('');
+    } else {
+      recsEl.textContent = 'No saved recommendations found for this account yet.';
+    }
+
+    const calEl = document.getElementById('offlineCalList');
+    const items = (bundle.calendar_plans || []).concat(queue.map(q => ({ ...q, queued: true })));
+    if (items.length) {
+      calEl.innerHTML = items.map(c =>
+        `<div class="p-2 mb-1 rounded bg-light border d-flex justify-content-between"><span><strong>${c.crop_name}</strong> (${c.district})</span><span>${c.sowing_date} ${c.queued ? '<span class="badge bg-warning text-dark">Queued</span>' : ''}</span></div>`
+      ).join('');
+    }
+  }
+
+  async function saveBundle() {
+    try {
+      const resp = await fetch('/api/offline/bundle');
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      localStorage.setItem(BUNDLE_KEY, JSON.stringify(data));
+      renderBundle();
+      showMsg('Offline bundle saved locally! Accessible even without internet.', false);
+    } catch (e) {
+      showMsg('Could not reach server. Displaying previously cached offline data.', true);
+    }
+  }
+
+  async function syncQueue() {
+    const queue = getQueue();
+    if (!queue.length) {
+      showMsg('No offline-queued items to synchronize.', false);
+      return;
+    }
+    if (!navigator.onLine) {
+      showMsg('Still offline. Items remain safely queued until internet returns.', true);
+      return;
+    }
+    try {
+      const resp = await fetch('/api/offline/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ queued_plans: queue })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        localStorage.setItem(QUEUE_KEY, '[]');
+        showMsg(`Synchronized ${data.synced_count} queued calendar plan(s) to database!`, false);
+        await saveBundle();
+      } else {
+        showMsg(data.error || 'Login required to synchronize queued items.', true);
+      }
+    } catch (e) {
+      showMsg('Sync failed; queued items preserved locally.', true);
+    }
+  }
+
+  document.getElementById('offlineSaveBundleBtn')?.addEventListener('click', saveBundle);
+  document.getElementById('offlineSyncQueueBtn')?.addEventListener('click', syncQueue);
+  document.getElementById('offQueueAddBtn')?.addEventListener('click', () => {
+    const crop = document.getElementById('offCropInput').value.trim();
+    const dist = document.getElementById('offDistInput').value.trim();
+    const dt = document.getElementById('offDateInput').value.trim();
+    if (!crop || !dt) {
+      showMsg('Enter crop name and sowing date.', true);
+      return;
+    }
+    const q = getQueue();
+    q.push({ crop_name: crop, district: dist || 'Mysuru', sowing_date: dt });
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    renderBundle();
+    if (navigator.onLine) syncQueue();
+    else showMsg('Saved offline! Will sync automatically when internet returns.', false);
+  });
+
+  window.addEventListener('online', () => { updateNetBadge(); syncQueue(); });
+  window.addEventListener('offline', updateNetBadge);
+  updateNetBadge();
+  renderBundle();
+  if (navigator.onLine) saveBundle();
+})();
+</script>
+{% endblock %}

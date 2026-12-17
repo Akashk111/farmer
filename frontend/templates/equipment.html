@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Equipment Rental — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 mb-1">Custom Hiring &amp; Farm Machinery</span>
+    <h2 class="fw-bold mb-0" style="color: #0B241A;">Karnataka Farm Equipment Rental</h2>
+    <small class="text-muted">Search tractors, harvesters, power tillers, and sprayers by Karnataka district.</small>
+  </div>
+  {% if current_user %}
+  <button class="btn btn-ag-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addEquipmentCollapse">
+    <i class="bi bi-plus-circle me-1"></i>List Equipment for Rent
+  </button>
+  {% else %}
+  <a href="{{ url_for('main.login') }}" class="btn btn-ag-secondary">Login to List Equipment</a>
+  {% endif %}
+</div>
+
+{% if current_user %}
+<div class="collapse mb-4" id="addEquipmentCollapse">
+  <div class="ag-card">
+    <h5 class="fw-bold mb-3">Publish Tractor / Equipment Rental</h5>
+    <form method="POST" action="{{ url_for('main.equipment_rental') }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Equipment Name</label>
+        <input type="text" name="equipment_name" class="form-control" placeholder="e.g. Swaraj 744 FE Tractor" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Category</label>
+        <select name="category" class="form-select">
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">District</label>
+        <select name="district" class="form-select">
+          {% for d in all_districts %}
+          <option value="{{ d }}" {% if d == current_user.district %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Taluk / Village</label>
+        <input type="text" name="taluk" class="form-control" placeholder="Taluk or village">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Daily Rate (&#8377;)</label>
+        <input type="number" name="daily_rate_inr" class="form-control" min="100" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Hourly Rate (&#8377;)</label>
+        <input type="number" name="hourly_rate_inr" class="form-control" min="50">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Contact Phone</label>
+        <input type="text" name="contact_phone" class="form-control" value="{{ current_user.mobile_number or '' }}" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Description &amp; Attachments</label>
+        <input type="text" name="description" class="form-control" placeholder="Attachments, operator availability, fuel terms">
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-ag-primary">Publish Listing</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Location & Category Search -->
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.equipment_rental') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Karnataka District</label>
+      <select name="district" class="form-select">
+        <option value="">All Districts</option>
+        {% for d in all_districts %}
+        <option value="{{ d }}" {% if d == selected_district %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Equipment Type</label>
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Keyword</label>
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Tractor, harvester, sprayer...">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-ag-primary flex-grow-1">Search</button>
+      {% if selected_district or selected_category or search_q %}
+      <a href="{{ url_for('main.equipment_rental') }}" class="btn btn-outline-secondary">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Listings Grid -->
+<div class="row g-4">
+  {% for item in listings %}
+  <div class="col-md-6 col-lg-4">
+    <div class="ag-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge bg-success-subtle text-success">{{ item.category }}</span>
+          <span class="badge {{ 'badge-demo' if item.is_demo else 'badge-suitable-high' }}">
+            {{ 'Demo CHC' if item.is_demo else item.availability_status }}
+          </span>
+        </div>
+        <h5 class="fw-bold mb-1" style="color: #0B241A;">{{ item.equipment_name }}</h5>
+        <small class="text-muted d-block mb-2">
+          <i class="bi bi-geo-alt me-1 text-success"></i>{{ item.district }}{% if item.taluk %}, {{ item.taluk }}{% endif %}
+        </small>
+        <p class="small text-muted mb-3">{{ item.description or 'Available for agricultural hire.' }}</p>
+      </div>
+      <div class="pt-3 border-top">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <strong class="fs-5 text-success">&#8377;{{ item.daily_rate_inr|int }}</strong>
+            <small class="text-muted">/ day</small>
+          </div>
+          {% if item.hourly_rate_inr %}
+          <small class="text-muted">&#8377;{{ item.hourly_rate_inr|int }} / hr</small>
+          {% endif %}
+        </div>
+        <div class="d-flex justify-content-between align-items-center small">
+          <span class="text-muted"><i class="bi bi-person me-1"></i>{{ item.owner_name }}</span>
+          <a href="tel:{{ item.contact_phone }}" class="btn btn-sm btn-ag-secondary">
+            <i class="bi bi-telephone me-1"></i>{{ item.contact_phone }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="ag-card text-center py-5 text-muted">
+      No equipment rental listings matched your filter. Try selecting All Districts or publish a listing.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
