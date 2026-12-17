@@ -389,6 +389,7 @@ def answer_voice_query(
     districts_list: Optional[list[dict[str, Any]]] = None,
     crops_list: Optional[list[Any]] = None,
     live_weather_fn: Any = None,
+    market_lookup_fn: Any = None,
 ) -> dict[str, Any]:
     """Interpret farmer voice/text chatbot query for district/crop/weather Q&A with clear source attribution."""
     q = (query_text or "").strip().lower()
@@ -440,11 +441,29 @@ def answer_voice_query(
                 "source_type": "Verified District Dataset + AI Advisory",
             }
 
-    # 2. Check if farmer asked about a specific crop in the library
+    # 2. Check if farmer asked about a specific crop in the library (or its market price)
+    market_words = ("price", "rate", "market", "mandi", "apmc", "ಬೆಲೆ", "ದರ", "ಮಾರುಕಟ್ಟೆ")
+    is_market_q = any(w in q for w in market_words)
     for c in (crops_list or []):
         c_name = getattr(c, "crop_name", "")
         c_kn = getattr(c, "crop_name_kn", "") or ""
         if (c_name and c_name.lower() in q) or (c_kn and c_kn in query_text):
+            if is_market_q and callable(market_lookup_fn):
+                m_row = market_lookup_fn(c_name)
+                if m_row:
+                    src_label = "Live AGMARKNET" if m_row.get("is_live") else "Sample/Reference APMC Dataset"
+                    reply = (
+                        f"{c_kn or c_name} ({m_row['market_name']}): ಮಾದರಿ ಬೆಲೆ ₹{int(m_row['modal'])}/ಕ್ವಿಂಟಾಲ್ (ದಿನಾಂಕ: {m_row['date']})."
+                        if lang == "kn"
+                        else f"{c_name} in {m_row['market_name']} ({m_row['district']}): Modal ₹{int(m_row['modal'])}/Qtl (Min ₹{int(m_row['min'])}, Max ₹{int(m_row['max'])}) on {m_row['date']} [{src_label}]."
+                    )
+                    return {
+                        "reply": reply,
+                        "navigate_url": f"/market?crop={c_name}",
+                        "matched": True,
+                        "kind": "market_qa",
+                        "source_type": src_label,
+                    }
             soils = (c.suitable_soil_types or "").replace("|", ", ")
             seasons = (c.suitable_seasons or "").replace("|", ", ")
             reply = (
@@ -457,6 +476,7 @@ def answer_voice_query(
                 "navigate_url": f"/crops/{c.id}",
                 "matched": True,
                 "kind": "crop_qa",
+                "source_type": "Verified Crop Library",
             }
 
     # 3. Check page navigation / feature shortcuts

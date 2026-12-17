@@ -47,6 +47,7 @@
         <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.soil_health' %}active{% endif %}" href="{{ url_for('main.soil_health') }}">{{ t('nav_soil') }}</a></li>
         <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.weather' %}active{% endif %}" href="{{ url_for('main.weather') }}">{{ t('nav_weather') }}</a></li>
         <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.market' %}active{% endif %}" href="{{ url_for('main.market') }}">{{ t('nav_market') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.historical_data' %}active{% endif %}" href="{{ url_for('main.historical_data') }}">Historical Data</a></li>
         <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.districts_explorer' %}active{% endif %}" href="{{ url_for('main.districts_explorer') }}">{{ t('nav_districts') }}</a></li>
         <li class="nav-item"><a class="nav-link {% if request.endpoint in ['main.farms', 'main.farm_detail'] %}active{% endif %}" href="{{ url_for('main.farms') }}">{{ t('nav_farms') }}</a></li>
         <li class="nav-item dropdown">

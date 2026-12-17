@@ -1227,6 +1227,96 @@ def _build_weather_payload(selected_district: str, selected_year: Optional[int] 
     }
 
 
+@main_bp.route("/historical-data")
+def historical_data():
+    cfg = load_app_config_json()
+    k_districts = [d["name"] for d in load_karnataka_districts()]
+    districts = sorted(
+        set(list(cfg.get("districts", {}).keys()) + k_districts + [r[0] for r in db.session.query(RainfallData.district).distinct().all()])
+    )
+    selected_district = (request.args.get("district") or "Dakshina Kannada").strip()
+    if selected_district not in districts and districts:
+        selected_district = "Dakshina Kannada" if "Dakshina Kannada" in districts else districts[0]
+
+    current_year = date.today().year
+    historical_years = [2022, 2023, 2024, 2025, 2026]
+    if current_year not in historical_years:
+        historical_years.append(current_year)
+    historical_years = sorted(set(historical_years), reverse=True)
+
+    raw_year = (request.args.get("year") or "live").strip().lower()
+    is_live_mode = raw_year == "live"
+    selected_year = current_year if is_live_mode else (int(raw_year) if raw_year.isdigit() else current_year)
+    compare_year = request.args.get("compare_year", type=int) or (selected_year - 1 if selected_year > 2022 else 2024)
+
+    primary_ctx = _build_weather_payload(selected_district, selected_year)
+    compare_ctx = _build_weather_payload(selected_district, compare_year)
+
+    # Market price history for district (fallback to overall if district has no mandi rows)
+    mkt_rows = (
+        MarketPrice.query.filter_by(district=selected_district)
+        .order_by(MarketPrice.recorded_date.asc())
+        .all()
+    )
+    mkt_scope = selected_district
+    if not mkt_rows:
+        mkt_rows = MarketPrice.query.order_by(MarketPrice.recorded_date.asc()).limit(30).all()
+        mkt_scope = "Karnataka Reference APMCs"
+
+    # Crop yield/cost baseline from Crop library for district
+    district_crops = [
+        c for c in Crop.query.order_by(Crop.crop_name.asc()).all()
+        if selected_district.lower() in (c.suitable_districts or "").lower()
+    ]
+
+    return render_template(
+        "historical_data.html",
+        districts=districts,
+        selected_district=selected_district,
+        historical_years=historical_years,
+        current_year=current_year,
+        is_live_mode=is_live_mode,
+        selected_year=selected_year,
+        compare_year=compare_year,
+        primary_ctx=primary_ctx,
+        compare_ctx=compare_ctx,
+        mkt_rows=mkt_rows,
+        mkt_scope=mkt_scope,
+        district_crops=district_crops,
+    )
+
+
+@main_bp.route("/api/historical-data")
+def api_historical_data():
+    try:
+        district = (request.args.get("district") or "Dakshina Kannada").strip()
+        raw_year = (request.args.get("year") or "live").strip().lower()
+        current_year = date.today().year
+        is_live_mode = raw_year == "live"
+        selected_year = current_year if is_live_mode else (int(raw_year) if raw_year.isdigit() else current_year)
+        compare_year = request.args.get("compare_year", type=int) or 2024
+
+        primary_ctx = _build_weather_payload(district, selected_year)
+        compare_ctx = _build_weather_payload(district, compare_year)
+        return jsonify({
+            "district": district,
+            "current_year": current_year,
+            "is_live_mode": is_live_mode,
+            "selected_year": selected_year,
+            "compare_year": compare_year,
+            "primary_stats": primary_ctx["year_stats"],
+            "compare_stats": compare_ctx["year_stats"],
+            "monthly_labels": primary_ctx["monthly_labels"],
+            "primary_monthly_actual": primary_ctx["monthly_actual"],
+            "compare_monthly_actual": compare_ctx["monthly_actual"],
+            "is_incomplete_year": selected_year == current_year,
+        })
+    except Exception as exc:
+        current_app.logger.exception("Failed to load historical data")
+        db.session.rollback()
+        return jsonify({"error": f"Failed to load historical data: {exc}"}), 500
+
+
 @main_bp.route("/weather")
 def weather():
     cfg = load_app_config_json()
@@ -1276,6 +1366,7 @@ def _build_market_analysis(
     search_q: str = "",
     date_from: Optional[date] = None,
     date_to: Optional[date] = None,
+    sort_by: str = "date_asc",
     force_refresh: bool = False,
     live_limit: int = 30,
 ) -> dict:
@@ -1322,7 +1413,15 @@ def _build_market_analysis(
     if date_to:
         query = query.filter(MarketPrice.recorded_date <= date_to)
 
-    records = query.order_by(MarketPrice.recorded_date.asc()).all()
+    sort_map = {
+        "date_asc": MarketPrice.recorded_date.asc(),
+        "date_desc": MarketPrice.recorded_date.desc(),
+        "modal_desc": MarketPrice.modal_price_inr_qtl.desc(),
+        "modal_asc": MarketPrice.modal_price_inr_qtl.asc(),
+        "crop_asc": MarketPrice.crop_name.asc(),
+    }
+    order_clause = sort_map.get(sort_by, MarketPrice.recorded_date.asc())
+    records = query.order_by(order_clause, MarketPrice.recorded_date.asc()).all()
 
     # Cross-APMC comparison rows for selected crop/district (or overall top markets)
     cmp_query = MarketPrice.query
@@ -1492,6 +1591,7 @@ def market():
     search_q = (request.args.get("q") or "").strip()
     date_from = parse_optional_date(request.args.get("date_from"))
     date_to = parse_optional_date(request.args.get("date_to"))
+    sort_by = (request.args.get("sort") or "date_asc").strip()
     force_refresh = request.args.get("refresh") in ("1", "true", "yes")
 
     analysis = _build_market_analysis(
@@ -1502,6 +1602,7 @@ def market():
         search_q=search_q,
         date_from=date_from,
         date_to=date_to,
+        sort_by=sort_by,
         force_refresh=force_refresh,
     )
 
@@ -1516,6 +1617,7 @@ def market():
         selected_district=selected_district,
         selected_state=selected_state,
         search_q=search_q,
+        sort_by=sort_by,
         date_from=date_from.isoformat() if date_from else "",
         date_to=date_to.isoformat() if date_to else "",
         records=analysis["records"],
@@ -2094,6 +2196,7 @@ def api_market():
         search_q = (request.args.get("q") or "").strip()
         date_from = parse_optional_date(request.args.get("date_from"))
         date_to = parse_optional_date(request.args.get("date_to"))
+        sort_by = (request.args.get("sort") or "date_asc").strip()
         force_refresh = request.args.get("refresh") in ("1", "true", "yes")
         raw_limit = request.args.get("limit", "50")
         try:
@@ -2109,6 +2212,7 @@ def api_market():
             search_q=search_q,
             date_from=date_from,
             date_to=date_to,
+            sort_by=sort_by,
             force_refresh=force_refresh,
             live_limit=limit,
         )
@@ -2719,6 +2823,20 @@ def api_voice_query():
             return jsonify({"error": "Empty voice query"}), 400
         districts_list = load_karnataka_districts()
         crops_list = Crop.query.all()
+        def _lookup_latest_crop_price(c_name: str):
+            r = MarketPrice.query.filter_by(crop_name=c_name).order_by(MarketPrice.recorded_date.desc()).first()
+            if not r:
+                return None
+            return {
+                "market_name": r.market_name,
+                "district": r.district,
+                "modal": r.modal_price_inr_qtl or 0,
+                "min": r.min_price_inr_qtl or 0,
+                "max": r.max_price_inr_qtl or 0,
+                "date": r.recorded_date.isoformat(),
+                "is_live": bool(getattr(r, "is_live", False)),
+            }
+
         res = answer_voice_query(
             text,
             lang=lang,
@@ -2730,6 +2848,7 @@ def api_voice_query():
                 openweather_api_key=current_app.config.get("OPENWEATHER_API_KEY", ""),
                 allow_network=_allow_live_network(),
             ),
+            market_lookup_fn=_lookup_latest_crop_price,
         )
         return jsonify(res)
     except Exception as exc:

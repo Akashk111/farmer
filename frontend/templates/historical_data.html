@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Historical Data &amp; Year Comparison — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold text-success mb-0"><i class="bi bi-clock-history me-2"></i>Historical Data Engine (2022–{{ current_year }})</h2>
+    <small class="text-muted">Multi-year district rainfall comparison, market price history &amp; crop baseline</small>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    {% if is_live_mode or selected_year == current_year %}
+    <span class="badge badge-suitable-high px-3 py-2">
+      <i class="bi bi-broadcast me-1"></i>LIVE YEAR ({{ current_year }} YTD / In-Progress)
+    </span>
+    {% else %}
+    <span class="badge badge-demo px-3 py-2">
+      <i class="bi bi-archive me-1"></i>Historical Year {{ selected_year }}
+    </span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="ag-card mb-4">
+  <form method="GET" action="{{ url_for('main.historical_data') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Karnataka District</label>
+      <select name="district" class="form-select">
+        {% for d in districts %}
+        <option value="{{ d }}" {% if d == selected_district %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Primary Year / Live Mode</label>
+      <select name="year" class="form-select">
+        <option value="live" {% if is_live_mode %}selected{% endif %}>LIVE YEAR ({{ current_year }} YTD)</option>
+        {% for y in historical_years %}
+        <option value="{{ y }}" {% if not is_live_mode and y == selected_year %}selected{% endif %}>
+          {{ y }}{% if y == current_year %} (In-Progress){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Compare With Year</label>
+      <select name="compare_year" class="form-select">
+        {% for y in historical_years %}
+        <option value="{{ y }}" {% if y == compare_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-ag-primary w-100">
+        <i class="bi bi-bar-chart-line me-1"></i>Compare
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Year-to-Year KPI Comparison -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">{{ selected_year }} Rainfall {{ '(YTD)' if selected_year == current_year else '' }}</small>
+      {% if primary_ctx.year_stats and primary_ctx.year_stats.total_rainfall_mm is not none %}
+      <div class="ag-stat-value">{{ primary_ctx.year_stats.total_rainfall_mm }} mm</div>
+      <small class="text-muted">{{ primary_ctx.year_stats.months_recorded }}/12 months &bull; {{ primary_ctx.year_stats.data_source }}</small>
+      {% else %}
+      <div class="ag-stat-value fs-4 text-muted">Unavailable</div>
+      <small class="text-muted">{{ primary_ctx.archive_error or 'No verified observations' }}</small>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">{{ compare_year }} Rainfall {{ '(YTD)' if compare_year == current_year else '' }}</small>
+      {% if compare_ctx.year_stats and compare_ctx.year_stats.total_rainfall_mm is not none %}
+      <div class="ag-stat-value">{{ compare_ctx.year_stats.total_rainfall_mm }} mm</div>
+      <small class="text-muted">{{ compare_ctx.year_stats.months_recorded }}/12 months &bull; {{ compare_ctx.year_stats.data_source }}</small>
+      {% else %}
+      <div class="ag-stat-value fs-4 text-muted">Unavailable</div>
+      <small class="text-muted">{{ compare_ctx.archive_error or 'No verified observations' }}</small>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card accent h-100">
+      <small class="text-muted fw-semibold">District Suitable Crops</small>
+      <div class="ag-stat-value">{{ district_crops|length }}</div>
+      <small class="text-muted">Verified in {{ selected_district }}</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ag-card ag-stat-card h-100">
+      <small class="text-muted fw-semibold">Historical Mandi Records</small>
+      <div class="ag-stat-value">{{ mkt_rows|length }}</div>
+      <small class="text-muted">Scope: {{ mkt_scope }}</small>
+    </div>
+  </div>
+</div>
+
+<!-- Rainfall & Market Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-2">Rainfall Comparison: {{ selected_year }} vs {{ compare_year }} ({{ selected_district }})</h5>
+      <small class="text-muted d-block mb-2">Incomplete years are strictly marked as YTD/In-Progress; missing months remain blank.</small>
+      <canvas id="histRainCompareChart" height="165"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ag-card h-100">
+      <h5 class="fw-bold mb-2">Market Price History ({{ mkt_scope }})</h5>
+      <small class="text-muted d-block mb-2">Recorded modal prices in INR/Quintal</small>
+      {% if mkt_rows %}
+      <canvas id="histMarketChart" height="165"></canvas>
+      {% else %}
+      <p class="text-muted small mb-0">No market price history available.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- District Crop Baseline -->
+<div class="ag-card mb-3">
+  <h5 class="fw-bold mb-3">District Crop Production &amp; Cost Baseline ({{ selected_district }})</h5>
+  {% if district_crops %}
+  <div class="table-responsive">
+    <table class="table table-sm table-ag align-middle">
+      <thead><tr><th>Crop</th><th>Category</th><th>Seasons</th><th>Duration</th><th>Water Need</th><th>Est. Cost/Acre</th></tr></thead>
+      <tbody>
+        {% for c in district_crops %}
+        <tr>
+          <td class="fw-semibold"><a href="{{ url_for('main.crop_details', crop_id=c.id) }}" class="text-success text-decoration-none">{{ c.crop_name }}</a></td>
+          <td>{{ c.category }}</td>
+          <td>{{ c.suitable_seasons.replace('|', ', ') }}</td>
+          <td>{{ c.growing_duration_days }} days</td>
+          <td>{{ c.water_requirement }}</td>
+          <td>{{ '₹' ~ (c.estimated_cost_per_acre_inr|int) if c.estimated_cost_per_acre_inr else 'N/A' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No crops mapped directly to {{ selected_district }} in the crop library.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const hLabels = {{ primary_ctx.monthly_labels | tojson }};
+const hPrimary = {{ primary_ctx.monthly_actual | tojson }};
+const hCompare = {{ compare_ctx.monthly_actual | tojson }};
+const hNormal = {{ primary_ctx.monthly_normal | tojson }};
+if (document.getElementById('histRainCompareChart')) {
+  new Chart(document.getElementById('histRainCompareChart'), {
+    type: 'bar',
+    data: {
+      labels: hLabels,
+      datasets: [
+        { label: '{{ selected_year }} (mm)', data: hPrimary, backgroundColor: '#1B5E20', borderRadius: 4 },
+        { label: '{{ compare_year }} (mm)', data: hCompare, backgroundColor: '#81C784', borderRadius: 4 },
+        { label: 'IMD Normal (mm)', data: hNormal, type: 'line', borderColor: '#F9A825', tension: 0.3 }
+      ]
+    }
+  });
+}
+
+{% if mkt_rows %}
+const hmDates = {{ mkt_rows | map(attribute='recorded_date') | map('string') | list | tojson }};
+const hmCrops = {{ mkt_rows | map(attribute='crop_name') | list | tojson }};
+const hmModal = {{ mkt_rows | map(attribute='modal_price_inr_qtl') | list | tojson }};
+if (document.getElementById('histMarketChart')) {
+  new Chart(document.getElementById('histMarketChart'), {
+    type: 'line',
+    data: {
+      labels: hmDates.map((d, i) => d + ' (' + hmCrops[i] + ')'),
+      datasets: [{ label: 'Modal Price (INR/Qtl)', data: hmModal, borderColor: '#2E7D32', backgroundColor: 'rgba(46,125,50,0.1)', fill: true, tension: 0.25 }]
+    }
+  });
+}
+{% endif %}
+</script>
+{% endblock %}
