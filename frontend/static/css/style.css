@@ -714,6 +714,30 @@ a:hover {
   to { opacity: 1; transform: scale(1); }
 }
 
+.ag-intro-scene {
+  position: absolute;
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-intro-glass-pill {
+  background: rgba(11, 36, 26, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(167, 243, 208, 0.28);
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  color: #ECFDF5;
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.ag-intro-glass-pill:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
 .ag-intro-light-bloom {
   position: absolute;
   inset: -20%;

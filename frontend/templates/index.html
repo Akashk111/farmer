@@ -2,20 +2,21 @@
 {% block title %}{{ t('app_name') }} — {{ t('app_tagline') }}{% endblock %}
 
 {% block full_bleed_hero %}
-<!-- Apple-Inspired Cinematic Opening Experience (once per browser session) -->
-<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Opening Experience">
+<!-- Ultra-Premium 4-Scene Cinematic 3D Opening Experience (once per browser session) -->
+<div id="openingIntroOverlay" class="ag-intro-overlay" role="dialog" aria-label="Crop Choice Planner Cinematic Launch">
   <div id="introBgVisual" class="ag-intro-bg-wrap" aria-hidden="true">
     <img src="{{ url_for('static', filename='images/hero/hero_karnataka_farm.jpg') }}" alt="" class="ag-intro-bg-img">
     <div class="ag-intro-bg-scrim"></div>
   </div>
   <div class="ag-intro-sunlight" aria-hidden="true"></div>
-  <canvas id="introParticlesCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></canvas>
+  <div id="intro3dCanvas" class="ag-intro-3d-canvas" aria-hidden="true"></div>
 
   <button type="button" id="skipIntroBtn" class="ag-intro-skip">
     Skip Intro <i class="bi bi-skip-forward-fill ms-1"></i>
   </button>
 
-  <div class="ag-intro-logo-stage text-center position-relative" style="z-index: 3;">
+  <!-- SCENE 2: Brand Reveal -->
+  <div id="introSceneBrand" class="ag-intro-scene ag-intro-logo-stage text-center" style="z-index: 3;">
     <div class="ag-intro-logo-glass mb-3" aria-hidden="true">
       <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 22V10"/>
@@ -23,18 +24,40 @@
         <path d="M12 11c5 0 8-4 8-8-5 0-8 3-8 8Z" fill="rgba(52,211,153,0.28)"/>
       </svg>
     </div>
-
-    <h1 id="introBrandTitle" class="display-4 fw-extrabold mb-2 ag-intro-title" style="color: #FFFFFF; letter-spacing: 0.14em; text-shadow: 0 10px 36px rgba(0,0,0,0.65);">
+    <h1 class="display-4 fw-extrabold mb-2" style="color: #FFFFFF; letter-spacing: 0.14em; text-shadow: 0 10px 36px rgba(0,0,0,0.7);">
       CROP CHOICE PLANNER
     </h1>
-    <p id="introBrandTagline" class="lead mb-4 ag-intro-tagline" style="color: #D1FAE5; font-weight: 400; letter-spacing: 0.05em; text-shadow: 0 2px 16px rgba(0,0,0,0.5);">
-      Smart Decisions. Better Farming. Brighter Future.
+    <p class="lead mb-0" style="color: #FDE68A; font-weight: 400; letter-spacing: 0.05em;">
+      The Future of Smart Farming Starts Here.
     </p>
-    <div>
-      <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min">
-        Explore Your Farm <i class="bi bi-arrow-right ms-2"></i>
-      </button>
+  </div>
+
+  <!-- SCENE 3: Smart Farming Experience (Floating 3D Glass Cards) -->
+  <div id="introSceneFeatures" class="ag-intro-scene text-center px-3" style="z-index: 3; max-width: 920px; opacity: 0; pointer-events: none;">
+    <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(16,185,129,0.22); color: #A7F3D0; border: 1px solid rgba(167,243,208,0.3); letter-spacing: 0.12em;">
+      SMART FARMING EXPERIENCE
+    </span>
+    <div class="row g-3 justify-content-center">
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-layers me-2 text-warning"></i>Soil Intelligence</div></div>
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-cloud-sun me-2 text-warning"></i>Weather Forecasting</div></div>
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-magic me-2 text-warning"></i>AI Crop Recommendations</div></div>
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-graph-up-arrow me-2 text-warning"></i>Live Market Prices</div></div>
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-map me-2 text-warning"></i>Karnataka Agri Map</div></div>
+      <div class="col-6 col-md-4"><div class="ag-intro-glass-pill"><i class="bi bi-cpu me-2 text-warning"></i>Smart Farming Tech</div></div>
     </div>
+  </div>
+
+  <!-- SCENE 4: Final Landing -->
+  <div id="introSceneFinal" class="ag-intro-scene text-center px-3" style="z-index: 3; max-width: 760px; opacity: 0; pointer-events: none;">
+    <h2 class="display-4 fw-bold mb-3" style="color: #FFFFFF; letter-spacing: -0.02em; text-shadow: 0 10px 36px rgba(0,0,0,0.65);">
+      Grow Smarter. Harvest Better.
+    </h2>
+    <p class="lead mb-4" style="color: #D1FAE5; font-weight: 400;">
+      Your intelligent farming companion for better crop decisions.
+    </p>
+    <button type="button" id="exploreIntroBtn" class="ag-intro-explore-min" style="opacity: 1; transform: none; animation: none;">
+      EXPLORE YOUR FARM &rarr;
+    </button>
   </div>
 </div>
 <script>
@@ -42,7 +65,7 @@
 (function () {
   try {
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('ccp_cinematic_intro_v7') === '1';
+    var seen = sessionStorage.getItem('ccp_launch_intro_v8') === '1';
     if (rm || seen) {
       document.getElementById('openingIntroOverlay').classList.add('hidden-intro');
     }
