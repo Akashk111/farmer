@@ -71,7 +71,8 @@ def test_live_market_fetch_and_deduplicated_db_sync(app):
 
     assert res["available"] is True
     assert res["is_live"] is True
-    assert res["status_label"] == "LIVE"
+    assert res["status_label"] == "LIVE DATA"
+    assert res["connection_status"] == "Connected (AGMARKNET Live)"
     assert len(res["records"]) == 1
     assert res["records"][0]["grade"] == "FAQ"
     assert res["records"][0]["modal_price_inr_qtl"] == 2550.0
@@ -127,3 +128,30 @@ def test_market_page_renders_charts_trends_and_missing_state(client):
     assert miss_resp.status_code == 200
     assert b"Market Data Unavailable" in miss_resp.data
     assert b"Available crops:" in miss_resp.data
+
+
+def test_six_crops_and_cotton_gangavathi_alternative_markets(client):
+    """Test Cotton, Arecanut, Banana, Coffee, Coconut, Black Pepper and Cotton/Gangavathi fallback."""
+    for crop_name in ["Cotton", "Arecanut", "Banana", "Coffee", "Coconut", "Black Pepper"]:
+        api_r = client.get(f"/api/market?crop={crop_name.replace(' ', '+')}")
+        assert api_r.status_code == 200
+        d = api_r.get_json()
+        assert d["count"] >= 1, f"Expected records for {crop_name}"
+        page_r = client.get(f"/market?crop={crop_name.replace(' ', '+')}")
+        assert page_r.status_code == 200
+        assert b"SAMPLE DATA" in page_r.data
+
+    # Cotton in Koppal / Gangavathi APMC has no records -> must offer Raichur APMC & Hubballi APMC
+    gangavathi_api = client.get("/api/market?crop=Cotton&district=Koppal&market=Gangavathi+APMC").get_json()
+    assert gangavathi_api["count"] == 0
+    alt_markets = {m["market_name"] for m in gangavathi_api["alternative_markets"]}
+    assert "Raichur APMC" in alt_markets
+    assert "Hubballi APMC" in alt_markets
+    alt_crops = {c["crop_name"] for c in gangavathi_api["alternative_crops"]}
+    assert "Paddy" in alt_crops
+
+    gangavathi_page = client.get("/market?crop=Cotton&district=Koppal&market=Gangavathi+APMC")
+    assert gangavathi_page.status_code == 200
+    assert b"Market Data Unavailable" in gangavathi_page.data
+    assert b"Raichur APMC" in gangavathi_page.data
+    assert b"Hubballi APMC" in gangavathi_page.data

@@ -86,7 +86,8 @@ def fetch_live_agmarknet_prices(
         return {
             "available": False,
             "is_live": False,
-            "status_label": "SAMPLE",
+            "status_label": "SAMPLE DATA",
+            "connection_status": "Not Configured (DATA_GOV_IN_API_KEY missing)",
             "source": "AGMARKNET (data.gov.in)",
             "reason": (
                 "DATA_GOV_IN_API_KEY is not configured in the server environment. "
@@ -103,7 +104,8 @@ def fetch_live_agmarknet_prices(
         return {
             "available": False,
             "is_live": False,
-            "status_label": "SAMPLE",
+            "status_label": "SAMPLE DATA",
+            "connection_status": "Offline / Test Mode",
             "source": "AGMARKNET (data.gov.in)",
             "reason": "Live external AGMARKNET requests are disabled in test mode.",
             "records": [],
@@ -142,18 +144,55 @@ def fetch_live_agmarknet_prices(
             "Accept": "application/json",
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=8.0) as resp:
-            if getattr(resp, "status", 200) >= 400:
-                raise urllib.error.HTTPError(url, resp.status, "Upstream HTTP error", resp.headers, None)
-            raw = json.loads(resp.read().decode("utf-8"))
 
+    last_exc: Optional[Exception] = None
+    raw: Any = None
+    max_attempts = 2
+    for attempt in range(max_attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=8.0) as resp:
+                if getattr(resp, "status", 200) >= 400:
+                    raise urllib.error.HTTPError(url, resp.status, "Upstream HTTP error", resp.headers, None)
+                raw = json.loads(resp.read().decode("utf-8"))
+            last_exc = None
+            break
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            # Do not retry 4xx client/auth errors
+            if 400 <= exc.code < 500:
+                break
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+            last_exc = exc
+        if attempt < max_attempts - 1:
+            time.sleep(0.4)
+
+    if last_exc is not None:
+        if isinstance(last_exc, urllib.error.HTTPError):
+            reason = f"Live AGMARKNET API returned HTTP {last_exc.code}."
+        else:
+            reason = f"Live AGMARKNET API could not be reached ({type(last_exc).__name__})."
+        return {
+            "available": False,
+            "is_live": False,
+            "status_label": "SAMPLE DATA",
+            "connection_status": "Upstream Error",
+            "source": "AGMARKNET (data.gov.in)",
+            "reason": f"{reason} Displaying clearly labelled sample/reference APMC records below.",
+            "records": [],
+            "latest_arrival_date": None,
+            "api_updated_date": None,
+            "fetched_at_utc": None,
+            "filters": base_filters,
+        }
+
+    try:
         if isinstance(raw, dict) and raw.get("status") == "error":
             err_msg = raw.get("message") or "Upstream API returned an error status."
             return {
                 "available": False,
                 "is_live": False,
-                "status_label": "SAMPLE",
+                "status_label": "SAMPLE DATA",
+                "connection_status": "API Error",
                 "source": "AGMARKNET (data.gov.in)",
                 "reason": f"AGMARKNET API error: {err_msg}. Displaying verified reference APMC records below.",
                 "records": [],
@@ -215,7 +254,8 @@ def fetch_live_agmarknet_prices(
         payload = {
             "available": True,
             "is_live": bool(normalized),
-            "status_label": status_label,
+            "status_label": "LIVE DATA" if status_label == "LIVE" else status_label,
+            "connection_status": "Connected (AGMARKNET Live)",
             "source": "AGMARKNET / data.gov.in API",
             "reason": reason,
             "records": normalized,
@@ -234,7 +274,8 @@ def fetch_live_agmarknet_prices(
     return {
         "available": False,
         "is_live": False,
-        "status_label": "SAMPLE",
+        "status_label": "SAMPLE DATA",
+        "connection_status": "Upstream Error",
         "source": "AGMARKNET (data.gov.in)",
         "reason": f"{reason} Displaying clearly labelled sample/reference APMC records below.",
         "records": [],

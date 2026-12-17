@@ -15,17 +15,35 @@
     </span>
     {% endif %}
     {% if live_market.is_live %}
-    <span id="marketStatusBadge" class="badge {{ 'badge-suitable-high' if live_market.status_label == 'LIVE' else 'badge-suitable-mod' }} px-3 py-2">
+    <span id="marketStatusBadge" class="badge {{ 'badge-suitable-high' if live_market.status_label == 'LIVE DATA' else 'badge-suitable-mod' }} px-3 py-2">
       <i class="bi bi-broadcast me-1"></i>{{ live_market.status_label }} &bull; {{ live_market.source }} ({{ live_market.fetched_at_utc }})
     </span>
     {% else %}
     <span id="marketStatusBadge" class="badge badge-demo px-3 py-2">
-      <i class="bi bi-database me-1"></i>{{ stats.status_label if stats else 'SAMPLE' }} &bull; Reference APMC Dataset
+      <i class="bi bi-database me-1"></i>{{ stats.status_label if stats else 'SAMPLE DATA' }} &bull; {{ live_market.connection_status or 'Reference APMC Dataset' }}
     </span>
     {% endif %}
+    <a href="{{ url_for('main.market', crop=selected_crop, market=selected_market, district=selected_district, state=selected_state, q=search_q, date_from=date_from, date_to=date_to, refresh='1') }}" id="refreshMarketBtn" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </a>
     <a href="{{ url_for('main.market_export_csv', crop=selected_crop, market=selected_market, district=selected_district, state=selected_state, q=search_q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-success">
       <i class="bi bi-download me-1"></i>Export CSV
     </a>
+  </div>
+</div>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 mb-3 rounded-3 bg-light border small">
+  <div>
+    <strong>API Connection Status:</strong>
+    <span class="badge {{ 'bg-success-subtle text-success' if live_market.is_live else 'bg-warning-subtle text-dark' }} ms-1">
+      {{ live_market.connection_status or ('Connected' if live_market.is_live else 'Not Configured') }}
+    </span>
+    {% if live_market.api_updated_date %}
+    <span class="text-muted ms-2">Upstream Updated: {{ live_market.api_updated_date }}</span>
+    {% endif %}
+  </div>
+  <div id="marketLoadingIndicator" class="d-none text-success fw-semibold">
+    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Fetching market records...
   </div>
 </div>
 
@@ -43,7 +61,7 @@
 {% endif %}
 
 <div class="ag-card mb-4">
-  <form method="GET" action="{{ url_for('main.market') }}" class="row g-2 align-items-end">
+  <form id="marketFilterForm" method="GET" action="{{ url_for('main.market') }}" class="row g-2 align-items-end">
     <div class="col-sm-6 col-lg-3">
       <label class="form-label small fw-semibold">Search Crop / Market / Variety</label>
       <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="e.g. Paddy, Sona, Mangaluru">
@@ -84,8 +102,8 @@
       <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
     </div>
     <div class="col-lg-1 d-flex gap-1">
-      <button type="submit" class="btn btn-ag-primary w-100" title="Apply Filters">
-        <i class="bi bi-funnel"></i>
+      <button type="submit" id="marketAnalyzeBtn" class="btn btn-ag-primary w-100" title="Analyze Market Prices">
+        <i class="bi bi-funnel me-1"></i>Analyze
       </button>
       {% if selected_crop or selected_market or selected_district or search_q or date_from or date_to %}
       <a href="{{ url_for('main.market') }}" class="btn btn-outline-secondary" title="Reset Filters">
@@ -325,12 +343,39 @@
 <div class="ag-callout-warn mb-4">
   <h5 class="fw-bold mb-1">Market Data Unavailable</h5>
   <p class="mb-3 small">
-    No APMC market price records are currently available for
+    No matching APMC market price records are currently available for
     <strong>{{ selected_crop or search_q or 'the selected filters' }}</strong>
     {% if selected_market %}in <strong>{{ selected_market }}</strong>{% endif %}
-    {% if selected_district %}({{ selected_district }}){% endif %}.
-    We do not fabricate prices when records are missing. Select another crop or market below, or configure <code>DATA_GOV_IN_API_KEY</code> on the server for live AGMARKNET updates.
+    {% if selected_district %}({{ selected_district }} district){% endif %}.
+    We do not fabricate prices when records are missing. Select another market or crop with actual available records below, or configure <code>DATA_GOV_IN_API_KEY</code> on the server for live AGMARKNET updates.
   </p>
+
+  {% if alternative_markets %}
+  <div class="mb-3">
+    <small class="fw-semibold text-dark d-block mb-1">Other APMC markets with actual {{ selected_crop }} records:</small>
+    <div class="d-flex flex-wrap gap-2">
+      {% for am in alternative_markets %}
+      <a href="{{ url_for('main.market', crop=am.crop_name, district=am.district, market=am.market_name) }}" class="btn btn-sm btn-outline-success">
+        {{ am.market_name }} ({{ am.district }}) &bull; &#8377;{{ am.latest_modal|int }} ({{ am.latest_date }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if alternative_crops %}
+  <div class="mb-3">
+    <small class="fw-semibold text-dark d-block mb-1">Available crops in {{ selected_market or selected_district }}:</small>
+    <div class="d-flex flex-wrap gap-2">
+      {% for ac in alternative_crops %}
+      <a href="{{ url_for('main.market', crop=ac.crop_name, district=ac.district, market=ac.market_name) }}" class="btn btn-sm btn-outline-primary">
+        {{ ac.crop_name }} &bull; &#8377;{{ ac.latest_modal|int }} ({{ ac.latest_date }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   {% if crops_with_data %}
   <div class="d-flex flex-wrap gap-2 align-items-center">
     <small class="fw-semibold text-dark me-1">Available crops:</small>
@@ -345,6 +390,18 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+(function initMarketLoadingState() {
+  const form = document.getElementById('marketFilterForm');
+  const indicator = document.getElementById('marketLoadingIndicator');
+  const refreshBtn = document.getElementById('refreshMarketBtn');
+  const showLoading = () => {
+    if (indicator) indicator.classList.remove('d-none');
+  };
+  if (form) form.addEventListener('submit', showLoading);
+  if (refreshBtn) refreshBtn.addEventListener('click', showLoading);
+})();
+</script>
 {% if records %}
 <script>
 const mDates = {{ records | map(attribute='recorded_date') | map('string') | list | tojson }};

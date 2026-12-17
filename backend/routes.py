@@ -1399,9 +1399,9 @@ def _build_market_analysis(
         latest_rec_date = records[-1].recorded_date
         if has_live:
             from datetime import timedelta as _td
-            status_label = "LIVE" if latest_rec_date >= (date.today() - _td(days=1)) else "DELAYED"
+            status_label = "LIVE DATA" if latest_rec_date >= (date.today() - _td(days=1)) else "DELAYED"
         else:
-            status_label = "SAMPLE"
+            status_label = "SAMPLE DATA"
         stats = {
             "min_price": min(mins) if mins else None,
             "max_price": max(maxs) if maxs else None,
@@ -1417,6 +1417,45 @@ def _build_market_analysis(
             "record_count": len(records),
         }
 
+    alternative_markets: list[dict] = []
+    alternative_crops: list[dict] = []
+    if not records:
+        if selected_crop:
+            alt_m_rows = (
+                MarketPrice.query.filter_by(crop_name=selected_crop)
+                .order_by(MarketPrice.recorded_date.desc())
+                .all()
+            )
+            seen_m: set[tuple[str, str]] = set()
+            for am in alt_m_rows:
+                k = (am.market_name, am.district)
+                if k not in seen_m:
+                    seen_m.add(k)
+                    alternative_markets.append({
+                        "crop_name": am.crop_name,
+                        "market_name": am.market_name,
+                        "district": am.district,
+                        "latest_modal": am.modal_price_inr_qtl,
+                        "latest_date": am.recorded_date,
+                    })
+        if selected_market or selected_district:
+            alt_c_q = MarketPrice.query
+            if selected_market:
+                alt_c_q = alt_c_q.filter_by(market_name=selected_market)
+            elif selected_district:
+                alt_c_q = alt_c_q.filter_by(district=selected_district)
+            seen_c: set[str] = set()
+            for ac in alt_c_q.order_by(MarketPrice.recorded_date.desc()).all():
+                if ac.crop_name not in seen_c:
+                    seen_c.add(ac.crop_name)
+                    alternative_crops.append({
+                        "crop_name": ac.crop_name,
+                        "market_name": ac.market_name,
+                        "district": ac.district,
+                        "latest_modal": ac.modal_price_inr_qtl,
+                        "latest_date": ac.recorded_date,
+                    })
+
     latest_row = MarketPrice.query.order_by(MarketPrice.recorded_date.desc()).first()
     return {
         "live_market": live_market,
@@ -1424,6 +1463,8 @@ def _build_market_analysis(
         "apmc_comparison": apmc_comparison,
         "crop_trends": crop_trends,
         "stats": stats,
+        "alternative_markets": alternative_markets,
+        "alternative_crops": alternative_crops,
         "latest_available_date": latest_row.recorded_date if latest_row else None,
     }
 
@@ -1482,6 +1523,8 @@ def market():
         crop_trends=analysis["crop_trends"],
         live_market=analysis["live_market"],
         stats=analysis["stats"],
+        alternative_markets=analysis["alternative_markets"],
+        alternative_crops=analysis["alternative_crops"],
         latest_available_date=analysis["latest_available_date"],
         live_api_configured=bool(current_app.config.get("DATA_GOV_IN_API_KEY")),
     )
@@ -2103,7 +2146,8 @@ def api_market():
                 "live_market": {
                     "available": live_market["available"],
                     "is_live": live_market["is_live"],
-                    "status_label": live_market.get("status_label", "SAMPLE"),
+                    "status_label": live_market.get("status_label", "SAMPLE DATA"),
+                    "connection_status": live_market.get("connection_status", "Unknown"),
                     "source": live_market["source"],
                     "reason": live_market["reason"],
                     "latest_arrival_date": live_market.get("latest_arrival_date"),
@@ -2111,6 +2155,14 @@ def api_market():
                     "fetched_at_utc": live_market.get("fetched_at_utc"),
                     "records": live_market["records"][:limit],
                 },
+                "alternative_markets": [
+                    {**am, "latest_date": am["latest_date"].isoformat() if am.get("latest_date") else None}
+                    for am in analysis["alternative_markets"]
+                ],
+                "alternative_crops": [
+                    {**ac, "latest_date": ac["latest_date"].isoformat() if ac.get("latest_date") else None}
+                    for ac in analysis["alternative_crops"]
+                ],
                 "apmc_comparison": [
                     {
                         **ap,
