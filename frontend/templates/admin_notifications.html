@@ -12,6 +12,10 @@
     </small>
   </div>
   <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('main.admin_run_automatic_alerts') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-ag-primary"><i class="bi bi-lightning-charge me-1"></i>Run Alert Engine</button>
+    </form>
     <form method="POST" action="{{ url_for('main.admin_notifications') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="retry_failed">

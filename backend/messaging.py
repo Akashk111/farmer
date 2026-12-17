@@ -37,7 +37,13 @@ from backend.models import (
 ALL_CATEGORIES = [
     "crop_recommendation",
     "weather_alert",
+    "heavy_rainfall",
+    "temperature_alert",
     "market_alert",
+    "crop_sowing",
+    "irrigation_reminder",
+    "pest_disease",
+    "govt_scheme",
     "farming_reminder",
     "announcement",
 ]
@@ -54,6 +60,30 @@ DEFAULT_BILINGUAL_MESSAGES: dict[str, dict[str, str]] = {
     "weather_alert": {
         "en": "Weather update: Please check the latest rainfall forecast for your district.",
         "kn": "ಹವಾಮಾನ ಮಾಹಿತಿ: ನಿಮ್ಮ ಜಿಲ್ಲೆಯ ಇತ್ತೀಚಿನ ಮಳೆಯ ಮುನ್ಸೂಚನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    },
+    "heavy_rainfall": {
+        "en": "Heavy rainfall alert: Significant rain is forecast in your district. Clear field drainage channels.",
+        "kn": "ಭಾರೀ ಮಳೆ ಎಚ್ಚರಿಕೆ: ನಿಮ್ಮ ಜಿಲ್ಲೆಯಲ್ಲಿ ಭಾರೀ ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಇದೆ. ಹೊಲದ ನೀರು ಹರಿಯುವ ಕಾಲುವೆಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ.",
+    },
+    "temperature_alert": {
+        "en": "High temperature alert: Irrigate crops during early morning or evening to reduce heat stress.",
+        "kn": "ಅಧಿಕ ತಾಪಮಾನ ಎಚ್ಚರಿಕೆ: ಶಾಖದ ಒತ್ತಡ ತಪ್ಪಿಸಲು ಬೆಳಿಗ್ಗೆ ಅಥವಾ ಸಂಜೆ ಬೆಳೆಗಳಿಗೆ ನೀರು ಹಾಯಿಸಿ.",
+    },
+    "crop_sowing": {
+        "en": "Crop sowing reminder: Your planned sowing date is approaching. Prepare quality seeds and soil.",
+        "kn": "ಬಿತ್ತನೆ ಜ್ಞಾಪನೆ: ನಿಮ್ಮ ನಿಗದಿತ ಬಿತ್ತನೆ ದಿನಾಂಕ ಸಮೀಪಿಸುತ್ತಿದೆ. ಉತ್ತಮ ಬೀಜ ಮತ್ತು ಮಣ್ಣನ್ನು ಸಿದ್ಧಪಡಿಸಿ.",
+    },
+    "irrigation_reminder": {
+        "en": "Irrigation reminder: Check soil moisture and rainfall outlook before scheduled irrigation.",
+        "kn": "ನೀರಾವರಿ ಜ್ಞಾಪನೆ: ನೀರು ಹಾಯಿಸುವ ಮೊದಲು ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ಮಳೆಯ ಮುನ್ಸೂಚನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    },
+    "pest_disease": {
+        "en": "Pest & disease alert: Inspect crop leaves for early symptoms and use AI Crop Doctor if needed.",
+        "kn": "ಕೀಟ ಮತ್ತು ರೋಗ ಎಚ್ಚರಿಕೆ: ಬೆಳೆ ಎಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅಗತ್ಯವಿದ್ದರೆ AI ಬೆಳೆ ವೈದ್ಯರನ್ನು ಬಳಸಿ.",
+    },
+    "govt_scheme": {
+        "en": "Government scheme update: Check verified Karnataka & Central farmer welfare schemes in Crop Choice Planner.",
+        "kn": "ಸರ್ಕಾರಿ ಯೋಜನೆ ಮಾಹಿತಿ: Crop Choice Planner ನಲ್ಲಿ ಕರ್ನಾಟಕ ಮತ್ತು ಕೇಂದ್ರ ಸರ್ಕಾರದ ರೈತ ಯೋಜನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
     },
     "farming_reminder": {
         "en": "Farming reminder: Check your upcoming Crop Calendar stage and irrigation schedule in Crop Choice Planner.",
@@ -617,3 +647,76 @@ def notify_user_on_event(
             )
         )
     return results
+
+
+def run_automatic_alert_engine(datasets_folder: str, allow_network: bool = True) -> dict[str, Any]:
+    """Check real weather, market price changes, and crop calendar schedules to trigger consented alerts."""
+    from datetime import date
+    from backend.live_weather import get_live_district_weather
+    from backend.models import CropCalendarPlan, MarketPrice
+
+    today_str = date.today().isoformat()
+    prefs = NotificationPreference.query.filter(
+        NotificationPreference.mobile_verified.is_(True),
+        (NotificationPreference.sms_enabled.is_(True)) | (NotificationPreference.whatsapp_enabled.is_(True)),
+    ).all()
+
+    weather_cache: dict[str, dict[str, Any]] = {}
+    triggered = 0
+    checked = 0
+
+    for pref in prefs:
+        user = User.query.get(pref.user_id)
+        if not user:
+            continue
+        checked += 1
+        dist = user.district or "Mysuru"
+        cats = set(get_preference_categories(pref))
+
+        # 1. Weather alerts (Heavy Rain / High Temp) from real Open-Meteo API
+        if allow_network and dist not in weather_cache:
+            weather_cache[dist] = get_live_district_weather(dist, datasets_folder=datasets_folder, allow_network=True)
+        lw = weather_cache.get(dist, {})
+        if lw.get("available"):
+            rain_7d = sum(float(d.get("rain_mm") or 0.0) for d in (lw.get("forecast_7d") or []))
+            temp_c = float(lw.get("temperature_c") or 0.0)
+            if (rain_7d >= 30.0 or float(lw.get("precipitation_mm") or 0.0) >= 10.0) and ("heavy_rainfall" in cats or "weather_alert" in cats):
+                res = notify_user_on_event(user, "heavy_rainfall", details=f"{dist}: {rain_7d:.1f} mm 7-day forecast.", event_uid=f"rain:{today_str}")
+                triggered += len(res)
+            if temp_c >= 35.0 and ("temperature_alert" in cats or "weather_alert" in cats):
+                res = notify_user_on_event(user, "temperature_alert", details=f"{dist}: {temp_c:.1f}°C current temp.", event_uid=f"temp:{today_str}")
+                triggered += len(res)
+
+        # 2. Market price comparison alert (compare latest vs previous verified record)
+        if "market_alert" in cats:
+            crop_filter = get_preference_crops(pref)
+            q = MarketPrice.query.filter(MarketPrice.district.ilike(f"%{dist}%"))
+            if crop_filter:
+                q = q.filter(MarketPrice.crop_name.in_(crop_filter))
+            recent = q.order_by(MarketPrice.recorded_date.desc()).limit(2).all()
+            if len(recent) == 2 and recent[1].modal_price_inr_qtl:
+                p_new = float(recent[0].modal_price_inr_qtl or 0)
+                p_old = float(recent[1].modal_price_inr_qtl or 0)
+                if p_old > 0 and abs(p_new - p_old) / p_old >= 0.05:
+                    pct = ((p_new - p_old) / p_old) * 100
+                    res = notify_user_on_event(
+                        user,
+                        "market_alert",
+                        details=f"{recent[0].crop_name} at {recent[0].market_name}: ₹{int(p_new)}/Qtl ({pct:+.1f}% vs {recent[1].recorded_date}).",
+                        event_uid=f"mkt:{recent[0].crop_name}:{today_str}",
+                    )
+                    triggered += len(res)
+
+        # 3. Upcoming Crop Sowing Reminder (within next 3 days)
+        if "crop_sowing" in cats or "farming_reminder" in cats:
+            upcoming = CropCalendarPlan.query.filter_by(user_id=user.id).order_by(CropCalendarPlan.start_date.asc()).first()
+            if upcoming and 0 <= (upcoming.start_date - date.today()).days <= 3:
+                res = notify_user_on_event(
+                    user,
+                    "crop_sowing",
+                    details=f"{upcoming.crop_name} sowing planned for {upcoming.start_date.isoformat()}.",
+                    event_uid=f"sow:{upcoming.id}:{today_str}",
+                )
+                triggered += len(res)
+
+    return {"checked_farmers": checked, "alerts_triggered": triggered, "run_date": today_str}

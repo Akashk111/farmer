@@ -3396,6 +3396,37 @@ def admin_notifications():
     )
 
 
+@main_bp.route("/admin/notifications/run-alerts", methods=["POST"])
+@admin_required
+def admin_run_automatic_alerts():
+    from backend.messaging import run_automatic_alert_engine
+
+    res = run_automatic_alert_engine(
+        datasets_folder=current_app.config["DATASETS_FOLDER"],
+        allow_network=bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True)),
+    )
+    flash(
+        f"Automatic Alert Engine checked {res['checked_farmers']} consented farmer(s) and triggered {res['alerts_triggered']} alert(s).",
+        "success",
+    )
+    return redirect(url_for("main.admin_notifications"))
+
+
+@main_bp.route("/api/notifications/preview")
+def api_notifications_preview():
+    from backend.messaging import render_bilingual_message
+
+    key = (request.args.get("template_key") or "weather_alert").strip()
+    details = (request.args.get("details") or "").strip() or None
+    en_txt, _ = render_bilingual_message(key, "en", details=details)
+    kn_txt, _ = render_bilingual_message(key, "kn", details=details)
+    return jsonify({
+        "template_key": key,
+        "en": en_txt,
+        "kn": kn_txt,
+    })
+
+
 @main_bp.route("/admin/notifications/export.csv")
 @admin_required
 def admin_notifications_export_csv():
