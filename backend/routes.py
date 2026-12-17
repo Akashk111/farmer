@@ -3872,3 +3872,74 @@ def api_location_delete(loc_id):
     db.session.delete(row)
     db.session.commit()
     return jsonify({"ok": True, "deleted_id": loc_id})
+
+
+@main_bp.route("/farm-monitoring")
+def farm_monitoring_page():
+    user = getattr(g, "user", None)
+    saved_locations = []
+    if user:
+        from backend.models import FarmLocation
+        saved_locations = FarmLocation.query.filter_by(user_id=user.id).order_by(FarmLocation.updated_at.desc()).all()
+    return render_template("farm_monitoring.html", saved_locations=saved_locations)
+
+
+@main_bp.route("/api/farm-monitoring", methods=["POST"])
+def api_farm_monitoring():
+    from backend.live_satellite import fetch_sentinel2_scenes, fetch_vegetation_indicators
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        lat = float(payload.get("latitude"))
+        lng = float(payload.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Valid latitude and longitude are required."}), 400
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        return jsonify({"error": "Coordinates out of bounds."}), 400
+
+    allow_net = bool(current_app.config.get("ENABLE_LIVE_EXTERNAL_APIS", True))
+    sat = fetch_sentinel2_scenes(lat, lng, limit=6, allow_network=allow_net)
+    veg = fetch_vegetation_indicators(lat, lng, allow_network=allow_net)
+    return jsonify({"ok": True, "latitude": lat, "longitude": lng, "satellite": sat, "vegetation": veg})
+
+
+@main_bp.route("/api/central-status")
+def api_central_status():
+    """Unified Central Live Data System status across all external providers and database feeds."""
+    from backend.models import SyncStatus
+
+    feeds = SyncStatus.query.order_by(SyncStatus.feed_name).all()
+    has_agmarknet_key = bool(current_app.config.get("DATA_GOV_IN_API_KEY"))
+    has_openweather_key = bool(current_app.config.get("OPENWEATHER_API_KEY"))
+    return jsonify({
+        "providers": {
+            "open_meteo_weather": {"configured": True, "requires_key": False, "status": "LIVE"},
+            "open_meteo_archive_era5": {"configured": True, "requires_key": False, "status": "HISTORICAL / LIVE YTD"},
+            "agmarknet_data_gov_in": {
+                "configured": has_agmarknet_key,
+                "requires_key": True,
+                "env_var": "DATA_GOV_IN_API_KEY",
+                "status": "READY" if has_agmarknet_key else "MISSING CREDENTIAL",
+            },
+            "openstreetmap_overpass": {"configured": True, "requires_key": False, "status": "LIVE ON-DEMAND"},
+            "planetary_computer_sentinel2": {"configured": True, "requires_key": False, "status": "LATEST AVAILABLE / HISTORICAL"},
+            "openweathermap_backup": {
+                "configured": has_openweather_key,
+                "requires_key": True,
+                "env_var": "OPENWEATHER_API_KEY",
+                "status": "READY" if has_openweather_key else "OPTIONAL",
+            },
+        },
+        "sync_feeds": [
+            {
+                "feed_name": f.feed_name,
+                "status_label": f.status_label,
+                "source_name": f.source_name,
+                "last_sync_at": f.last_sync_at.strftime("%Y-%m-%d %H:%M UTC") if f.last_sync_at else None,
+                "last_success_at": f.last_success_at.strftime("%Y-%m-%d %H:%M UTC") if f.last_success_at else None,
+                "latest_record_date": f.latest_record_date,
+                "error_message": f.error_message,
+            }
+            for f in feeds
+        ],
+    })

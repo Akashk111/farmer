@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Live Farm Monitoring — {{ t('app_name') }}{% endblock %}
+
+{% block public_content %}{{ self.content() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 mb-1">Sentinel-2 L2A STAC &bull; Agro-Soil Moisture</span>
+    <h2 class="fw-bold mb-0" style="color: #0B241A;">Live Farm &amp; Satellite Monitoring</h2>
+    <small class="text-muted">Inspect real Sentinel-2 satellite acquisition dates, cloud coverage, preview imagery, and soil moisture indicators for your farm.</small>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" id="monDetectGpsBtn" class="btn btn-ag-primary">
+      <i class="bi bi-crosshair me-1"></i>Use My GPS
+    </button>
+    <button type="button" id="monSampleBtn" class="btn btn-ag-secondary">
+      <i class="bi bi-geo-alt me-1"></i>Inspect Mysuru Farm
+    </button>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="ag-card p-2">
+      <div id="monLeafletMap" style="height: 360px; width: 100%; border-radius: 14px;"></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ag-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0">Vegetation &amp; Soil Indicators</h5>
+          <span id="monVegBadge" class="badge bg-light text-muted border">Idle</span>
+        </div>
+        <div id="monVegBody" class="small text-muted mb-3">
+          Select a saved farm, click the map, or use GPS to load real Open-Meteo topsoil/root moisture and solar radiation.
+        </div>
+        {% if saved_locations %}
+        <h6 class="fw-bold small mb-2">Saved Farm Locations</h6>
+        <div class="d-flex flex-wrap gap-1">
+          {% for loc in saved_locations %}
+          <button type="button" class="btn btn-sm btn-outline-success mon-saved-btn" data-lat="{{ loc.latitude }}" data-lng="{{ loc.longitude }}">
+            {{ loc.label }}
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="small text-muted pt-3 border-top">
+        <i class="bi bi-info-circle me-1 text-success"></i>Satellite scenes are never labeled LIVE when older; exact acquisition dates and cloud cover % are always displayed.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Historical & Latest Available Satellite Imagery Comparison -->
+<div class="ag-card">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0">Sentinel-2 L2A Imagery &amp; Historical Comparison</h5>
+      <small class="text-muted">Powered by Microsoft Planetary Computer STAC API</small>
+    </div>
+    <span id="monSatBadge" class="badge bg-light text-muted border">Awaiting Location</span>
+  </div>
+  <div id="monSatGrid" class="row g-3 small text-muted">
+    <div class="col-12">Click "Use My GPS" or "Inspect Mysuru Farm" (or click anywhere on the map) to fetch real Sentinel-2 scenes.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const map = L.map('monLeafletMap').setView([12.2958, 76.6394], 9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+  const markerLayer = L.layerGroup().addTo(map);
+
+  async function inspectCoords(lat, lng) {
+    markerLayer.clearLayers();
+    L.marker([lat, lng]).addTo(markerLayer).bindPopup(`Farm: ${lat.toFixed(4)}, ${lng.toFixed(4)}`).openPopup();
+    L.rectangle([[lat - 0.015, lng - 0.015], [lat + 0.015, lng + 0.015]], { color: '#16865A', weight: 1.5 }).addTo(markerLayer);
+    map.setView([lat, lng], 12);
+
+    document.getElementById('monSatGrid').innerHTML = '<div class="col-12"><span class="spinner-border spinner-border-sm text-success me-2"></span>Querying Sentinel-2 STAC &amp; Agro-Soil API...</div>';
+    try {
+      const resp = await fetch('/api/farm-monitoring', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ latitude: lat, longitude: lng })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Monitoring failed');
+      renderMonitoring(data);
+    } catch (e) {
+      document.getElementById('monSatGrid').innerHTML = `<div class="col-12 text-danger">${e.message}</div>`;
+    }
+  }
+
+  function renderMonitoring(data) {
+    const veg = data.vegetation || {};
+    const vegBadge = document.getElementById('monVegBadge');
+    vegBadge.textContent = veg.status_badge || 'OFFLINE';
+    vegBadge.className = `badge ${veg.available ? 'bg-success text-white' : 'bg-secondary text-white'}`;
+    if (veg.available) {
+      document.getElementById('monVegBody').innerHTML = `
+        <div><strong>Topsoil Moisture (0–1 cm):</strong> ${veg.soil_moisture_surface ?? '-'} m&sup3;/m&sup3;</div>
+        <div><strong>Root Zone Moisture (3–9 cm):</strong> ${veg.soil_moisture_root ?? '-'} m&sup3;/m&sup3;</div>
+        <div><strong>Solar Radiation:</strong> ${veg.solar_radiation_wm2 ?? '-'} W/m&sup2;</div>
+        <div class="mt-2 text-muted">Source: ${veg.provider} (${veg.fetched_at_utc})</div>
+      `;
+    } else {
+      document.getElementById('monVegBody').textContent = veg.error || 'Vegetation indicators unavailable.';
+    }
+
+    const sat = data.satellite || {};
+    const satBadge = document.getElementById('monSatBadge');
+    satBadge.textContent = sat.status_badge || 'OFFLINE';
+    satBadge.className = `badge ${sat.available ? 'bg-warning text-dark' : 'bg-secondary text-white'}`;
+
+    const grid = document.getElementById('monSatGrid');
+    const scenes = sat.scenes || [];
+    if (!scenes.length) {
+      grid.innerHTML = `<div class="col-12 text-muted">${sat.error || 'No satellite scenes available.'}</div>`;
+      return;
+    }
+    grid.innerHTML = scenes.map(s => `
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 rounded-3 border bg-light h-100">
+          ${s.preview_url ? `<img src="${s.preview_url}" alt="Sentinel-2 ${s.acquisition_date}" class="w-100 rounded mb-2" style="height:150px; object-fit:cover;" loading="lazy">` : ''}
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>${s.acquisition_date}</strong>
+            <span class="badge bg-secondary">${s.status_badge}</span>
+          </div>
+          <div class="text-muted">Cloud Cover: <strong>${s.cloud_cover_pct !== null ? s.cloud_cover_pct + '%' : 'N/A'}</strong></div>
+          <div class="text-muted">Platform: ${s.platform}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  map.on('click', (e) => inspectCoords(e.latlng.lat, e.latlng.lng));
+  document.getElementById('monSampleBtn')?.addEventListener('click', () => inspectCoords(12.2958, 76.6394));
+  document.querySelectorAll('.mon-saved-btn').forEach(btn => {
+    btn.addEventListener('click', () => inspectCoords(parseFloat(btn.dataset.lat), parseFloat(btn.dataset.lng)));
+  });
+  document.getElementById('monDetectGpsBtn')?.addEventListener('click', () => {
+    if (!navigator.geolocation) return alert('GPS unsupported in this browser.');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => inspectCoords(pos.coords.latitude, pos.coords.longitude),
+      () => alert('Could not access GPS permission.')
+    );
+  });
+})();
+</script>
+{% endblock %}
